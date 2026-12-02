@@ -101,12 +101,12 @@ object RatnaScreens {
         dialog.window?.setLayout((context.resources.displayMetrics.widthPixels * .94f).toInt(), (context.resources.displayMetrics.heightPixels * .86f).toInt())
     }
 
-    private class FrameColumn(c: Context) : LinearLayout(c) { init { orientation = VERTICAL; setPadding(0, dp(c, 4), 0, dp(c, 10)) } }
+    private class FrameColumn(c: Context) : LinearLayout(c) { init { orientation = LinearLayout.VERTICAL; setPadding(0, dp(c, 4), 0, dp(c, 10)) } }
     private fun selected(c: Context) = themes[c.getSharedPreferences("ratna_ui", Context.MODE_PRIVATE).getInt(PREF, 0).coerceIn(themes.indices)]
-    private fun panel(c: Context, t: Theme, title: String, text: String) = LinearLayout(c).apply { orientation = VERTICAL; setPadding(dp(c, 16), dp(c, 16), dp(c, 16), dp(c, 16)); background = shape("#22202D", 18f); addView(label(c, title, 17f, Color.WHITE, true)); addView(label(c, text, 14f, 0xFFD5D0E2.toInt(), false).apply { setPadding(0, dp(c, 9), 0, 0) }); layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(c, 10) } }
+    private fun panel(c: Context, t: Theme, title: String, text: String) = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(c, 16), dp(c, 16), dp(c, 16), dp(c, 16)); background = shape("#22202D", 18f); addView(label(c, title, 17f, Color.WHITE, true)); addView(label(c, text, 14f, 0xFFD5D0E2.toInt(), false).apply { setPadding(0, dp(c, 9), 0, 0) }); layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(c, 10) } }
     private fun action(c: Context, text: String, t: Theme, click: () -> Unit) = TextView(c).apply { this.text = text; gravity = Gravity.CENTER; textSize = 14f; setTextColor(Color.WHITE); setPadding(dp(c, 12), dp(c, 13), dp(c, 12), dp(c, 13)); background = shape(t.accent, 16f); setOnClickListener { click() }; layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(c, 8) } }
     private fun label(c: Context, text: String, size: Float, color: Int, bold: Boolean) = TextView(c).apply { this.text = text; textSize = size; setTextColor(color); if (bold) setTypeface(null, Typeface.BOLD); setPadding(0, dp(c, 3), 0, dp(c, 3)) }
-    private fun row(c: Context) = LinearLayout(c).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+    private fun row(c: Context) = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
     private fun shape(color: String, radius: Float) = GradientDrawable().apply { setColor(Color.parseColor(color)); cornerRadius = radius }
     private fun dp(c: Context, v: Int) = (v * c.resources.displayMetrics.density).toInt()
     private fun weight() = LinearLayout.LayoutParams(0, -2, 1f)
