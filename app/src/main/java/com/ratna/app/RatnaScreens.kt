@@ -1,6 +1,8 @@
 package com.ratna.app
 
 import android.app.Dialog
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
@@ -8,107 +10,459 @@ import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
+import android.view.WindowManager
+import android.widget.CompoundButton
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 
-/** Extra themed Ratna screens. Uses only platform widgets; no new dependencies. */
+/**
+ * Ratna AI full-screen, multi-page neon UI.
+ * Each destination has its own layout; existing chat, voice and battery services stay in MainActivity.
+ */
 object RatnaScreens {
-    private const val PREF = "ratna_ui_theme"
-    private data class Theme(val name: String, val bg: String, val accent: String, val second: String)
-    private val themes = listOf(
-        Theme("নীল-বেগুনি নিয়ন", "#090B18", "#8B5CF6", "#2585F7"),
-        Theme("সাইবার ব্লু", "#06121D", "#00C8FF", "#2864FF"),
-        Theme("রয়্যাল পার্পল", "#12091F", "#B45CFF", "#6B3DDB"),
-        Theme("এমেরাল্ড", "#061712", "#20D6A0", "#087F78"),
-        Theme("রোজ পিঙ্ক", "#1A0A18", "#FF6FB5", "#A45CFF"),
-        Theme("গোল্ড প্রিমিয়াম", "#171208", "#F5C45E", "#B77A25")
+    private const val PREF = "ratna_ui"
+    private const val THEME_KEY = "ratna_ui_theme"
+
+    private data class Theme(
+        val name: String,
+        val bgTop: String,
+        val bgBottom: String,
+        val accent: String,
+        val second: String,
+        val preview: Int
     )
 
-    fun show(context: MainActivity, openSettings: () -> Unit) {
+    private val themes = listOf(
+        Theme("নিয়ন ডার্ক", "#03091C", "#071B43", "#7B42FF", "#00CFFF", R.drawable.theme_neon),
+        Theme("পার্পল গ্লো", "#10051F", "#210A46", "#C044FF", "#6A4CFF", R.drawable.theme_purple),
+        Theme("নীল সাগর", "#031326", "#063C66", "#00CFFF", "#286BFF", R.drawable.theme_blue),
+        Theme("সবুজ নেচার", "#041A17", "#063C2D", "#19D89A", "#00A878", R.drawable.theme_green),
+        Theme("গোল্ডেন প্রিমিয়াম", "#1A1104", "#3A2608", "#FFC247", "#E68A20", R.drawable.theme_gold),
+        Theme("রোজ পিংক", "#20091D", "#3D0C3C", "#FF58B6", "#A64CFF", R.drawable.theme_pink)
+    )
+
+    fun show(context: MainActivity, openSettings: () -> Unit, openVoice: () -> Unit) {
         val dialog = Dialog(context)
-        val theme = selected(context)
+        val density = context.resources.displayMetrics.density
+        fun dp(v: Int) = (v * density).toInt()
+        fun selected(): Theme {
+            val index = context.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+                .getInt(THEME_KEY, 0).coerceIn(themes.indices)
+            return themes[index]
+        }
+        fun gradient(t: Theme, radius: Float = 22f) = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(Color.parseColor(t.bgTop), Color.parseColor(t.bgBottom))
+        ).apply { cornerRadius = dp(radius.toInt()).toFloat() }
+        fun rounded(color: String, radius: Int = 18, stroke: String? = null) =
+            GradientDrawable().apply {
+                setColor(Color.parseColor(color))
+                cornerRadius = dp(radius).toFloat()
+                if (stroke != null) setStroke(dp(1), Color.parseColor(stroke))
+            }
+        fun label(
+            text: String,
+            size: Float = 15f,
+            color: Int = Color.WHITE,
+            bold: Boolean = false,
+            gravity: Int = Gravity.START
+        ) = TextView(context).apply {
+            this.text = text
+            textSize = size
+            setTextColor(color)
+            this.gravity = gravity
+            if (bold) setTypeface(typeface, Typeface.BOLD)
+            setLineSpacing(dp(2).toFloat(), 1f)
+        }
+        fun addGap(parent: LinearLayout, height: Int = 12) {
+            parent.addView(View(context), LinearLayout.LayoutParams(1, dp(height)))
+        }
+        fun card(parent: LinearLayout, title: String, subtitle: String? = null, t: Theme = selected()): LinearLayout {
+            val box = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(15), dp(14), dp(15), dp(14))
+                background = rounded("#171D38", 19, "#394C8A")
+            }
+            box.addView(label(title, 16f, Color.WHITE, true))
+            if (!subtitle.isNullOrBlank()) {
+                addGap(box, 6)
+                box.addView(label(subtitle, 13f, Color.rgb(205, 211, 238)))
+            }
+            parent.addView(box, LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = dp(11)
+            })
+            return box
+        }
+        fun button(parent: LinearLayout, title: String, t: Theme = selected(), onClick: () -> Unit) {
+            val b = TextView(context).apply {
+                text = title
+                textSize = 15f
+                gravity = Gravity.CENTER
+                setTextColor(Color.WHITE)
+                setTypeface(typeface, Typeface.BOLD)
+                setPadding(dp(14), dp(14), dp(14), dp(14))
+                background = GradientDrawable(
+                    GradientDrawable.Orientation.LEFT_RIGHT,
+                    intArrayOf(Color.parseColor(t.accent), Color.parseColor(t.second))
+                ).apply { cornerRadius = dp(24).toFloat() }
+                setOnClickListener { onClick() }
+            }
+            parent.addView(b, LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = dp(10)
+            })
+        }
+        fun tile(parent: LinearLayout, symbol: String, title: String, t: Theme, onClick: () -> Unit) {
+            val b = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(5), dp(12), dp(5), dp(12))
+                background = rounded("#151D3B", 17, t.accent)
+                setOnClickListener { onClick() }
+                addView(label(symbol, 27f, Color.parseColor(t.second), true, Gravity.CENTER))
+                addGap(this, 6)
+                addView(label(title, 12f, Color.WHITE, true, Gravity.CENTER))
+            }
+            parent.addView(b, LinearLayout.LayoutParams(0, dp(94), 1f).apply {
+                setMargins(dp(4), dp(4), dp(4), dp(4))
+            })
+        }
+        fun row(parent: LinearLayout, weight: Boolean = false): LinearLayout {
+            val r = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            parent.addView(r, if (weight) LinearLayout.LayoutParams(-1, 0, 1f)
+                else LinearLayout.LayoutParams(-1, -2))
+            return r
+        }
+        fun pageImage(parent: LinearLayout, res: Int, height: Int, radius: Int = 18) {
+            val iv = ImageView(context).apply {
+                setImageResource(res)
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                background = rounded("#202747", radius, "#5269B8")
+                clipToOutline = true
+            }
+            parent.addView(iv, LinearLayout.LayoutParams(-1, dp(height)).apply {
+                bottomMargin = dp(12)
+            })
+        }
+
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(context, 16), dp(context, 14), dp(context, 16), dp(context, 12))
-            background = shape(theme.bg, 24f)
+            setPadding(dp(17), dp(12), dp(17), dp(12))
+            background = gradient(selected(), 0f)
         }
-        val top = row(context)
-        top.addView(label(context, "✦  রত্না AI", 21f, Color.WHITE, true), weight())
-        top.addView(action(context, "✕", theme) { dialog.dismiss() }, fixed(context, 44))
-        root.addView(top)
-        root.addView(label(context, "তোমার ব্যক্তিগত AI সঙ্গী", 12f, 0xFFB9B3CC.toInt(), false))
+        val header = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val back = label("‹", 34f, Color.WHITE, false, Gravity.CENTER).apply {
+            background = rounded("#20294B", 16, "#5269B8")
+            setOnClickListener { dialog.dismiss() }
+        }
+        header.addView(back, LinearLayout.LayoutParams(dp(42), dp(42)))
+        val titleBox = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), 0, 0, 0)
+        }
+        val title = label("Ratna AI", 19f, Color.WHITE, true)
+        val subtitle = label("Smart AI Assistant", 10f, Color.rgb(170, 190, 235))
+        titleBox.addView(title)
+        titleBox.addView(subtitle)
+        header.addView(titleBox, LinearLayout.LayoutParams(0, -2, 1f))
+        val gear = label("⚙", 23f, Color.WHITE, false, Gravity.CENTER).apply {
+            background = rounded("#20294B", 16, "#5269B8")
+            setOnClickListener { dialog.dismiss(); openSettings() }
+        }
+        header.addView(gear, LinearLayout.LayoutParams(dp(42), dp(42)))
+        root.addView(header)
+        addGap(root, 10)
 
-        val body = FrameColumn(context)
-        val nav = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(0, dp(context, 10), 0, dp(context, 10)) }
-        val pages = listOf("হোম", "ভয়েস", "চ্যাট", "ছবি", "থিম", "সেটিংস", "পরিচিতি", "চার্জ")
+        val scroll = ScrollView(context).apply {
+            isFillViewport = true
+            overScrollMode = View.OVER_SCROLL_NEVER
+        }
+        val body = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(3), 0, dp(22))
+        }
+        scroll.addView(body)
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+
         fun render(page: String) {
+            val t = selected()
+            root.background = gradient(t, 0f)
             body.removeAllViews()
+            title.text = when (page) {
+                "home" -> "Ratna AI"
+                "voice" -> "ভয়েস কমান্ড"
+                "chat" -> "Ratna AI • Chat"
+                "image" -> "ছবি তৈরি করুন"
+                "settings" -> "সেটিংস"
+                "theme" -> "থিম নির্বাচন"
+                "about" -> "অ্যাপ সম্পর্কে"
+                else -> "চার্জিং অ্যালার্ট সেটিংস"
+            }
+            subtitle.text = when (page) {
+                "home" -> "Smart AI Assistant"
+                "voice" -> "আমি শুনছি..."
+                "chat" -> "Online • তোমার AI সঙ্গী"
+                "image" -> "তোমার কল্পনার ছবি"
+                "settings" -> "অ্যাপ নিজের মতো সাজাও"
+                "theme" -> "পছন্দের রং বেছে নাও"
+                "about" -> "Smart • Friendly • Powerful"
+                else -> "ব্যাটারি ও চার্জিং ঘোষণা"
+            }
+            back.setOnClickListener {
+                if (page == "home") dialog.dismiss() else render("home")
+            }
+
             when (page) {
-                "হোম" -> {
-                    body.addView(panel(context, theme, "✧  স্বাগতম", "হ্যালো! আমি রত্না। তোমার পাশে আছি সব সময়।\n\nআজ কী করতে পারি?"))
-                    body.addView(panel(context, theme, "⚡ দ্রুত কাজ", "🎙  ভয়েস কমান্ড\n\n💬  AI চ্যাট\n\n🎨  AI ছবি তৈরি\n\n⚙  স্মার্ট সেটিংস"))
-                    body.addView(action(context, "চ্যাট শুরু করো", theme) { dialog.dismiss(); Toast.makeText(context, "নিচের চ্যাট বক্সে রত্নাকে লিখে বলো।", Toast.LENGTH_SHORT).show() })
+                "home" -> {
+                    val logo = row(body)
+                    logo.gravity = Gravity.CENTER
+                    logo.addView(label("💎  Ratna AI", 22f, Color.WHITE, true, Gravity.CENTER))
+                    addGap(body, 7)
+                    pageImage(body, R.drawable.ratna_portrait, 230, 24)
+                    val welcome = card(body, "স্বাগতম! আমি রত্না ❤️",
+                        "আপনার ব্যক্তিগত AI সহকারী। কীভাবে সাহায্য করতে পারি?", t)
+                    welcome.gravity = Gravity.CENTER
+                    addGap(body, 3)
+                    val r1 = row(body)
+                    tile(r1, "🎙", "ভয়েস কমান্ড", t) { render("voice") }
+                    tile(r1, "💬", "চ্যাট করুন", t) { dialog.dismiss() }
+                    tile(r1, "▧", "ছবি তৈরি করুন", t) { render("image") }
+                    val r2 = row(body)
+                    tile(r2, "⚙", "সেটিংস", t) { render("settings") }
+                    tile(r2, "🎨", "থিম", t) { render("theme") }
+                    tile(r2, "⚡", "চার্জিং", t) { render("charge") }
+                    val r3 = row(body)
+                    tile(r3, "✦", "পরিচিতি", t) { render("about") }
+                    tile(r3, "🎤", "ভয়েস সেটিং", t) { dialog.dismiss(); openSettings() }
+                    tile(r3, "⌂", "হোম", t) { render("home") }
+                    addGap(body, 8)
+                    val footer = card(body, "স্মার্ট AI, সবসময় আপনার সাথে",
+                        "ভয়েস • চ্যাট • ছবি • চার্জিং অ্যালার্ট", t)
+                    footer.gravity = Gravity.CENTER
                 }
-                "ভয়েস" -> {
-                    body.addView(panel(context, theme, "◉  ভয়েস অ্যাসিস্ট্যান্ট", "রত্নার সাথে কথা বলতে মাইক্রোফোন বাটন চাপো।\n\nভয়েস নির্বাচন ও পরীক্ষা করতে নিচের বাটন ব্যবহার করো।"))
-                    body.addView(action(context, "ভয়েস সেটিংস খুলুন", theme) { dialog.dismiss(); openSettings() })
+                "voice" -> {
+                    addGap(body, 18)
+                    val micWrap = LinearLayout(context).apply {
+                        orientation = LinearLayout.VERTICAL
+                        gravity = Gravity.CENTER
+                        setPadding(dp(18), dp(22), dp(18), dp(22))
+                    }
+                    val mic = label("🎙", 58f, Color.WHITE, true, Gravity.CENTER).apply {
+                        background = GradientDrawable(
+                            GradientDrawable.Orientation.TL_BR,
+                            intArrayOf(Color.parseColor(t.accent), Color.parseColor(t.second))
+                        ).apply { shape = GradientDrawable.OVAL; setStroke(dp(3), Color.WHITE) }
+                    }
+                    micWrap.addView(mic, LinearLayout.LayoutParams(dp(170), dp(170)))
+                    addGap(micWrap, 18)
+                    micWrap.addView(label("এখন কথা বলুন...", 21f, Color.WHITE, true, Gravity.CENTER))
+                    addGap(micWrap, 5)
+                    micWrap.addView(label("আমি শুনছি...", 14f, Color.rgb(198, 205, 238), false, Gravity.CENTER))
+                    addGap(micWrap, 18)
+                    micWrap.addView(label("▂ ▄ ▆ ▇ ▅ ▃ ▅ ▇ ▆ ▄ ▂", 24f, Color.parseColor(t.second), true, Gravity.CENTER))
+                    body.addView(micWrap)
+                    card(body, "💡 উদাহরণ",
+                        "“চার্জার লাগাও”\n“আবহাওয়া কেমন?”\n“ইউটিউব খোলো”", t)
+                    button(body, "🎙  কথা বলা শুরু করুন", t) {
+                        dialog.dismiss()
+                        openVoice()
+                    }
+                    button(body, "ভয়েস সেটিংস", t) { dialog.dismiss(); openSettings() }
                 }
-                "চ্যাট" -> {
-                    body.addView(panel(context, theme, "✦  স্মার্ট চ্যাট", "তোমার বর্তমান AI চ্যাট অপরিবর্তিত আছে। এই প্যানেল বন্ধ করে মূল স্ক্রিনের মেসেজ বক্সে লিখে পাঠাও।"))
-                    body.addView(action(context, "চ্যাটে ফিরে যাও", theme) { dialog.dismiss() })
+                "chat" -> {
+                    card(body, "● Ratna AI  •  Online",
+                        "হ্যালো! আমি রত্না ❤️\nকীভাবে সাহায্য করতে পারি?", t)
+                    val user = card(body, "আপনার মেসেজ",
+                        "আমার জন্য একটা সুন্দর কবিতা বলো 😊", t)
+                    user.background = rounded("#382071", 18, t.accent)
+                    card(body, "Ratna AI",
+                        "জীবন হলো একটি পথ,\nস্বপ্ন হলো তার আলো,\nতুমি যদি চেষ্টা করো,\nসফলতা আসবে ভালো... 🌸", t)
+                    addGap(body, 8)
+                    button(body, "💬  আসল চ্যাটে যান", t) { dialog.dismiss() }
+                    label("এখানে গেলে আপনার আগের AI কথোপকথন চালু থাকবে।", 12f,
+                        Color.rgb(185, 194, 226)).also { body.addView(it) }
                 }
-                "ছবি" -> {
-                    body.addView(panel(context, theme, "▧  AI ছবি তৈরি", "ছবির বর্ণনা লিখে তৈরি করার সুবিধা পরবর্তী API সংযোগের জন্য প্রস্তুত করতে হবে। এই সংস্করণে ছবি তৈরি এখনো চালু নয়।"))
-                    val prompt = EditText(context).apply { hint = "কেমন ছবি তৈরি করতে চাও?"; setTextColor(Color.WHITE); setHintTextColor(0xFFAAA2BA.toInt()); background = shape("#202238", 14f); setPadding(18, 14, 18, 14) }
-                    body.addView(prompt, LinearLayout.LayoutParams(-1, dp(context, 54)).apply { topMargin = dp(context, 12) })
-                    body.addView(action(context, "বর্ণনা কপি করো", theme) { val s = prompt.text.toString(); if (s.isNotBlank()) { val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager; cm.setPrimaryClip(android.content.ClipData.newPlainText("Ratna prompt", s)); Toast.makeText(context, "বর্ণনা কপি হয়েছে", Toast.LENGTH_SHORT).show() } })
+                "image" -> {
+                    card(body, "বর্ণনা দিন:",
+                        "আপনি কী ধরনের ছবি তৈরি করতে চান, তা লিখুন।", t)
+                    val prompt = EditText(context).apply {
+                        hint = "একটি সুন্দর নীল আকাশ ও সবুজ মাঠ..."
+                        setHintTextColor(Color.rgb(166, 175, 208))
+                        setTextColor(Color.WHITE)
+                        textSize = 15f
+                        minLines = 3
+                        gravity = Gravity.TOP
+                        setPadding(dp(14), dp(13), dp(14), dp(13))
+                        background = rounded("#171D38", 16, "#5269B8")
+                    }
+                    body.addView(prompt, LinearLayout.LayoutParams(-1, dp(105)).apply {
+                        bottomMargin = dp(12)
+                    })
+                    pageImage(body, R.drawable.ratna_preview, 220, 18)
+                    button(body, "▧  ছবি তৈরি করুন", t) {
+                        val text = prompt.text.toString().trim()
+                        if (text.isBlank()) {
+                            Toast.makeText(context, "আগে ছবির বর্ণনা লিখুন", Toast.LENGTH_SHORT).show()
+                        } else {
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            clipboard.setPrimaryClip(ClipData.newPlainText("Ratna image prompt", text))
+                            Toast.makeText(context,
+                                "বর্ণনা কপি হয়েছে। ছবি তৈরির API এখনো সংযুক্ত নয়।",
+                                Toast.LENGTH_LONG).show()
+                        }
+                    }
+                    button(body, "↻  আবার চেষ্টা করুন", t) { prompt.setText("") }
                 }
-                "থিম" -> {
-                    body.addView(panel(context, theme, "🎨  থিম নির্বাচন", "পছন্দের রং নির্বাচন করো। এই থিমটি রত্নার নতুন স্ক্রিনগুলোর জন্য সংরক্ষিত হবে।"))
-                    themes.forEach { t ->
-                        val b = action(context, "●  ${t.name}${if (selected(context).name == t.name) "  ✓" else ""}", t) { context.getSharedPreferences("ratna_ui", Context.MODE_PRIVATE).edit().putInt(PREF, themes.indexOf(t)).apply(); Toast.makeText(context, "${t.name} নির্বাচন করা হয়েছে", Toast.LENGTH_SHORT).show(); render("থিম") }
-                        body.addView(b)
+                "settings" -> {
+                    pageImage(body, R.drawable.ratna_portrait, 145, 18)
+                    card(body, "Ratna AI  •  v1.1",
+                        "তোমার ব্যক্তিগত AI সহকারী", t)
+                    val items = listOf(
+                        "🎙  ভয়েস সেটিংস",
+                        "🌐  ভাষা নির্বাচন (বাংলা)",
+                        "✦  AI ব্যক্তিত্ব",
+                        "🔔  নোটিফিকেশন",
+                        "🎨  থিম ও ডিজাইন",
+                        "🔒  গোপনীয়তা ও নিরাপত্তা",
+                        "ⓘ  অ্যাপ সম্পর্কে"
+                    )
+                    items.forEachIndexed { index, item ->
+                        val c = card(body, item, "›", t)
+                        c.setOnClickListener {
+                            when (index) {
+                                4 -> render("theme")
+                                6 -> render("about")
+                                else -> { dialog.dismiss(); openSettings() }
+                            }
+                        }
+                    }
+                    button(body, "⭐  অ্যাপ রেট দিন ❤️", t) {
+                        Toast.makeText(context, "ধন্যবাদ ❤️", Toast.LENGTH_SHORT).show()
+                    }
+                    button(body, "সব সেটিংস খুলুন", t) { dialog.dismiss(); openSettings() }
+                }
+                "theme" -> {
+                    card(body, "থিম নির্বাচন",
+                        "তোমার পছন্দের ডিজাইনটি নির্বাচন করে প্রয়োগ করো।", t)
+                    themes.chunked(2).forEach { pair ->
+                        val r = row(body)
+                        pair.forEach { option ->
+                            val tile = LinearLayout(context).apply {
+                                orientation = LinearLayout.VERTICAL
+                                setPadding(dp(6), dp(6), dp(6), dp(8))
+                                background = rounded("#171D38", 17,
+                                    if (selected().name == option.name) option.accent else "#394C75")
+                            }
+                            val img = ImageView(context).apply {
+                                setImageResource(option.preview)
+                                scaleType = ImageView.ScaleType.CENTER_CROP
+                                background = rounded("#202747", 12)
+                                clipToOutline = true
+                            }
+                            tile.addView(img, LinearLayout.LayoutParams(-1, dp(95)))
+                            addGap(tile, 5)
+                            tile.addView(label(
+                                option.name + if (selected().name == option.name) "  ✓" else "",
+                                12f, Color.WHITE, true, Gravity.CENTER
+                            ))
+                            tile.setOnClickListener {
+                                val idx = themes.indexOf(option)
+                                context.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+                                    .edit().putInt(THEME_KEY, idx).apply()
+                                render("theme")
+                            }
+                            r.addView(tile, LinearLayout.LayoutParams(0, -2, 1f).apply {
+                                setMargins(dp(4), dp(4), dp(4), dp(4))
+                            })
+                        }
+                        if (pair.size == 1) r.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
+                    }
+                    button(body, "✓  এই থিম প্রয়োগ করুন", selected()) {
+                        render("home")
+                        Toast.makeText(context, "${selected().name} প্রয়োগ হয়েছে", Toast.LENGTH_SHORT).show()
                     }
                 }
-                "সেটিংস" -> {
-                    body.addView(panel(context, theme, "⚙  সেটিংস", "Gemini API Key, ব্যক্তিগত তথ্য, নোটিফিকেশন, চার্জিং ঘোষণা এবং ফোন কন্ট্রোল আগের সেটিংসেই থাকবে।"))
-                    body.addView(action(context, "সব সেটিংস খুলুন", theme) { dialog.dismiss(); openSettings() })
+                "about" -> {
+                    addGap(body, 20)
+                    val gem = label("💎", 76f, Color.WHITE, true, Gravity.CENTER)
+                    body.addView(gem, LinearLayout.LayoutParams(-1, dp(105)))
+                    body.addView(label("Ratna AI", 30f, Color.WHITE, true, Gravity.CENTER))
+                    body.addView(label("Smart • Friendly • Powerful", 14f,
+                        Color.rgb(187, 198, 237), false, Gravity.CENTER))
+                    addGap(body, 22)
+                    listOf(
+                        "✓  বাংলা মেয়েকণ্ঠের ভয়েস",
+                        "✓  চার্জার অ্যালার্ট",
+                        "✓  স্মার্ট চ্যাট",
+                        "✓  ফোন কন্ট্রোল",
+                        "✓  এবং আরও অনেক কিছু..."
+                    ).forEach { item ->
+                        card(body, item, null, t)
+                    }
+                    card(body, "সবসময় আপনার পাশে",
+                        "— রত্না AI ❤️", t)
                 }
-                "পরিচিতি" -> body.addView(panel(context, theme, "✦  Ratna AI", "তোমার বাংলা AI সঙ্গী।\n\nভয়েস, স্মার্ট চ্যাট, ফোন কন্ট্রোল এবং চার্জিং অ্যালার্ট—সব এক জায়গায়।"))
-                "চার্জ" -> {
-                    body.addView(panel(context, theme, "⚡  চার্জিং ভয়েস", "তোমার আগের ৯টি বাংলা MP3 ঘোষণা এবং চার্জিং মনিটর সার্ভিস অক্ষত রাখা হয়েছে।\n\nচার্জার লাগানো/খোলা, ২০%, ৫০%, ৮০%, ১০০% এবং কম ব্যাটারির ঘোষণা চালু/বন্ধ করতে সেটিংস ব্যবহার করো।"))
-                    body.addView(action(context, "চার্জিং সেটিংস খুলুন", theme) { dialog.dismiss(); openSettings() })
+                "charge" -> {
+                    val switch = Switch(context).apply {
+                        text = "চার্জিং অ্যালার্ট চালু রাখুন"
+                        textSize = 15f
+                        setTextColor(Color.WHITE)
+                        isChecked = Prefs.chargeTalk(context)
+                        setOnCheckedChangeListener { _: CompoundButton, checked: Boolean ->
+                            Prefs.setChargeTalk(context, checked)
+                        }
+                    }
+                    val switchCard = card(body, "⚡ চার্জিং ভয়েস", null, t)
+                    switchCard.addView(switch)
+                    card(body, "চার্জার লাগালে বলবে",
+                        "“চার্জার লাগানো হয়েছে”", t).setOnClickListener {
+                        RatnaAudio.play(context, 2)
+                    }
+                    card(body, "চার্জার খুললে বলবে",
+                        "“চার্জার খুলে নেওয়া হয়েছে”", t).setOnClickListener {
+                        RatnaAudio.play(context, 7)
+                    }
+                    card(body, "চার্জ ২০%, ৫০%, ৮০%, ১০০%",
+                        "প্রতিটি ধাপে রত্না কণ্ঠে জানাবে। নিচে চাপলে নমুনা শুনতে পারো।", t)
+                    val levels = row(body)
+                    listOf("২০%" to 3, "৫০%" to 4, "৮০%" to 5, "১০০%" to 6).forEach { (name, audio) ->
+                        val b = label("🔋\n$name", 13f, Color.WHITE, true, Gravity.CENTER).apply {
+                            background = rounded("#17264A", 15, t.second)
+                            setOnClickListener { RatnaAudio.play(context, audio) }
+                        }
+                        levels.addView(b, LinearLayout.LayoutParams(0, dp(74), 1f).apply {
+                            setMargins(dp(3), dp(3), dp(3), dp(3))
+                        })
+                    }
+                    card(body, "কম ব্যাটারি রিমাইন্ডার",
+                        "১৫% হলে loud_08 এবং ১০% হলে loud_09 বাজবে।", t)
+                    button(body, "✓  সেটিংস সেভ", t) {
+                        Toast.makeText(context, "চার্জিং সেটিংস সেভ হয়েছে", Toast.LENGTH_SHORT).show()
+                    }
                 }
             }
         }
-        pages.forEach { p ->
-            val b = TextView(context).apply { text = p; textSize = 10f; gravity = Gravity.CENTER; setTextColor(Color.WHITE); setPadding(dp(context, 7), dp(context, 10), dp(context, 7), dp(context, 10)); background = shape("#29233E", 12f); setOnClickListener { render(p) } }
-            nav.addView(b, LinearLayout.LayoutParams(0, dp(context, 42), 1f).apply { setMargins(dp(context, 2), 0, dp(context, 2), 0) })
-        }
-        val scroll = ScrollView(context).apply { isFillViewport = true; addView(body) }
-        root.addView(nav)
-        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        dialog.setContentView(root)
-        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
-        dialog.window?.setLayout((context.resources.displayMetrics.widthPixels * .94f).toInt(), (context.resources.displayMetrics.heightPixels * .86f).toInt())
-        render("হোম")
-        dialog.show()
-        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
-        dialog.window?.setLayout((context.resources.displayMetrics.widthPixels * .94f).toInt(), (context.resources.displayMetrics.heightPixels * .86f).toInt())
-    }
 
-    private class FrameColumn(c: Context) : LinearLayout(c) { init { orientation = LinearLayout.VERTICAL; setPadding(0, dp(c, 4), 0, dp(c, 10)) } }
-    private fun selected(c: Context) = themes[c.getSharedPreferences("ratna_ui", Context.MODE_PRIVATE).getInt(PREF, 0).coerceIn(themes.indices)]
-    private fun panel(c: Context, t: Theme, title: String, text: String) = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(c, 16), dp(c, 16), dp(c, 16), dp(c, 16)); background = shape("#22202D", 18f); addView(label(c, title, 17f, Color.WHITE, true)); addView(label(c, text, 14f, 0xFFD5D0E2.toInt(), false).apply { setPadding(0, dp(c, 9), 0, 0) }); layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(c, 10) } }
-    private fun action(c: Context, text: String, t: Theme, click: () -> Unit) = TextView(c).apply { this.text = text; gravity = Gravity.CENTER; textSize = 14f; setTextColor(Color.WHITE); setPadding(dp(c, 12), dp(c, 13), dp(c, 12), dp(c, 13)); background = shape(t.accent, 16f); setOnClickListener { click() }; layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(c, 8) } }
-    private fun label(c: Context, text: String, size: Float, color: Int, bold: Boolean) = TextView(c).apply { this.text = text; textSize = size; setTextColor(color); if (bold) setTypeface(null, Typeface.BOLD); setPadding(0, dp(c, 3), 0, dp(c, 3)) }
-    private fun row(c: Context) = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-    private fun shape(color: String, radius: Float) = GradientDrawable().apply { setColor(Color.parseColor(color)); cornerRadius = radius }
-    private fun dp(c: Context, v: Int) = (v * c.resources.displayMetrics.density).toInt()
-    private fun weight() = LinearLayout.LayoutParams(0, -2, 1f)
-    private fun fixed(c: Context, w: Int) = LinearLayout.LayoutParams(dp(c, w), dp(c, 42))
+        dialog.setContentView(root)
+        dialog.setCancelable(true)
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.show()
+        dialog.window?.setLayout(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT
+        )
+        dialog.window?.statusBarColor = Color.rgb(3, 9, 28)
+        dialog.window?.navigationBarColor = Color.rgb(3, 9, 28)
+        render("home")
+    }
 }

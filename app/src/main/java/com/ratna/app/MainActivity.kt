@@ -96,7 +96,7 @@ class MainActivity : AppCompatActivity() {
             send(t)
         }
         btnMic.setOnClickListener { it.bounce(); listen() }
-        btnSettings.setOnClickListener { it.bounce(); RatnaScreens.show(this) { showSettings() } }
+        btnSettings.setOnClickListener { it.bounce(); RatnaScreens.show(this, { showSettings() }, { listen() }) }
 
         addBubble("হ্যালো সোনা! আমি তোমার রত্না। বলো, কী করতে পারি?", mine = false)
         if (Prefs.apiKey(this).isBlank()) {
@@ -104,7 +104,7 @@ class MainActivity : AppCompatActivity() {
         }
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS) else startWatch()
+        ) notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS) else startWatch()\n\n        ui.postDelayed({ RatnaScreens.show(this, { showSettings() }, { listen() }) }, 650L)
     }
 
     override fun onDestroy() {
