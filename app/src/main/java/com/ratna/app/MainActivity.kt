@@ -96,7 +96,7 @@ class MainActivity : AppCompatActivity() {
             send(t)
         }
         btnMic.setOnClickListener { it.bounce(); listen() }
-        btnSettings.setOnClickListener { it.bounce(); showSettings() }
+        btnSettings.setOnClickListener { it.bounce(); RatnaScreens.show(this) { showSettings() } }
 
         addBubble("হ্যালো সোনা! আমি তোমার রত্না। বলো, কী করতে পারি?", mine = false)
         if (Prefs.apiKey(this).isBlank()) {
