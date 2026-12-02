@@ -72,7 +72,7 @@ $info
                 val code = conn.responseCode
                 val stream = if (code in 200..299) conn.inputStream else conn.errorStream
                 val resp = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                if (code == 404) { lastErr = "API 404 ($model): $resp"; continue }
+                if (code == 404 || code == 429 || code == 500 || code == 502 || code == 503) { lastErr = "API $code ($model): $resp"; conn.disconnect(); continue }
                 if (code !in 200..299) throw RuntimeException("API $code: $resp")
 
                 val parts = JSONObject(resp).getJSONArray("candidates").getJSONObject(0)
