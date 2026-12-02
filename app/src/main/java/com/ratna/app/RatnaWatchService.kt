@@ -15,25 +15,68 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 
-/** ব্যাকগ্রাউন্ডে জেগে থেকে চার্জ দেওয়া/খোলার খবর কণ্ঠে বলে। */
+/** Monitors charger changes and battery levels for Ratna's recorded announcements. */
 class RatnaWatchService : Service() {
+
+    private var lastLevel = -1
+    private var low15Played = false
+    private var low10Played = false
+    private var fullAtStartupPlayed = false
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
             if (!Prefs.chargeTalk(c)) return
-            val bm = c.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
-            val pct = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
             when (i.action) {
-                Intent.ACTION_POWER_CONNECTED -> Speaker.speak(
-                    c.applicationContext,
-                    "সোনা, চার্জ দিয়েছ, ধন্যবাদ। এখন আমার একটু আরাম লাগছে। ব্যাটারি এখন $pct শতাংশ।"
-                )
-                Intent.ACTION_POWER_DISCONNECTED -> Speaker.speak(
-                    c.applicationContext,
-                    "চার্জ খুলে ফেললে সোনা? ব্যাটারি এখন $pct শতাংশ। দরকার হলে আবার চার্জ দিও।"
-                )
+                Intent.ACTION_POWER_CONNECTED -> {
+                    low15Played = false
+                    low10Played = false
+                    RatnaAudio.play(c, 2)
+                }
+                Intent.ACTION_POWER_DISCONNECTED -> {
+                    RatnaAudio.play(c, 7)
+                }
+                Intent.ACTION_BATTERY_CHANGED -> handleBattery(c, i)
             }
         }
+    }
+
+    private fun handleBattery(c: Context, intent: Intent) {
+        val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+        val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
+        if (level < 0) return
+        val pct = (level * 100) / scale
+        val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+        val charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
+            status == BatteryManager.BATTERY_STATUS_FULL
+
+        if (lastLevel < 0) {
+            lastLevel = pct
+            if (status == BatteryManager.BATTERY_STATUS_FULL && !fullAtStartupPlayed) {
+                RatnaAudio.play(c, 1)
+                fullAtStartupPlayed = true
+            }
+            return
+        }
+
+        if (charging) {
+            val crossed = listOf(20, 50, 80, 100).firstOrNull { lastLevel < it && pct >= it }
+            when (crossed) {
+                20 -> RatnaAudio.play(c, 3)
+                50 -> RatnaAudio.play(c, 4)
+                80 -> RatnaAudio.play(c, 5)
+                100 -> RatnaAudio.play(c, 6)
+            }
+        } else {
+            if (pct <= 15 && !low15Played) {
+                RatnaAudio.play(c, 8)
+                low15Played = true
+            }
+            if (pct <= 10 && !low10Played) {
+                RatnaAudio.play(c, 9)
+                low10Played = true
+            }
+        }
+        lastLevel = pct
     }
 
     override fun onCreate() {
@@ -58,6 +101,7 @@ class RatnaWatchService : Service() {
         val f = IntentFilter().apply {
             addAction(Intent.ACTION_POWER_CONNECTED)
             addAction(Intent.ACTION_POWER_DISCONNECTED)
+            addAction(Intent.ACTION_BATTERY_CHANGED)
         }
         registerReceiver(receiver, f)
     }
@@ -66,7 +110,8 @@ class RatnaWatchService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
-        try { unregisterReceiver(receiver) } catch (e: Exception) { }
+        try { unregisterReceiver(receiver) } catch (_: Exception) { }
+        RatnaAudio.stop()
         super.onDestroy()
     }
 }

@@ -1,27 +1,11 @@
-রত্না (Ratna) - Android AI সহকারী
+Ratna AI UI update (layout-only patch)
 
-== APK বানানোর ধাপ ==
-1. Android Studio (সর্বশেষ ভার্সন) ইনস্টল করুন।
-2. File > Open > এই Ratna ফোল্ডারটি নির্বাচন করুন। Gradle Sync শেষ হতে দিন (ইন্টারনেট লাগবে)।
-3. Build > Build Bundle(s) / APK(s) > Build APK(s)।
-4. APK পাবেন: app/build/outputs/apk/debug/app-debug.apk
-5. ফোনে ইনস্টল করুন (Unknown sources অনুমতি দিন)।
+Contains:
+- app/src/main/res/layout/activity_main.xml
 
-== প্রথমবার ফোনে ==
-1. অ্যাপ খুলে "সেটিং" এ Gemini API Key বসান (aistudio.google.com থেকে ফ্রি, "Get API key") এবং নিজের তথ্য লিখে সেভ করুন।
-2. "ফোন কন্ট্রোল চালু করুন" চাপুন, তালিকা থেকে "রত্না ফোন কন্ট্রোল" চালু করুন।
-3. "নোটিফিকেশন অ্যাক্সেস চালু করুন" চাপুন, "রত্না নোটিফিকেশন" চালু করুন।
-4. 🎤 চেপে বাংলায় বলুন।
-
-== জরুরি তথ্য ==
-- বাংলা কণ্ঠ না এলে: ফোনের Settings > Text-to-speech এ Google TTS এ বাংলা ভয়েস ডাউনলোড করুন।
-- Android 14+ এ ইনস্টল করা অ্যাপের Accessibility "Restricted setting" দেখাতে পারে। App info > ৩ ডট > "Allow restricted settings" চাপুন।
-- অ্যাপ ব্যাকগ্রাউন্ডে গেলে নতুন অ্যাপ খোলা Android আটকাতে পারে; ক্লিক/স্ক্রল/টাইপ Accessibility দিয়ে চলে।
-- Gemini ফ্রি লিমিট আছে; লিমিট শেষ হলে কিছুক্ষণ পর আবার চেষ্টা করুন।
-- ব্যাংকিং ও সিকিউরিটি অ্যাপে অটোমেশন আটকানো থাকে, এটা স্বাভাবিক।
-- মডেল কাজ না করলে AiClient.kt এর MODEL লাইনে নতুন Gemini Flash মডেলের নাম দিন।
-
-== নতুন ==
-- মেয়ের অ্যানিমেটেড চরিত্র (পলক, ঠোঁট নড়া, আভা), সুন্দর চ্যাট ডিজাইন।
-- Gemini Key দিলে মধুর মেয়ের কণ্ঠ (Gemini TTS); Key না দিলে ফোনের কণ্ঠ ও সহজ অফলাইন উত্তর।
-- চার্জ দিলে ও খুললে রত্না কণ্ঠে জানায়। এর জন্য নোটিফিকেশন অনুমতি দিন এবং ফোনের সেটিংয়ে রত্নার ব্যাটারি "Unrestricted" করুন।
+This is an appearance/layout update only. It keeps the known existing IDs:
+avatar, status, chat, input, btnMic, btnSend.
+It adds btnSettings and visual navigation labels for AI Chat / AI Live / Live Voice.
+Those new navigation labels are visual placeholders and are NOT wired to new features.
+True live duplex voice, AI Live, and settings behavior require Kotlin implementation and API support.
+Back up your current layout before applying.
