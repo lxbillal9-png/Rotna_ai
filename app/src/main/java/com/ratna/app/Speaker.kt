@@ -7,34 +7,21 @@ import android.os.Looper
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
-/**
- * Ratna voice output:
- * - Uses Gemini TTS only.
- * - Does NOT fall back to Android/Google system TextToSpeech.
- * - Keeps the existing callbacks and method signatures used by MainActivity.
- */
+/** Ratna Gemini voice output. Long answers are spoken in short chunks. */
 object Speaker {
     var onSpeaking: ((Boolean) -> Unit)? = null
     var onLevel: ((Float) -> Unit)? = null
+    var onError: ((String) -> Unit)? = null
 
     @Volatile private var app: Context? = null
     @Volatile private var stopped = false
-
     private val queue = LinkedBlockingQueue<String>()
-    private var worker: Thread? = null
+    @Volatile private var worker: Thread? = null
     private val main = Handler(Looper.getMainLooper())
 
-    fun init(ctx: Context) {
-        app = ctx.applicationContext
-    }
-
-    // System voices are intentionally unavailable: Ratna no longer uses phone TTS.
+    fun init(ctx: Context) { app = ctx.applicationContext }
     fun voices(): List<Voice> = emptyList()
-
-    // Kept for compatibility with existing MainActivity code.
-    fun setVoice(ctx: Context, name: String) {
-        // Gemini voice selection is handled by Prefs.setGVoice().
-    }
+    fun setVoice(ctx: Context, name: String) { }
 
     fun speak(ctx: Context, text: String) {
         if (text.isBlank()) return
@@ -54,24 +41,17 @@ object Speaker {
 
     private fun ensureWorker() {
         if (worker?.isAlive == true) return
-
         worker = Thread {
             while (!Thread.currentThread().isInterrupted) {
-                val text = try {
-                    queue.poll(30, TimeUnit.SECONDS)
-                } catch (_: InterruptedException) {
-                    break
-                }
-
+                val text = try { queue.poll(30, TimeUnit.SECONDS) }
+                catch (_: InterruptedException) { break }
                 if (text == null) {
                     if (queue.isEmpty()) break
                     continue
                 }
-
-                try {
-                    process(text)
-                } catch (_: Exception) {
-                    // Keep the app alive if a voice request fails.
+                try { process(text) }
+                catch (e: Exception) {
+                    error(e.message?.take(180) ?: "কণ্ঠ তৈরি করা যায়নি")
                 }
             }
             speaking(false)
@@ -83,40 +63,79 @@ object Speaker {
         }
     }
 
+    // ছোট বাক্য আগে পাঠানো হয়, তাই পুরো উত্তরের অডিও তৈরি হওয়া পর্যন্ত অপেক্ষা করতে হয় না।
     private fun process(text: String) {
         val ctx = app ?: return
         if (stopped) return
-
-        // Gemini TTS is the only voice engine. No Android TTS fallback.
-        if (!Prefs.sweet(ctx) || Prefs.apiKey(ctx).isBlank()) {
-            speaking(false)
-            level(0f)
+        if (!Prefs.sweet(ctx)) {
+            error("মধুর কণ্ঠ চালু নেই। সেটিং থেকে মেয়ের মধুর কণ্ঠ বেছে নিন।")
+            return
+        }
+        if (Prefs.apiKey(ctx).isBlank()) {
+            error("মধুর কণ্ঠের জন্য Settings-এ Gemini API Key দিন।")
             return
         }
 
-        val pcm = GeminiVoice.fetch(ctx, text)
-        if (pcm == null || stopped) {
-            speaking(false)
-            level(0f)
-            return
-        }
-
-        speaking(true)
-        try {
-            GeminiVoice.play(pcm) { value ->
-                if (!stopped) level(value)
+        val chunks = splitForSpeech(text)
+        for (chunk in chunks) {
+            if (stopped) break
+            val pcm = GeminiVoice.fetch(ctx, chunk)
+            if (pcm == null || stopped) {
+                if (!stopped) error("এই বাক্যের অডিও তৈরি হয়নি। ইন্টারনেট ও Gemini API Key পরীক্ষা করুন।")
+                break
             }
-        } finally {
-            level(0f)
-            if (queue.isEmpty() || stopped) speaking(false)
+            speaking(true)
+            try {
+                GeminiVoice.play(pcm) { value -> if (!stopped) level(value) }
+            } finally {
+                level(0f)
+                speaking(false)
+            }
         }
     }
 
-    private fun speaking(value: Boolean) {
-        main.post { onSpeaking?.invoke(value) }
+    private fun splitForSpeech(text: String): List<String> {
+        val result = mutableListOf<String>()
+        var current = StringBuilder()
+        val sentences = text.replace(Regex("\\s+"), " ")
+            .split(Regex("(?<=[.!?।])\\s+"))
+        for (sentence in sentences) {
+            var remaining = sentence.trim()
+            while (remaining.isNotEmpty()) {
+                val room = 180 - current.length
+                if (remaining.length <= room) {
+                    if (current.isNotEmpty()) current.append(' ')
+                    current.append(remaining)
+                    remaining = ""
+                } else if (room > 35) {
+                    val cut = remaining.lastIndexOf(' ', room).let { if (it > 30) it else room }
+                    if (current.isNotEmpty()) {
+                        result.add(current.toString())
+                        current = StringBuilder()
+                    }
+                    result.add(remaining.substring(0, cut).trim())
+                    remaining = remaining.substring(cut).trim()
+                } else {
+                    if (current.isNotEmpty()) {
+                        result.add(current.toString())
+                        current = StringBuilder()
+                    } else {
+                        val cut = remaining.lastIndexOf(' ', 180).let { if (it > 30) it else 180 }
+                        result.add(remaining.substring(0, cut).trim())
+                        remaining = remaining.substring(cut).trim()
+                    }
+                }
+            }
+            if (current.length >= 120) {
+                result.add(current.toString())
+                current = StringBuilder()
+            }
+        }
+        if (current.isNotEmpty()) result.add(current.toString())
+        return result.filter { it.isNotBlank() }
     }
 
-    private fun level(value: Float) {
-        main.post { onLevel?.invoke(value) }
-    }
+    private fun speaking(value: Boolean) { main.post { onSpeaking?.invoke(value) } }
+    private fun level(value: Float) { main.post { onLevel?.invoke(value) } }
+    private fun error(value: String) { main.post { onError?.invoke(value) } }
 }

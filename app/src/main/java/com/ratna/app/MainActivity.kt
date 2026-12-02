@@ -83,6 +83,10 @@ class MainActivity : AppCompatActivity() {
             else setState(AvatarView.State.IDLE, "প্রস্তুত")
         }
         Speaker.onLevel = { l -> avatar.level = l }
+        Speaker.onError = { message ->
+            setState(AvatarView.State.IDLE, "কণ্ঠে সমস্যা")
+            status.text = message
+        }
 
         avatar.setOnClickListener { Speaker.stop() }
         btnSend.setOnClickListener {
@@ -106,6 +110,7 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         Speaker.onSpeaking = null
         Speaker.onLevel = null
+        Speaker.onError = null
         super.onDestroy()
     }
 
