@@ -104,7 +104,9 @@ class MainActivity : AppCompatActivity() {
         }
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS) else startWatch()\n\n        ui.postDelayed({ RatnaScreens.show(this, { showSettings() }, { listen() }) }, 650L)
+        ) notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS) else startWatch()
+
+        ui.postDelayed({ RatnaScreens.show(this, { showSettings() }, { listen() }) }, 650L)
     }
 
     override fun onDestroy() {
