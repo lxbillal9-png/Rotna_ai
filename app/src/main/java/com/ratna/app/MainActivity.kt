@@ -16,6 +16,8 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.speech.RecognitionListener
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -42,6 +44,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnMic: TextView
     private val ui = Handler(Looper.getMainLooper())
     private var micAnim: ObjectAnimator? = null
+    private var wakeRecognizer: SpeechRecognizer? = null
+    private var wakeActive = false
+    private val wakePermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted && wakeEnabled()) startWakeListening()
+        else status.text = "Hi Ratna চালাতে মাইক্রোফোন অনুমতি দরকার"
+    }
 
     private val actionRegex = Regex("""\[\[ACTION:([A-Z_]+)(?::(.*?))?\]\]""")
     private val rememberRegex = Regex("""\[\[REMEMBER:(.*?)\]\]""")
@@ -112,7 +120,18 @@ class MainActivity : AppCompatActivity() {
         ui.postDelayed({ RatnaScreens.show(this, { showSettings() }, { listen() }) }, 650L)
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (wakeEnabled()) startWakeListening()
+    }
+
+    override fun onPause() {
+        stopWakeListening()
+        super.onPause()
+    }
+
     override fun onDestroy() {
+        stopWakeListening()
         Speaker.onSpeaking = null
         Speaker.onLevel = null
         Speaker.onError = null
@@ -269,6 +288,95 @@ class MainActivity : AppCompatActivity() {
             startActivity(intent)
         } else {
             status.text = "'$name' অ্যাপ পাইনি"
+        }
+    }
+
+    // ---------- Hi Ratna voice activation ----------
+    private fun wakeEnabled(): Boolean =
+        getSharedPreferences("ratna_wake", MODE_PRIVATE).getBoolean("enabled", false)
+
+    private fun setWakeEnabled(enabled: Boolean) {
+        getSharedPreferences("ratna_wake", MODE_PRIVATE).edit()
+            .putBoolean("enabled", enabled).apply()
+        if (enabled) startWakeListening() else stopWakeListening()
+    }
+
+    private fun stopWakeListening() {
+        wakeActive = false
+        try { wakeRecognizer?.cancel() } catch (_: Exception) { }
+        try { wakeRecognizer?.destroy() } catch (_: Exception) { }
+        wakeRecognizer = null
+    }
+
+    private fun startWakeListening() {
+        if (!wakeEnabled() || isFinishing || isDestroyed || wakeActive) return
+
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+            != PackageManager.PERMISSION_GRANTED) {
+            wakePermission.launch(Manifest.permission.RECORD_AUDIO)
+            return
+        }
+
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            status.text = "এই ফোনে Voice Recognition পাওয়া যায়নি"
+            return
+        }
+
+        try {
+            val recognizer = SpeechRecognizer.createSpeechRecognizer(this)
+            wakeRecognizer = recognizer
+
+            recognizer.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) {
+                    status.text = "বলুন, Hi Ratna"
+                }
+                override fun onBeginningOfSpeech() {}
+                override fun onRmsChanged(rmsdB: Float) {}
+                override fun onBufferReceived(buffer: ByteArray?) {}
+                override fun onEndOfSpeech() {}
+
+                override fun onError(error: Int) {
+                    stopWakeListening()
+                    if (wakeEnabled()) ui.postDelayed({ startWakeListening() }, 1200L)
+                }
+
+                override fun onResults(results: Bundle?) {
+                    val heard = results
+                        ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        ?.joinToString(" ")?.lowercase().orEmpty()
+
+                    val words = listOf(
+                        "hi ratna", "hey ratna",
+                        "হাই রত্না", "হাই রতনা", "হে রত্না"
+                    )
+
+                    if (words.any { heard.contains(it) }) {
+                        stopWakeListening()
+                        status.text = "জি, বলুন..."
+                        listen()
+                    } else {
+                        stopWakeListening()
+                        if (wakeEnabled()) ui.postDelayed({ startWakeListening() }, 500L)
+                    }
+                }
+
+                override fun onPartialResults(partialResults: Bundle?) {}
+                override fun onEvent(eventType: Int, params: Bundle?) {}
+            })
+
+            wakeActive = true
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(
+                    RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+                )
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "bn-BD")
+                .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+
+            recognizer.startListening(intent)
+        } catch (_: Exception) {
+            stopWakeListening()
+            status.text = "Voice Activation চালু করা যায়নি"
         }
     }
 
@@ -503,6 +611,14 @@ class MainActivity : AppCompatActivity() {
         row("Phone Control", "Accessibility চালু করো", "📱") {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
+
+        heading("VOICE ACTIVATION")
+
+        switchRow(
+            "Hi Ratna Voice Activation",
+            "অ্যাপ খোলা থাকলে Hi Ratna বললে রত্না জেগে উঠবে",
+            wakeEnabled()
+        ) { setWakeEnabled(it) }
 
         heading("SMART ALERTS")
 
