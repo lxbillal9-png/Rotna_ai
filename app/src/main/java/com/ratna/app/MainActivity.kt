@@ -45,23 +45,15 @@ class MainActivity : AppCompatActivity() {
     private val ui = Handler(Looper.getMainLooper())
     private var micAnim: ObjectAnimator? = null
     private var wakeRecognizer: SpeechRecognizer? = null
+    private var inputRecognizer: SpeechRecognizer? = null
     private var wakeActive = false
     private val wakePermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted && wakeEnabled()) startWakeListening()
+        if (granted) { if (wakeEnabled()) startWakeListening() else listen() }
         else status.text = "Hi Ratna চালাতে মাইক্রোফোন অনুমতি দরকার"
     }
 
     private val actionRegex = Regex("""\[\[ACTION:([A-Z_]+)(?::(.*?))?\]\]""")
     private val rememberRegex = Regex("""\[\[REMEMBER:(.*?)\]\]""")
-
-    private val speechLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
-        if (res.resultCode == RESULT_OK) {
-            val text = res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-            if (text.isNullOrBlank()) setState(AvatarView.State.IDLE, "শুনতে পারিনি, আবার বলো") else send(text)
-        } else {
-            setState(AvatarView.State.IDLE, "শুনতে পারিনি, আবার চেষ্টা করো")
-        }
-    }
 
     private val notifPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) { startWatch() }
 
@@ -127,11 +119,13 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         stopWakeListening()
+        stopInputListening()
         super.onPause()
     }
 
     override fun onDestroy() {
         stopWakeListening()
+        stopInputListening()
         Speaker.onSpeaking = null
         Speaker.onLevel = null
         Speaker.onError = null
@@ -308,6 +302,12 @@ class MainActivity : AppCompatActivity() {
         wakeRecognizer = null
     }
 
+    private fun stopInputListening() {
+        try { inputRecognizer?.cancel() } catch (_: Exception) { }
+        try { inputRecognizer?.destroy() } catch (_: Exception) { }
+        inputRecognizer = null
+    }
+
     private fun startWakeListening() {
         if (!wakeEnabled() || isFinishing || isDestroyed || wakeActive) return
 
@@ -317,13 +317,14 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            status.text = "এই ফোনে Voice Recognition পাওয়া যায়নি"
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            !SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) {
+            status.text = "এই ফোনে On-device Voice Recognition নেই"
             return
         }
 
         try {
-            val recognizer = SpeechRecognizer.createSpeechRecognizer(this)
+            val recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(this)
             wakeRecognizer = recognizer
 
             recognizer.setRecognitionListener(object : RecognitionListener {
@@ -371,6 +372,7 @@ class MainActivity : AppCompatActivity() {
                     RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
                 )
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "bn-BD")
+                .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
                 .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
 
             recognizer.startListening(intent)
@@ -383,15 +385,70 @@ class MainActivity : AppCompatActivity() {
     // ---------- কণ্ঠ ইনপুট ----------
     private fun listen() {
         Speaker.stop()
-        val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "bn-BD")
-            .putExtra(RecognizerIntent.EXTRA_PROMPT, "বলো...")
+        stopWakeListening()
+        stopInputListening()
+
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+            != PackageManager.PERMISSION_GRANTED) {
+            wakePermission.launch(Manifest.permission.RECORD_AUDIO)
+            return
+        }
+
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            !SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) {
+            setState(AvatarView.State.IDLE, "এই ফোনে On-device Voice Recognition নেই")
+            return
+        }
+
         try {
-            setState(AvatarView.State.LISTENING, "শুনছি...")
-            speechLauncher.launch(i)
-        } catch (e: Exception) {
-            setState(AvatarView.State.IDLE, "ভয়েস ইনপুট নেই। Google অ্যাপ আপডেট করো, অথবা কীবোর্ডের মাইক ব্যবহার করো")
+            val recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(this)
+            inputRecognizer = recognizer
+
+            recognizer.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) {
+                    setState(AvatarView.State.LISTENING, "শুনছি...")
+                }
+
+                override fun onBeginningOfSpeech() {}
+                override fun onRmsChanged(rmsdB: Float) {}
+                override fun onBufferReceived(buffer: ByteArray?) {}
+                override fun onEndOfSpeech() {}
+
+                override fun onError(error: Int) {
+                    stopInputListening()
+                    setState(AvatarView.State.IDLE, "কথা বুঝতে পারিনি, আবার বলো")
+                }
+
+                override fun onResults(results: Bundle?) {
+                    val heard = results
+                        ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        ?.firstOrNull()
+
+                    stopInputListening()
+
+                    if (heard.isNullOrBlank()) {
+                        setState(AvatarView.State.IDLE, "শুনতে পারিনি, আবার বলো")
+                    } else {
+                        send(heard)
+                    }
+                }
+
+                override fun onPartialResults(partialResults: Bundle?) {}
+                override fun onEvent(eventType: Int, params: Bundle?) {}
+            })
+
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "bn-BD")
+                .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+
+            recognizer.startListening(intent)
+
+        } catch (_: Exception) {
+            stopInputListening()
+            setState(AvatarView.State.IDLE, "On-device মাইক্রোফোন চালু করা যায়নি")
         }
     }
 
