@@ -1,7 +1,6 @@
 package com.ratna.app
 
 import android.Manifest
-import android.app.Dialog
 import android.animation.ObjectAnimator
 import android.animation.PropertyValuesHolder
 import android.animation.ValueAnimator
@@ -16,15 +15,11 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.speech.RecognizerIntent
-import android.speech.SpeechRecognizer
-import android.speech.RecognitionListener
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.CheckBox
-import android.widget.CompoundButton
-import android.widget.Switch
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -44,16 +39,18 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnMic: TextView
     private val ui = Handler(Looper.getMainLooper())
     private var micAnim: ObjectAnimator? = null
-    private var wakeRecognizer: SpeechRecognizer? = null
-    private var inputRecognizer: SpeechRecognizer? = null
-    private var wakeActive = false
-    private val wakePermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) { if (wakeEnabled()) startWakeListening() else listen() }
-        else status.text = "Hi Ratna চালাতে মাইক্রোফোন অনুমতি দরকার"
-    }
 
     private val actionRegex = Regex("""\[\[ACTION:([A-Z_]+)(?::(.*?))?\]\]""")
     private val rememberRegex = Regex("""\[\[REMEMBER:(.*?)\]\]""")
+
+    private val speechLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+        if (res.resultCode == RESULT_OK) {
+            val text = res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+            if (text.isNullOrBlank()) setState(AvatarView.State.IDLE, "শুনতে পারিনি, আবার বলো") else send(text)
+        } else {
+            setState(AvatarView.State.IDLE, "শুনতে পারিনি, আবার চেষ্টা করো")
+        }
+    }
 
     private val notifPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) { startWatch() }
 
@@ -112,20 +109,7 @@ class MainActivity : AppCompatActivity() {
         ui.postDelayed({ RatnaScreens.show(this, { showSettings() }, { listen() }) }, 650L)
     }
 
-    override fun onResume() {
-        super.onResume()
-        if (wakeEnabled()) startWakeListening()
-    }
-
-    override fun onPause() {
-        stopWakeListening()
-        stopInputListening()
-        super.onPause()
-    }
-
     override fun onDestroy() {
-        stopWakeListening()
-        stopInputListening()
         Speaker.onSpeaking = null
         Speaker.onLevel = null
         Speaker.onError = null
@@ -225,6 +209,7 @@ class MainActivity : AppCompatActivity() {
             val hint = when {
                 err.contains("API 400") || err.contains("API 403") -> "API Key ঠিক নেই। সেটিং থেকে সঠিক Gemini Key বসান।\n"
                 err.contains("API 429") -> "ফ্রি লিমিট শেষ। কিছুক্ষণ পর আবার বলুন।\n"
+                err.contains("API 503") || err.contains("API 500") || err.contains("API 504") -> "গুগলের সার্ভারে এখন চাপ বেশি। একটু পরে আবার বলো সোনা।\n"
                 err.contains("Unable to resolve") || err.contains("timeout", true) -> "ইন্টারনেট সংযোগ দেখুন।\n"
                 else -> ""
             }
@@ -285,170 +270,18 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // ---------- Hi Ratna voice activation ----------
-    private fun wakeEnabled(): Boolean =
-        getSharedPreferences("ratna_wake", MODE_PRIVATE).getBoolean("enabled", false)
-
-    private fun setWakeEnabled(enabled: Boolean) {
-        getSharedPreferences("ratna_wake", MODE_PRIVATE).edit()
-            .putBoolean("enabled", enabled).apply()
-        if (enabled) startWakeListening() else stopWakeListening()
-    }
-
-    private fun stopWakeListening() {
-        wakeActive = false
-        try { wakeRecognizer?.cancel() } catch (_: Exception) { }
-        try { wakeRecognizer?.destroy() } catch (_: Exception) { }
-        wakeRecognizer = null
-    }
-
-    private fun stopInputListening() {
-        try { inputRecognizer?.cancel() } catch (_: Exception) { }
-        try { inputRecognizer?.destroy() } catch (_: Exception) { }
-        inputRecognizer = null
-    }
-
-    private fun startWakeListening() {
-        if (!wakeEnabled() || isFinishing || isDestroyed || wakeActive) return
-
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
-            != PackageManager.PERMISSION_GRANTED) {
-            wakePermission.launch(Manifest.permission.RECORD_AUDIO)
-            return
-        }
-
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
-            !SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) {
-            status.text = "এই ফোনে On-device Voice Recognition নেই"
-            return
-        }
-
-        try {
-            val recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(this)
-            wakeRecognizer = recognizer
-
-            recognizer.setRecognitionListener(object : RecognitionListener {
-                override fun onReadyForSpeech(params: Bundle?) {
-                    status.text = "বলুন, Hi Ratna"
-                }
-                override fun onBeginningOfSpeech() {}
-                override fun onRmsChanged(rmsdB: Float) {}
-                override fun onBufferReceived(buffer: ByteArray?) {}
-                override fun onEndOfSpeech() {}
-
-                override fun onError(error: Int) {
-                    stopWakeListening()
-                    if (wakeEnabled()) ui.postDelayed({ startWakeListening() }, 1200L)
-                }
-
-                override fun onResults(results: Bundle?) {
-                    val heard = results
-                        ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                        ?.joinToString(" ")?.lowercase().orEmpty()
-
-                    val words = listOf(
-                        "hi ratna", "hey ratna",
-                        "হাই রত্না", "হাই রতনা", "হে রত্না"
-                    )
-
-                    if (words.any { heard.contains(it) }) {
-                        stopWakeListening()
-                        status.text = "জি, বলুন..."
-                        listen()
-                    } else {
-                        stopWakeListening()
-                        if (wakeEnabled()) ui.postDelayed({ startWakeListening() }, 500L)
-                    }
-                }
-
-                override fun onPartialResults(partialResults: Bundle?) {}
-                override fun onEvent(eventType: Int, params: Bundle?) {}
-            })
-
-            wakeActive = true
-            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                .putExtra(
-                    RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
-                )
-                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "bn-BD")
-                .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
-                .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-
-            recognizer.startListening(intent)
-        } catch (_: Exception) {
-            stopWakeListening()
-            status.text = "Voice Activation চালু করা যায়নি"
-        }
-    }
-
     // ---------- কণ্ঠ ইনপুট ----------
     private fun listen() {
         Speaker.stop()
-        stopWakeListening()
-        stopInputListening()
-
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
-            != PackageManager.PERMISSION_GRANTED) {
-            wakePermission.launch(Manifest.permission.RECORD_AUDIO)
-            return
-        }
-
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
-            !SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) {
-            setState(AvatarView.State.IDLE, "এই ফোনে On-device Voice Recognition নেই")
-            return
-        }
-
+        val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "bn-BD")
+            .putExtra(RecognizerIntent.EXTRA_PROMPT, "বলো...")
         try {
-            val recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(this)
-            inputRecognizer = recognizer
-
-            recognizer.setRecognitionListener(object : RecognitionListener {
-                override fun onReadyForSpeech(params: Bundle?) {
-                    setState(AvatarView.State.LISTENING, "শুনছি...")
-                }
-
-                override fun onBeginningOfSpeech() {}
-                override fun onRmsChanged(rmsdB: Float) {}
-                override fun onBufferReceived(buffer: ByteArray?) {}
-                override fun onEndOfSpeech() {}
-
-                override fun onError(error: Int) {
-                    stopInputListening()
-                    setState(AvatarView.State.IDLE, "কথা বুঝতে পারিনি, আবার বলো")
-                }
-
-                override fun onResults(results: Bundle?) {
-                    val heard = results
-                        ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                        ?.firstOrNull()
-
-                    stopInputListening()
-
-                    if (heard.isNullOrBlank()) {
-                        setState(AvatarView.State.IDLE, "শুনতে পারিনি, আবার বলো")
-                    } else {
-                        send(heard)
-                    }
-                }
-
-                override fun onPartialResults(partialResults: Bundle?) {}
-                override fun onEvent(eventType: Int, params: Bundle?) {}
-            })
-
-            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "bn-BD")
-                .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
-                .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-
-            recognizer.startListening(intent)
-
-        } catch (_: Exception) {
-            stopInputListening()
-            setState(AvatarView.State.IDLE, "On-device মাইক্রোফোন চালু করা যায়নি")
+            setState(AvatarView.State.LISTENING, "শুনছি...")
+            speechLauncher.launch(i)
+        } catch (e: Exception) {
+            setState(AvatarView.State.IDLE, "ভয়েস ইনপুট নেই। Google অ্যাপ আপডেট করো, অথবা কীবোর্ডের মাইক ব্যবহার করো")
         }
     }
 
@@ -478,263 +311,57 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    // ---------- Purple Neon Settings ----------
+    // ---------- সেটিং ----------
     private fun showSettings() {
-        val purple = Color.parseColor("#A84DFF")
-        val dark = Color.parseColor("#120820")
-        val cardColor = Color.parseColor("#241238")
-        val white = Color.WHITE
-        val muted = Color.parseColor("#C8B5D8")
+        val pad = dp(16)
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad, pad, 0) }
 
-        val dialog = Dialog(this)
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(18), dp(18), dp(18))
-            setBackgroundColor(dark)
+        val key = EditText(this).apply {
+            hint = "Gemini API Key (AIza...)"
+            setText(Prefs.apiKey(this@MainActivity))
+            setSingleLine()
         }
-
-        val scroll = ScrollView(this)
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+        val info = EditText(this).apply {
+            hint = "আমার ব্যক্তিগত তথ্য (নাম, পছন্দ, অপছন্দ, যা রত্নার জানা দরকার)"
+            setText(Prefs.info(this@MainActivity))
+            minLines = 4
         }
-
-        fun heading(title: String) {
-            content.addView(TextView(this).apply {
-                text = title
-                textSize = 14f
-                setTextColor(purple)
-                setPadding(dp(4), dp(18), 0, dp(8))
-                setTypeface(null, android.graphics.Typeface.BOLD)
-            })
+        val notif = CheckBox(this).apply {
+            text = "নোটিফিকেশন কণ্ঠে পড়ে শোনাও"
+            isChecked = Prefs.readNotif(this@MainActivity)
         }
+        val charge = CheckBox(this).apply {
+            text = "চার্জ দিলে ও খুললে কণ্ঠে বলো"
+            isChecked = Prefs.chargeTalk(this@MainActivity)
+        }
+        val btnVoice = Button(this).apply {
+            text = "কণ্ঠ বেছে নিন (মেয়ের মধুর কণ্ঠ)"
+            setOnClickListener { chooseVoice() }
+        }
+        val btnAcc = Button(this).apply {
+            text = "ফোন কন্ট্রোল চালু করুন (Accessibility)"
+            setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        }
+        val btnNot = Button(this).apply {
+            text = "নোটিফিকেশন অ্যাক্সেস চালু করুন"
+            setOnClickListener { startActivity(Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")) }
+        }
+        val btnClear = Button(this).apply {
+            text = "কথোপকথন মুছুন"
+            setOnClickListener { AiClient.clear(); chat.removeAllViews() }
+        }
+        listOf(key, info, notif, charge, btnVoice, btnAcc, btnNot, btnClear).forEach { box.addView(it) }
 
-        fun row(title: String, subtitle: String, icon: String, action: () -> Unit) {
-            val item = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(16), dp(13), dp(16), dp(13))
-                background = GradientDrawable().apply {
-                    setColor(cardColor)
-                    cornerRadius = dp(18).toFloat()
-                    setStroke(dp(1), Color.parseColor("#663399"))
-                }
-                isClickable = true
-                isFocusable = true
-                setOnClickListener { action() }
+        AlertDialog.Builder(this)
+            .setTitle("রত্না সেটিং")
+            .setView(ScrollView(this).apply { addView(box) })
+            .setPositiveButton("সেভ") { _, _ ->
+                Prefs.setApiKey(this, key.text.toString())
+                Prefs.setInfo(this, info.text.toString())
+                Prefs.setReadNotif(this, notif.isChecked)
+                Prefs.setChargeTalk(this, charge.isChecked)
             }
-
-            val top = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
-
-            top.addView(TextView(this).apply {
-                text = icon
-                textSize = 23f
-                setTextColor(white)
-            })
-
-            val labels = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(14), 0, dp(8), 0)
-                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-            }
-
-            labels.addView(TextView(this).apply {
-                text = title
-                textSize = 15f
-                setTextColor(white)
-                setTypeface(null, android.graphics.Typeface.BOLD)
-            })
-
-            labels.addView(TextView(this).apply {
-                text = subtitle
-                textSize = 12f
-                setTextColor(muted)
-                setPadding(0, dp(3), 0, 0)
-            })
-
-            top.addView(labels)
-            top.addView(TextView(this).apply {
-                text = "›"
-                textSize = 28f
-                setTextColor(purple)
-            })
-
-            item.addView(top)
-            content.addView(item, LinearLayout.LayoutParams(-1, -2).apply {
-                bottomMargin = dp(9)
-            })
-        }
-
-        fun switchRow(title: String, subtitle: String, initial: Boolean, save: (Boolean) -> Unit) {
-            val item = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(16), dp(12), dp(12), dp(12))
-                background = GradientDrawable().apply {
-                    setColor(cardColor)
-                    cornerRadius = dp(18).toFloat()
-                    setStroke(dp(1), Color.parseColor("#663399"))
-                }
-            }
-
-            val labels = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-            }
-
-            labels.addView(TextView(this).apply {
-                text = title
-                textSize = 14f
-                setTextColor(white)
-            })
-
-            labels.addView(TextView(this).apply {
-                text = subtitle
-                textSize = 11f
-                setTextColor(muted)
-            })
-
-            item.addView(labels)
-
-            item.addView(Switch(this).apply {
-                isChecked = initial
-                setOnCheckedChangeListener { _, checked -> save(checked) }
-            })
-
-            content.addView(item, LinearLayout.LayoutParams(-1, -2).apply {
-                bottomMargin = dp(9)
-            })
-        }
-
-        content.addView(TextView(this).apply {
-            text = "রত্না সেটিংস"
-            textSize = 27f
-            setTextColor(white)
-            setTypeface(null, android.graphics.Typeface.BOLD)
-        })
-
-        content.addView(TextView(this).apply {
-            text = "তোমার Ratna AI নিজের মতো সাজিয়ে নাও"
-            textSize = 13f
-            setTextColor(muted)
-            setPadding(0, dp(5), 0, dp(12))
-        })
-
-        heading("AI PERSONALIZATION")
-
-        row("Gemini API Key", "API Key যোগ বা পরিবর্তন করো", "🔑") {
-            val input = EditText(this).apply {
-                hint = "Gemini API Key"
-                setSingleLine()
-                setText(Prefs.apiKey(this@MainActivity))
-            }
-            AlertDialog.Builder(this)
-                .setTitle("Gemini API Key")
-                .setView(input)
-                .setPositiveButton("সেভ") { _, _ ->
-                    Prefs.setApiKey(this, input.text.toString())
-                }
-                .setNegativeButton("বন্ধ", null)
-                .show()
-        }
-
-        row("ব্যক্তিগত তথ্য", "রত্নাকে তোমার সম্পর্কে জানাও", "👤") {
-            val input = EditText(this).apply {
-                hint = "নাম, পছন্দ, অপছন্দ..."
-                minLines = 4
-                setText(Prefs.info(this@MainActivity))
-            }
-            AlertDialog.Builder(this)
-                .setTitle("ব্যক্তিগত তথ্য")
-                .setView(input)
-                .setPositiveButton("সেভ") { _, _ ->
-                    Prefs.setInfo(this, input.text.toString())
-                }
-                .setNegativeButton("বন্ধ", null)
-                .show()
-        }
-
-        heading("VOICE & NOTIFICATIONS")
-
-        row("Voice Settings", "রত্নার কণ্ঠ বেছে নাও", "🎙️") {
-            chooseVoice()
-        }
-
-        row("Notification Access", "নোটিফিকেশন পড়ার অনুমতি", "🔔") {
-            startActivity(Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"))
-        }
-
-        row("Phone Control", "Accessibility চালু করো", "📱") {
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-        }
-
-        heading("VOICE ACTIVATION")
-
-        switchRow(
-            "Hi Ratna Voice Activation",
-            "অ্যাপ খোলা থাকলে Hi Ratna বললে রত্না জেগে উঠবে",
-            wakeEnabled()
-        ) { setWakeEnabled(it) }
-
-        heading("SMART ALERTS")
-
-        switchRow(
-            "নোটিফিকেশন কণ্ঠে পড়ে শোনাও",
-            "নতুন নোটিফিকেশন এলে রত্না পড়ে শোনাবে",
-            Prefs.readNotif(this)
-        ) { Prefs.setReadNotif(this, it) }
-
-        switchRow(
-            "Charging Alert",
-            "চার্জ দিলে ও খুললে রত্না জানাবে",
-            Prefs.chargeTalk(this)
-        ) { Prefs.setChargeTalk(this, it) }
-
-        heading("APP")
-
-        row("কথোপকথন মুছুন", "চ্যাটের পুরোনো কথোপকথন পরিষ্কার করো", "🗑️") {
-            AlertDialog.Builder(this)
-                .setTitle("কথোপকথন মুছবে?")
-                .setMessage("পুরোনো কথোপকথন পরিষ্কার করা হবে।")
-                .setPositiveButton("মুছুন") { _, _ ->
-                    AiClient.clear()
-                    chat.removeAllViews()
-                }
-                .setNegativeButton("বাতিল", null)
-                .show()
-        }
-
-        row("App Information", "Created by Billal", "💜") {
-            AlertDialog.Builder(this)
-                .setTitle("Ratna AI")
-                .setMessage("অ্যাপটি তৈরি করেছেন বিলাল")
-                .setPositiveButton("ঠিক আছে", null)
-                .show()
-        }
-
-        val close = Button(this).apply {
-            text = "বন্ধ করুন"
-            setTextColor(white)
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor("#7027B8"))
-                cornerRadius = dp(18).toFloat()
-            }
-            setOnClickListener { dialog.dismiss() }
-        }
-
-        content.addView(close, LinearLayout.LayoutParams(-1, dp(50)).apply {
-            topMargin = dp(14)
-        })
-
-        scroll.addView(content)
-        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        dialog.setContentView(root)
-        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
-        dialog.show()
-        dialog.window?.setLayout(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.MATCH_PARENT
-        )
+            .setNegativeButton("বন্ধ", null)
+            .show()
     }
 }
