@@ -5,10 +5,15 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 
 object AiClient {
-    // মডেল বদলাতে চাইলে এখানে নাম বদলান
-    private val MODELS = listOf("gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest")
+    private val MODELS = listOf(
+        "gemini-2.5-flash",
+        "gemini-2.0-flash",
+        "gemini-2.5-flash-lite",
+        "gemini-flash-latest"
+    )
 
     private val history = mutableListOf<Pair<String, String>>()
 
@@ -39,6 +44,11 @@ $info
     }
 
     fun ask(ctx: Context, userText: String): String {
+        val apiKey = Prefs.apiKey(ctx).trim()
+        if (apiKey.isBlank()) {
+            throw IllegalStateException("Gemini API Key সেট করা নেই")
+        }
+
         history.add("user" to userText)
         try {
             val recent = history.takeLast(20).dropWhile { it.first != "user" }
@@ -58,34 +68,63 @@ $info
                 .toString().toByteArray(Charsets.UTF_8)
 
             var lastErr = "কোনো মডেল পাওয়া যায়নি"
+            val encodedKey = URLEncoder.encode(apiKey, "UTF-8")
+
             for (model in MODELS) {
-                val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent"
+                val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$encodedKey"
                 val conn = URL(url).openConnection() as HttpURLConnection
-                conn.requestMethod = "POST"
-                conn.connectTimeout = 20000
-                conn.readTimeout = 60000
-                conn.doOutput = true
-                conn.setRequestProperty("content-type", "application/json")
-                conn.setRequestProperty("x-goog-api-key", Prefs.apiKey(ctx))
-                conn.outputStream.use { it.write(body) }
+                try {
+                    conn.requestMethod = "POST"
+                    conn.connectTimeout = 15000
+                    conn.readTimeout = 45000
+                    conn.doOutput = true
+                    conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+                    conn.setRequestProperty("x-goog-api-key", apiKey)
+                    conn.outputStream.use { it.write(body) }
 
-                val code = conn.responseCode
-                val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-                val resp = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                if (code == 404 || code == 429 || code == 500 || code == 502 || code == 503) { lastErr = "API $code ($model): $resp"; conn.disconnect(); continue }
-                if (code !in 200..299) throw RuntimeException("API $code: $resp")
+                    val code = conn.responseCode
+                    val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+                    val resp = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
 
-                val parts = JSONObject(resp).getJSONArray("candidates").getJSONObject(0)
-                    .getJSONObject("content").getJSONArray("parts")
-                val sb = StringBuilder()
-                for (i in 0 until parts.length()) sb.append(parts.getJSONObject(i).optString("text"))
-                val reply = sb.toString().trim()
-                history.add("assistant" to reply)
-                return reply
+                    if (code in 200..299) {
+                        val candidates = JSONObject(resp).optJSONArray("candidates")
+                        if (candidates != null && candidates.length() > 0) {
+                            val contentObj = candidates.getJSONObject(0).optJSONObject("content")
+                            val parts = contentObj?.optJSONArray("parts")
+                            if (parts != null) {
+                                val sb = StringBuilder()
+                                for (i in 0 until parts.length()) {
+                                    sb.append(parts.getJSONObject(i).optString("text"))
+                                }
+                                val reply = sb.toString().trim()
+                                if (reply.isNotEmpty()) {
+                                    history.add("assistant" to reply)
+                                    return reply
+                                }
+                            }
+                        }
+                        lastErr = "মডেল থেকে খালি উত্তর এসেছে"
+                        continue
+                    }
+
+                    // Key invalid / billing / permission errors should report clearly
+                    if (code == 400 || code == 401 || code == 403) {
+                        val msg = try {
+                            JSONObject(resp).optJSONObject("error")?.optString("message") ?: resp
+                        } catch (_: Exception) { resp }
+                        throw IllegalStateException("API Key ত্রুটি ($code): ${msg.take(140)}")
+                    }
+
+                    lastErr = "API $code ($model): ${resp.take(120)}"
+                } finally {
+                    conn.disconnect()
+                }
             }
             throw RuntimeException(lastErr)
         } catch (e: Exception) {
-            history.removeAt(history.size - 1)
+            if (history.isNotEmpty() && history.last().first == "user") {
+                history.removeAt(history.size - 1)
+            }
             throw e
         }
     }

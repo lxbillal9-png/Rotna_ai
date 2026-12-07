@@ -37,14 +37,16 @@ object GeminiVoice {
 
         var conn: HttpURLConnection? = null
         return try {
-            val url = "https://generativelanguage.googleapis.com/v1beta/models/$MODEL:generateContent"
+            val cleanKey = Prefs.apiKey(ctx).trim()
+            val encKey = java.net.URLEncoder.encode(cleanKey, "UTF-8")
+            val url = "https://generativelanguage.googleapis.com/v1beta/models/$MODEL:generateContent?key=$encKey"
             conn = (URL(url).openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = 8000
                 readTimeout = 25000
                 doOutput = true
                 setRequestProperty("content-type", "application/json")
-                setRequestProperty("x-goog-api-key", Prefs.apiKey(ctx))
+                setRequestProperty("x-goog-api-key", cleanKey)
             }
             conn.outputStream.use { it.write(body) }
             val code = conn.responseCode

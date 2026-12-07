@@ -292,10 +292,11 @@ class MainActivity : AppCompatActivity() {
         setHudState(JarvisHudView.Mode.PROCESSING, "● AI THINKING...")
         Thread {
             val rawReply = try {
-                if (Prefs.apiKey(this).isNotBlank()) AiClient.ask(this, userText)
+                if (Prefs.apiKey(this).trim().isNotBlank()) AiClient.ask(this, userText)
                 else OfflineBrain.reply(this, userText)
             } catch (e: Exception) {
-                "কানেকশনে সমস্যা হয়েছে বস, অফলাইন মোডে চেষ্টা করছি।"
+                val reason = e.message?.take(120) ?: "কানেকশন ব্যর্থ"
+                "Gemini কানেক্ট হয়নি বস ($reason)। অফলাইন উত্তর: " + OfflineBrain.reply(this, userText)
             }
 
             val cleanReply = executeAiActions(rawReply)
@@ -519,21 +520,65 @@ class MainActivity : AppCompatActivity() {
             setTextColor(Color.WHITE)
         }
         apiCard.addView(keyInput)
-        apiCard.addView(TextView(this).apply {
+        val keyStatus = TextView(this).apply {
+            text = if (Prefs.apiKey(this@MainActivity).isNotBlank()) "Key সেভ করা আছে" else "Key এখনো দেওয়া হয়নি"
+            textSize = 12f
+            setTextColor(Color.parseColor("#B0BEC5"))
+        }
+        apiCard.addView(keyStatus, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+
+        val btnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        btnRow.addView(TextView(this).apply {
+            text = "TEST KEY"
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            setTypeface(typeface, Typeface.BOLD)
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            background = cardBg("#262016", "#FFB300", 12)
+            setOnClickListener {
+                val candidate = keyInput.text.toString().trim()
+                if (candidate.isBlank()) {
+                    keyStatus.text = "আগে API Key লিখুন বা পেস্ট করুন"
+                    keyStatus.setTextColor(Color.parseColor("#FF6E40"))
+                    return@setOnClickListener
+                }
+                Prefs.setApiKey(this@MainActivity, candidate)
+                keyStatus.text = "টেস্ট করা হচ্ছে..."
+                keyStatus.setTextColor(Color.parseColor("#FFD54F"))
+                Thread {
+                    val resultMsg = try {
+                        val r = AiClient.ask(this@MainActivity, "হ্যালো")
+                        "কানেক্ট সফল! উত্তর: " + r.take(50)
+                    } catch (ex: Exception) {
+                        "ব্যর্থ: " + (ex.message?.take(110) ?: "নেটওয়ার্ক সমস্যা")
+                    }
+                    ui.post {
+                        keyStatus.text = resultMsg
+                        keyStatus.setTextColor(
+                            if (resultMsg.startsWith("কানেক্ট সফল")) Color.parseColor("#00FFA3")
+                            else Color.parseColor("#FF6E40")
+                        )
+                    }
+                }.start()
+            }
+        }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(6) })
+
+        btnRow.addView(TextView(this).apply {
             text = "SAVE CONFIG"
             gravity = Gravity.CENTER
             setTextColor(Color.BLACK)
             setTypeface(typeface, Typeface.BOLD)
-            setPadding(dp(12), dp(10), dp(12), dp(10))
+            setPadding(dp(10), dp(10), dp(10), dp(10))
             background = GradientDrawable().apply {
                 setColor(Color.parseColor("#00FFA3"))
                 cornerRadius = dp(12).toFloat()
             }
             setOnClickListener {
-                Prefs.setApiKey(this@MainActivity, keyInput.text.toString())
+                Prefs.setApiKey(this@MainActivity, keyInput.text.toString().trim())
                 dialog.dismiss()
             }
-        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(6) })
+        apiCard.addView(btnRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         box.addView(apiCard, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
 
         scroll.addView(box)
