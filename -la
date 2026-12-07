@@ -1,0 +1,317 @@
+[1mdiff --git a/app/src/main/java/com/ratna/app/MainActivity.kt b/app/src/main/java/com/ratna/app/MainActivity.kt[m
+[1mindex 86bfb78..fdf03da 100644[m
+[1m--- a/app/src/main/java/com/ratna/app/MainActivity.kt[m
+[1m+++ b/app/src/main/java/com/ratna/app/MainActivity.kt[m
+[36m@@ -1,6 +1,7 @@[m
+ package com.ratna.app[m
+ [m
+ import android.Manifest[m
+[32m+[m[32mimport android.app.Dialog[m
+ import android.animation.ObjectAnimator[m
+ import android.animation.PropertyValuesHolder[m
+ import android.animation.ValueAnimator[m
+[36m@@ -20,6 +21,8 @@[m [mimport android.view.View[m
+ import android.view.ViewGroup[m
+ import android.widget.Button[m
+ import android.widget.CheckBox[m
+[32m+[m[32mimport android.widget.CompoundButton[m
+[32m+[m[32mimport android.widget.Switch[m
+ import android.widget.EditText[m
+ import android.widget.LinearLayout[m
+ import android.widget.ScrollView[m
+[36m@@ -310,57 +313,255 @@[m [mclass MainActivity : AppCompatActivity() {[m
+             .show()[m
+     }[m
+ [m
+[31m-    // ---------- সেটিং ----------[m
+[32m+[m[32m    // ---------- Purple Neon Settings ----------[m
+     private fun showSettings() {[m
+[31m-        val pad = dp(16)[m
+[31m-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad, pad, 0) }[m
+[32m+[m[32m        val purple = Color.parseColor("#A84DFF")[m
+[32m+[m[32m        val dark = Color.parseColor("#120820")[m
+[32m+[m[32m        val cardColor = Color.parseColor("#241238")[m
+[32m+[m[32m        val white = Color.WHITE[m
+[32m+[m[32m        val muted = Color.parseColor("#C8B5D8")[m
+ [m
+[31m-        val key = EditText(this).apply {[m
+[31m-            hint = "Gemini API Key (AIza...)"[m
+[31m-            setText(Prefs.apiKey(this@MainActivity))[m
+[31m-            setSingleLine()[m
+[32m+[m[32m        val dialog = Dialog(this)[m
+[32m+[m[32m        val root = LinearLayout(this).apply {[m
+[32m+[m[32m            orientation = LinearLayout.VERTICAL[m
+[32m+[m[32m            setPadding(dp(18), dp(18), dp(18), dp(18))[m
+[32m+[m[32m            setBackgroundColor(dark)[m
+         }[m
+[31m-        val info = EditText(this).apply {[m
+[31m-            hint = "আমার ব্যক্তিগত তথ্য (নাম, পছন্দ, অপছন্দ, যা রত্নার জানা দরকার)"[m
+[31m-            setText(Prefs.info(this@MainActivity))[m
+[31m-            minLines = 4[m
+[32m+[m
+[32m+[m[32m        val scroll = ScrollView(this)[m
+[32m+[m[32m        val content = LinearLayout(this).apply {[m
+[32m+[m[32m            orientation = LinearLayout.VERTICAL[m
+[32m+[m[32m        }[m
+[32m+[m
+[32m+[m[32m        fun heading(title: String) {[m
+[32m+[m[32m            content.addView(TextView(this).apply {[m
+[32m+[m[32m                text = title[m
+[32m+[m[32m                textSize = 14f[m
+[32m+[m[32m                setTextColor(purple)[m
+[32m+[m[32m                setPadding(dp(4), dp(18), 0, dp(8))[m
+[32m+[m[32m                setTypeface(null, android.graphics.Typeface.BOLD)[m
+[32m+[m[32m            })[m
+[32m+[m[32m        }[m
+[32m+[m
+[32m+[m[32m        fun row(title: String, subtitle: String, icon: String, action: () -> Unit) {[m
+[32m+[m[32m            val item = LinearLayout(this).apply {[m
+[32m+[m[32m                orientation = LinearLayout.VERTICAL[m
+[32m+[m[32m                setPadding(dp(16), dp(13), dp(16), dp(13))[m
+[32m+[m[32m                background = GradientDrawable().apply {[m
+[32m+[m[32m                    setColor(cardColor)[m
+[32m+[m[32m                    cornerRadius = dp(18).toFloat()[m
+[32m+[m[32m                    setStroke(dp(1), Color.parseColor("#663399"))[m
+[32m+[m[32m                }[m
+[32m+[m[32m                isClickable = true[m
+[32m+[m[32m                isFocusable = true[m
+[32m+[m[32m                setOnClickListener { action() }[m
+[32m+[m[32m            }[m
+[32m+[m
+[32m+[m[32m            val top = LinearLayout(this).apply {[m
+[32m+[m[32m                orientation = LinearLayout.HORIZONTAL[m
+[32m+[m[32m                gravity = Gravity.CENTER_VERTICAL[m
+[32m+[m[32m            }[m
+[32m+[m
+[32m+[m[32m            top.addView(TextView(this).apply {[m
+[32m+[m[32m                text = icon[m
+[32m+[m[32m                textSize = 23f[m
+[32m+[m[32m                setTextColor(white)[m
+[32m+[m[32m            })[m
+[32m+[m
+[32m+[m[32m            val labels = LinearLayout(this).apply {[m
+[32m+[m[32m                orientation = LinearLayout.VERTICAL[m
+[32m+[m[32m                setPadding(dp(14), 0, dp(8), 0)[m
+[32m+[m[32m                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)[m
+[32m+[m[32m            }[m
+[32m+[m
+[32m+[m[32m            labels.addView(TextView(this).apply {[m
+[32m+[m[32m                text = title[m
+[32m+[m[32m                textSize = 15f[m
+[32m+[m[32m                setTextColor(white)[m
+[32m+[m[32m                setTypeface(null, android.graphics.Typeface.BOLD)[m
+[32m+[m[32m            })[m
+[32m+[m
+[32m+[m[32m            labels.addView(TextView(this).apply {[m
+[32m+[m[32m                text = subtitle[m
+[32m+[m[32m                textSize = 12f[m
+[32m+[m[32m                setTextColor(muted)[m
+[32m+[m[32m                setPadding(0, dp(3), 0, 0)[m
+[32m+[m[32m            })[m
+[32m+[m
+[32m+[m[32m            top.addView(labels)[m
+[32m+[m[32m            top.addView(TextView(this).apply {[m
+[32m+[m[32m                text = "›"[m
+[32m+[m[32m                textSize = 28f[m
+[32m+[m[32m                setTextColor(purple)[m
+[32m+[m[32m            })[m
+[32m+[m
+[32m+[m[32m            item.addView(top)[m
+[32m+[m[32m            content.addView(item, LinearLayout.LayoutParams(-1, -2).apply {[m
+[32m+[m[32m                bottomMargin = dp(9)[m
+[32m+[m[32m            })[m
+[32m+[m[32m        }[m
+[32m+[m
+[32m+[m[32m        fun switchRow(title: String, subtitle: String, initial: Boolean, save: (Boolean) -> Unit) {[m
+[32m+[m[32m            val item = LinearLayout(this).apply {[m
+[32m+[m[32m                orientation = LinearLayout.HORIZONTAL[m
+[32m+[m[32m                gravity = Gravity.CENTER_VERTICAL[m
+[32m+[m[32m                setPadding(dp(16), dp(12), dp(12), dp(12))[m
+[32m+[m[32m                background = GradientDrawable().apply {[m
+[32m+[m[32m                    setColor(cardColor)[m
+[32m+[m[32m                    cornerRadius = dp(18).toFloat()[m
+[32m+[m[32m                    setStroke(dp(1), Color.parseColor("#663399"))[m
+[32m+[m[32m                }[m
+[32m+[m[32m            }[m
+[32m+[m
+[32m+[m[32m            val labels = LinearLayout(this).apply {[m
+[32m+[m[32m                orientation = LinearLayout.VERTICAL[m
+[32m+[m[32m                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)[m
+[32m+[m[32m            }[m
+[32m+[m
+[32m+[m[32m            labels.addView(TextView(this).apply {[m
+[32m+[m[32m                text = title[m
+[32m+[m[32m                textSize = 14f[m
+[32m+[m[32m                setTextColor(white)[m
+[32m+[m[32m            })[m
+[32m+[m
+[32m+[m[32m            labels.addView(TextView(this).apply {[m
+[32m+[m[32m                text = subtitle[m
+[32m+[m[32m                textSize = 11f[m
+[32m+[m[32m                setTextColor(muted)[m
+[32m+[m[32m            })[m
+[32m+[m
+[32m+[m[32m            item.addView(labels)[m
+[32m+[m
+[32m+[m[32m            item.addView(Switch(this).apply {[m
+[32m+[m[32m                isChecked = initial[m
+[32m+[m[32m                setOnCheckedChangeListener { _, checked -> save(checked) }[m
+[32m+[m[32m            })[m
+[32m+[m
+[32m+[m[32m            content.addView(item, LinearLayout.LayoutParams(-1, -2).apply {[m
+[32m+[m[32m                bottomMargin = dp(9)[m
+[32m+[m[32m            })[m
+         }[m
+[31m-        val notif = CheckBox(this).apply {[m
+[31m-            text = "নোটিফিকেশন কণ্ঠে পড়ে শোনাও"[m
+[31m-            isChecked = Prefs.readNotif(this@MainActivity)[m
+[32m+[m
+[32m+[m[32m        content.addView(TextView(this).apply {[m
+[32m+[m[32m            text = "রত্না সেটিংস"[m
+[32m+[m[32m            textSize = 27f[m
+[32m+[m[32m            setTextColor(white)[m
+[32m+[m[32m            setTypeface(null, android.graphics.Typeface.BOLD)[m
+[32m+[m[32m        })[m
+[32m+[m
+[32m+[m[32m        content.addView(TextView(this).apply {[m
+[32m+[m[32m            text = "তোমার Ratna AI নিজের মতো সাজিয়ে নাও"[m
+[32m+[m[32m            textSize = 13f[m
+[32m+[m[32m            setTextColor(muted)[m
+[32m+[m[32m            setPadding(0, dp(5), 0, dp(12))[m
+[32m+[m[32m        })[m
+[32m+[m
+[32m+[m[32m        heading("AI PERSONALIZATION")[m
+[32m+[m
+[32m+[m[32m        row("Gemini API Key", "API Key যোগ বা পরিবর্তন করো", "🔑") {[m
+[32m+[m[32m            val input = EditText(this).apply {[m
+[32m+[m[32m                hint = "Gemini API Key"[m
+[32m+[m[32m                setSingleLine()[m
+[32m+[m[32m                setText(Prefs.apiKey(this@MainActivity))[m
+[32m+[m[32m            }[m
+[32m+[m[32m            AlertDialog.Builder(this)[m
+[32m+[m[32m                .setTitle("Gemini API Key")[m
+[32m+[m[32m                .setView(input)[m
+[32m+[m[32m                .setPositiveButton("সেভ") { _, _ ->[m
+[32m+[m[32m                    Prefs.setApiKey(this, input.text.toString())[m
+[32m+[m[32m                }[m
+[32m+[m[32m                .setNegativeButton("বন্ধ", null)[m
+[32m+[m[32m                .show()[m
+         }[m
+[31m-        val charge = CheckBox(this).apply {[m
+[31m-            text = "চার্জ দিলে ও খুললে কণ্ঠে বলো"[m
+[31m-            isChecked = Prefs.chargeTalk(this@MainActivity)[m
+[32m+[m
+[32m+[m[32m        row("ব্যক্তিগত তথ্য", "রত্নাকে তোমার সম্পর্কে জানাও", "👤") {[m
+[32m+[m[32m            val input = EditText(this).apply {[m
+[32m+[m[32m                hint = "নাম, পছন্দ, অপছন্দ..."[m
+[32m+[m[32m                minLines = 4[m
+[32m+[m[32m                setText(Prefs.info(this@MainActivity))[m
+[32m+[m[32m            }[m
+[32m+[m[32m            AlertDialog.Builder(this)[m
+[32m+[m[32m                .setTitle("ব্যক্তিগত তথ্য")[m
+[32m+[m[32m                .setView(input)[m
+[32m+[m[32m                .setPositiveButton("সেভ") { _, _ ->[m
+[32m+[m[32m                    Prefs.setInfo(this, input.text.toString())[m
+[32m+[m[32m                }[m
+[32m+[m[32m                .setNegativeButton("বন্ধ", null)[m
+[32m+[m[32m                .show()[m
+         }[m
+[31m-        val btnVoice = Button(this).apply {[m
+[31m-            text = "কণ্ঠ বেছে নিন (মেয়ের মধুর কণ্ঠ)"[m
+[31m-            setOnClickListener { chooseVoice() }[m
+[32m+[m
+[32m+[m[32m        heading("VOICE & NOTIFICATIONS")[m
+[32m+[m
+[32m+[m[32m        row("Voice Settings", "রত্নার কণ্ঠ বেছে নাও", "🎙️") {[m
+[32m+[m[32m            chooseVoice()[m
+         }[m
+[31m-        val btnAcc = Button(this).apply {[m
+[31m-            text = "ফোন কন্ট্রোল চালু করুন (Accessibility)"[m
+[31m-            setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }[m
+[32m+[m
+[32m+[m[32m        row("Notification Access", "নোটিফিকেশন পড়ার অনুমতি", "🔔") {[m
+[32m+[m[32m            startActivity(Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"))[m
+         }[m
+[31m-        val btnNot = Button(this).apply {[m
+[31m-            text = "নোটিফিকেশন অ্যাক্সেস চালু করুন"[m
+[31m-            setOnClickListener { startActivity(Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")) }[m
+[32m+[m
+[32m+[m[32m        row("Phone Control", "Accessibility চালু করো", "📱") {[m
+[32m+[m[32m            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))[m
+         }[m
+[31m-        val btnClear = Button(this).apply {[m
+[31m-            text = "কথোপকথন মুছুন"[m
+[31m-            setOnClickListener { AiClient.clear(); chat.removeAllViews() }[m
+[32m+[m
+[32m+[m[32m        heading("SMART ALERTS")[m
+[32m+[m
+[32m+[m[32m        switchRow([m
+[32m+[m[32m            "নোটিফিকেশন কণ্ঠে পড়ে শোনাও",[m
+[32m+[m[32m            "নতুন নোটিফিকেশন এলে রত্না পড়ে শোনাবে",[m
+[32m+[m[32m            Prefs.readNotif(this)[m
+[32m+[m[32m        ) { Prefs.setReadNotif(this, it) }[m
+[32m+[m
+[32m+[m[32m        switchRow([m
+[32m+[m[32m            "Charging Alert",[m
+[32m+[m[32m            "চার্জ দিলে ও খুললে রত্না জানাবে",[m
+[32m+[m[32m            Prefs.chargeTalk(this)[m
+[32m+[m[32m        ) { Prefs.setChargeTalk(this, it) }[m
+[32m+[m
+[32m+[m[32m        heading("APP")[m
+[32m+[m
+[32m+[m[32m        row("কথোপকথন মুছুন", "চ্যাটের পুরোনো কথোপকথন পরিষ্কার করো", "🗑️") {[m
+[32m+[m[32m            AlertDialog.Builder(this)[m
+[32m+[m[32m                .setTitle("কথোপকথন মুছবে?")[m
+[32m+[m[32m                .setMessage("পুরোনো কথোপকথন পরিষ্কার করা হবে।")[m
+[32m+[m[32m                .setPositiveButton("মুছুন") { _, _ ->[m
+[32m+[m[32m                    AiClient.clear()[m
+[32m+[m[32m                    chat.removeAllViews()[m
+[32m+[m[32m                }[m
+[32m+[m[32m                .setNegativeButton("বাতিল", null)[m
+[32m+[m[32m                .show()[m
+         }[m
+[31m-        listOf(key, info, notif, charge, btnVoice, btnAcc, btnNot, btnClear).forEach { box.addView(it) }[m
+ [m
+[31m-        AlertDialog.Builder(this)[m
+[31m-            .setTitle("রত্না সেটিং")[m
+[31m-            .setView(ScrollView(this).apply { addView(box) })[m
+[31m-            .setPositiveButton("সেভ") { _, _ ->[m
+[31m-                Prefs.setApiKey(this, key.text.toString())[m
+[31m-                Prefs.setInfo(this, info.text.toString())[m
+[31m-                Prefs.setReadNotif(this, notif.isChecked)[m
+[31m-                Prefs.setChargeTalk(this, charge.isChecked)[m
+[32m+[m[32m        row("App Information", "Created by Billal", "💜") {[m
+[32m+[m[32m            AlertDialog.Builder(this)[m
+[32m+[m[32m                .setTitle("Ratna AI")[m
+[32m+[m[32m                .setMessage("অ্যাপটি তৈরি করেছেন বিলাল")[m
+[32m+[m[32m                .setPositiveButton("ঠিক আছে", null)[m
+[32m+[m[32m                .show()[m
+[32m+[m[32m        }[m
+[32m+[m
+[32m+[m[32m        val close = Button(this).apply {[m
+[32m+[m[32m            text = "বন্ধ করুন"[m
+[32m+[m[32m            setTextColor(white)[m
+[32m+[m[32m            background = GradientDrawable().apply {[m
+[32m+[m[32m                setColor(Color.parseColor("#7027B8"))[m
+[32m+[m[32m                cornerRadius = dp(18).toFloat()[m
+             }[m
+[31m-            .setNegativeButton("বন্ধ", null)[m
+[31m-            .show()[m
+[32m+[m[32m            setOnClickListener { dialog.dismiss() }[m
+[32m+[m[32m        }[m
+[32m+[m
+[32m+[m[32m        content.addView(close, LinearLayout.LayoutParams(-1, dp(50)).apply {[m
+[32m+[m[32m            topMargin = dp(14)[m
+[32m+[m[32m        })[m
+[32m+[m
+[32m+[m[32m        scroll.addView(content)[m
+[32m+[m[32m        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))[m
+[32m+[m[32m        dialog.setContentView(root)[m
+[32m+[m[32m        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)[m
+[32m+[m[32m        dialog.show()[m
+[32m+[m[32m        dialog.window?.setLayout([m
+[32m+[m[32m            ViewGroup.LayoutParams.MATCH_PARENT,[m
+[32m+[m[32m            ViewGroup.LayoutParams.MATCH_PARENT[m
+[32m+[m[32m        )[m
+     }[m
+ }[m

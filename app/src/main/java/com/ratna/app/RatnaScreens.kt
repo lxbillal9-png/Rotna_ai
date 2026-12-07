@@ -28,7 +28,7 @@ object RatnaScreens {
     private const val PREF = "ratna_ui"
     private const val THEME_KEY = "ratna_ui_theme"
 
-    private data class Theme(
+    data class Theme(
         val name: String,
         val bgTop: String,
         val bgBottom: String,
@@ -37,7 +37,7 @@ object RatnaScreens {
         val preview: Int
     )
 
-    private val themes = listOf(
+    val themes = listOf(
         Theme("নিয়ন ডার্ক", "#03091C", "#071B43", "#7B42FF", "#00CFFF", R.drawable.theme_neon),
         Theme("পার্পল গ্লো", "#10051F", "#210A46", "#C044FF", "#6A4CFF", R.drawable.theme_purple),
         Theme("নীল সাগর", "#031326", "#063C66", "#00CFFF", "#286BFF", R.drawable.theme_blue),
@@ -45,6 +45,12 @@ object RatnaScreens {
         Theme("গোল্ডেন প্রিমিয়াম", "#1A1104", "#3A2608", "#FFC247", "#E68A20", R.drawable.theme_gold),
         Theme("রোজ পিংক", "#20091D", "#3D0C3C", "#FF58B6", "#A64CFF", R.drawable.theme_pink)
     )
+
+    fun currentTheme(ctx: Context): Theme {
+        val index = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+            .getInt(THEME_KEY, 0).coerceIn(themes.indices)
+        return themes[index]
+    }
 
     fun show(context: MainActivity, openSettings: () -> Unit, openVoice: () -> Unit) {
         val dialog = Dialog(context)
@@ -224,35 +230,31 @@ object RatnaScreens {
 
             when (page) {
                 "home" -> {
-                    addGap(body, 24)
-
-                    val hero = LinearLayout(context).apply {
-                        orientation = LinearLayout.VERTICAL
-                        gravity = Gravity.CENTER
-                        setPadding(dp(18), dp(25), dp(18), dp(25))
-                        background = rounded("#1B0A32", 24, "#A84DFF")
-                    }
-
-                    hero.addView(label("💜", 62f, Color.WHITE, true, Gravity.CENTER))
-                    addGap(hero, 10)
-                    hero.addView(label("Ratna AI", 28f, Color.WHITE, true, Gravity.CENTER))
-                    addGap(hero, 6)
-                    hero.addView(label("তোমার স্মার্ট AI সহকারী", 15f,
-                        Color.rgb(225, 205, 255), false, Gravity.CENTER))
-                    addGap(hero, 8)
-                    hero.addView(label("Let's talk, chat and explore together", 12f,
-                        Color.rgb(190, 175, 225), false, Gravity.CENTER))
-
-                    body.addView(hero, LinearLayout.LayoutParams(-1, -2))
-                    addGap(body, 25)
-
-                    button(body, "💬   Chat / চ্যাট", t) {
-                        dialog.dismiss()
-                    }
-
-                    button(body, "🎙   Voice / কণ্ঠস্বর", t) {
-                        render("voice")
-                    }
+                    val logo = row(body)
+                    logo.gravity = Gravity.CENTER
+                    logo.addView(label("💎  Ratna AI", 22f, Color.WHITE, true, Gravity.CENTER))
+                    addGap(body, 7)
+                    pageImage(body, R.drawable.ratna_portrait, 230, 24)
+                    val welcome = card(body, "স্বাগতম! আমি রত্না ❤️",
+                        "আপনার ব্যক্তিগত AI সহকারী। কীভাবে সাহায্য করতে পারি?", t)
+                    welcome.gravity = Gravity.CENTER
+                    addGap(body, 3)
+                    val r1 = row(body)
+                    tile(r1, "🎙", "ভয়েস কমান্ড", t) { render("voice") }
+                    tile(r1, "💬", "চ্যাট করুন", t) { dialog.dismiss() }
+                    tile(r1, "▧", "ছবি তৈরি করুন", t) { render("image") }
+                    val r2 = row(body)
+                    tile(r2, "⚙", "সেটিংস", t) { render("settings") }
+                    tile(r2, "🎨", "থিম", t) { render("theme") }
+                    tile(r2, "⚡", "চার্জিং", t) { render("charge") }
+                    val r3 = row(body)
+                    tile(r3, "✦", "পরিচিতি", t) { render("about") }
+                    tile(r3, "🎤", "ভয়েস সেটিং", t) { dialog.dismiss(); openSettings() }
+                    tile(r3, "⌂", "হোম", t) { render("home") }
+                    addGap(body, 8)
+                    val footer = card(body, "স্মার্ট AI, সবসময় আপনার সাথে",
+                        "ভয়েস • চ্যাট • ছবি • চার্জিং অ্যালার্ট", t)
+                    footer.gravity = Gravity.CENTER
                 }
                 "voice" -> {
                     addGap(body, 18)

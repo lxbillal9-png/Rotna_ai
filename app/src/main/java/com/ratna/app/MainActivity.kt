@@ -14,7 +14,10 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.view.inputmethod.InputMethodManager
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -43,13 +46,19 @@ class MainActivity : AppCompatActivity() {
     private val actionRegex = Regex("""\[\[ACTION:([A-Z_]+)(?::(.*?))?\]\]""")
     private val rememberRegex = Regex("""\[\[REMEMBER:(.*?)\]\]""")
 
-    private val speechLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
-        if (res.resultCode == RESULT_OK) {
-            val text = res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-            if (text.isNullOrBlank()) setState(AvatarView.State.IDLE, "শুনতে পারিনি, আবার বলো") else send(text)
-        } else {
-            setState(AvatarView.State.IDLE, "শুনতে পারিনি, আবার চেষ্টা করো")
-        }
+    private lateinit var btnLive: TextView
+    private var recognizer: SpeechRecognizer? = null
+    private var liveMode = false
+    private var listening = false
+    private var thinking = false
+    private var errorStreak = 0
+    private var afterPerm: (() -> Unit)? = null
+    private val listenRunnable = Runnable { if (liveMode) startListening() }
+
+    private val micPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        val next = afterPerm
+        afterPerm = null
+        if (ok) next?.invoke() else setState(AvatarView.State.IDLE, "মাইকের অনুমতি দাও, তাহলে কথা শুনতে পারব")
     }
 
     private val notifPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) { startWatch() }
@@ -73,22 +82,30 @@ class MainActivity : AppCompatActivity() {
         btnMic = findViewById(R.id.btnMic)
         val btnSend = findViewById<TextView>(R.id.btnSend)
         val btnSettings = findViewById<TextView>(R.id.btnSettings)
+        btnLive = findViewById(R.id.btnLive)
+        updateLiveButton()
+        btnLive.setOnClickListener { it.bounce(); if (liveMode) stopLive() else startLive() }
 
         circle(btnMic, "#FF80AB", "#B388FF")
         circle(btnSend, "#8E54E9", "#4776E6")
 
         Speaker.init(this)
         Speaker.onSpeaking = { sp ->
-            if (sp) setState(AvatarView.State.SPEAKING, "রত্না বলছে...")
-            else setState(AvatarView.State.IDLE, "প্রস্তুত")
+            if (sp) {
+                setState(AvatarView.State.SPEAKING, "রত্না বলছে...")
+            } else if (!listening && !thinking) {
+                setState(AvatarView.State.IDLE, if (liveMode) "লাইভ চালু" else "প্রস্তুত")
+            }
         }
+        // কথা শেষ হলে লাইভ মোডে নিজে থেকে আবার শুনবে
+        Speaker.onIdle = { if (liveMode) scheduleListen(600L) }
         Speaker.onLevel = { l -> avatar.level = l }
         Speaker.onError = { message ->
             setState(AvatarView.State.IDLE, "কণ্ঠে সমস্যা")
             status.text = message
         }
 
-        avatar.setOnClickListener { Speaker.stop() }
+        avatar.setOnClickListener { Speaker.stop(); if (liveMode) scheduleListen(300L) }
         btnSend.setOnClickListener {
             it.bounce()
             val t = input.text.toString().trim()
@@ -96,7 +113,7 @@ class MainActivity : AppCompatActivity() {
             send(t)
         }
         btnMic.setOnClickListener { it.bounce(); listen() }
-        btnSettings.setOnClickListener { it.bounce(); RatnaScreens.show(this, { showSettings() }, { listen() }) }
+        btnSettings.setOnClickListener { it.bounce(); RatnaScreens.show(this, { showSettings() }, { startLive() }) }
 
         addBubble("হ্যালো সোনা! আমি তোমার রত্না। বলো, কী করতে পারি?", mine = false)
         if (Prefs.apiKey(this).isBlank()) {
@@ -106,10 +123,20 @@ class MainActivity : AppCompatActivity() {
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS) else startWatch()
 
-        ui.postDelayed({ RatnaScreens.show(this, { showSettings() }, { listen() }) }, 650L)
+        ui.postDelayed({ RatnaScreens.show(this, { showSettings() }, { startLive() }) }, 650L)
+    }
+
+    override fun onStop() {
+        // অ্যাপ ব্যাকগ্রাউন্ডে গেলে মাইক চলে না, তাই লাইভ বন্ধ
+        if (liveMode) stopLive("লাইভ বন্ধ হয়েছে")
+        else { destroyRecognizer(); listening = false }
+        super.onStop()
     }
 
     override fun onDestroy() {
+        ui.removeCallbacks(listenRunnable)
+        destroyRecognizer()
+        Speaker.onIdle = null
         Speaker.onSpeaking = null
         Speaker.onLevel = null
         Speaker.onError = null
@@ -196,6 +223,7 @@ class MainActivity : AppCompatActivity() {
             handleReply(OfflineBrain.reply(this, text))
             return
         }
+        thinking = true
         setState(AvatarView.State.THINKING, "রত্না ভাবছে...")
         Thread {
             val reply = try { AiClient.ask(this, text) } catch (e: Exception) { "ERR:" + (e.message ?: "unknown") }
@@ -204,6 +232,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun handleReply(reply: String) {
+        thinking = false
         if (reply.startsWith("ERR:")) {
             val err = reply.removePrefix("ERR:")
             val hint = when {
@@ -214,7 +243,7 @@ class MainActivity : AppCompatActivity() {
                 else -> ""
             }
             addBubble(hint + err.take(300), mine = false, error = true)
-            setState(AvatarView.State.IDLE, "সমস্যা হয়েছে")
+            if (liveMode) stopLive("সমস্যা হয়েছে, লাইভ বন্ধ") else setState(AvatarView.State.IDLE, "সমস্যা হয়েছে")
             return
         }
         rememberRegex.findAll(reply).forEach { Prefs.addInfo(this, it.groupValues[1]) }
@@ -225,6 +254,7 @@ class MainActivity : AppCompatActivity() {
             Speaker.speak(this, clean) // কথা শুরু হলে চরিত্র নিজে SPEAKING হবে
         } else {
             setState(AvatarView.State.IDLE, "প্রস্তুত")
+            if (liveMode) scheduleListen(800L)
         }
         actions.forEachIndexed { i, a -> ui.postDelayed({ runAction(a.first, a.second) }, 1800L * (i + 1)) }
     }
@@ -270,98 +300,159 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // ---------- কণ্ঠ ইনপুট ----------
-    private fun listen() {
-        Speaker.stop()
-        val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "bn-BD")
-            .putExtra(RecognizerIntent.EXTRA_PROMPT, "বলো...")
+    // ---------- কণ্ঠ ইনপুট (অ্যাপের ভেতরেই, গুগল কিবোর্ডের ভয়েস পপআপ ছাড়া) ----------
+    private fun hideKeyboard() {
         try {
-            setState(AvatarView.State.LISTENING, "শুনছি...")
-            speechLauncher.launch(i)
-        } catch (e: Exception) {
-            setState(AvatarView.State.IDLE, "ভয়েস ইনপুট নেই। Google অ্যাপ আপডেট করো, অথবা কীবোর্ডের মাইক ব্যবহার করো")
+            val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+            imm.hideSoftInputFromWindow(input.windowToken, 0)
+            input.clearFocus()
+        } catch (_: Exception) { }
+    }
+
+    private fun withMic(then: () -> Unit) {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            then()
+        } else {
+            afterPerm = then
+            micPerm.launch(Manifest.permission.RECORD_AUDIO)
         }
     }
 
-    // ---------- কণ্ঠ নির্বাচন ----------
-    private fun chooseVoice() {
-        val dev = Speaker.voices()
-        val labels = ArrayList<String>()
-        GeminiVoice.VOICES.forEach { labels.add("✨ মধুর কণ্ঠ: $it") }
-        dev.forEachIndexed { i, v -> labels.add("📱 ফোনের কণ্ঠ ${i + 1} (${v.name})") }
-        AlertDialog.Builder(this)
-            .setTitle("কণ্ঠ বেছে নাও (চাপলে শোনাবে)")
-            .setItems(labels.toTypedArray()) { _, which ->
-                if (which < GeminiVoice.VOICES.size) {
-                    Prefs.setSweet(this, true)
-                    Prefs.setGVoice(this, GeminiVoice.VOICES[which])
+    private fun destroyRecognizer() {
+        try { recognizer?.cancel(); recognizer?.destroy() } catch (_: Exception) { }
+        recognizer = null
+    }
+
+    private fun scheduleListen(ms: Long) {
+        ui.removeCallbacks(listenRunnable)
+        ui.postDelayed(listenRunnable, ms)
+    }
+
+    /** একবার বলার জন্য মাইক বোতাম */
+    private fun listen() {
+        withMic {
+            Speaker.stop()
+            startListening()
+        }
+    }
+
+    private fun startLive() {
+        withMic {
+            liveMode = true
+            errorStreak = 0
+            updateLiveButton()
+            Speaker.stop()
+            addBubble("লাইভ চালু। এখন সরাসরি কথা বলো, আমি শুনছি।", mine = false)
+            startListening()
+        }
+    }
+
+    private fun stopLive(note: String? = null) {
+        liveMode = false
+        listening = false
+        ui.removeCallbacks(listenRunnable)
+        destroyRecognizer()
+        Speaker.stop()
+        updateLiveButton()
+        setState(AvatarView.State.IDLE, note ?: "লাইভ বন্ধ")
+    }
+
+    private fun updateLiveButton() {
+        val on = liveMode
+        btnLive.text = if (on) "■ বন্ধ" else "🎧 লাইভ"
+        btnLive.background = GradientDrawable(
+            GradientDrawable.Orientation.LEFT_RIGHT,
+            if (on) intArrayOf(Color.parseColor("#FF5252"), Color.parseColor("#FF8A65"))
+            else intArrayOf(Color.parseColor("#00C9A7"), Color.parseColor("#4776E6"))
+        ).apply { cornerRadius = dp(18).toFloat() }
+    }
+
+    private fun startListening() {
+        ui.removeCallbacks(listenRunnable)
+        if (isFinishing || isDestroyed) return
+        if (thinking || Speaker.isBusy()) {
+            if (liveMode) scheduleListen(700L)
+            return
+        }
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            liveMode = false
+            updateLiveButton()
+            setState(AvatarView.State.IDLE, "এই ফোনে ভয়েস শোনার সেবা নেই। Google অ্যাপ আপডেট করো")
+            return
+        }
+        hideKeyboard()
+        destroyRecognizer()
+        val r = SpeechRecognizer.createSpeechRecognizer(this)
+        recognizer = r
+        r.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) {}
+            override fun onBeginningOfSpeech() {}
+            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() {}
+            override fun onEvent(eventType: Int, params: Bundle?) {}
+
+            override fun onPartialResults(partialResults: Bundle?) {
+                val t = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                if (!t.isNullOrBlank()) status.text = "শুনছি: " + t.takeLast(40)
+            }
+
+            override fun onResults(results: Bundle?) {
+                listening = false
+                val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()
+                if (text.isNullOrBlank()) {
+                    if (liveMode) scheduleListen(400L)
+                    else setState(AvatarView.State.IDLE, "শুনতে পারিনি, আবার বলো")
                 } else {
-                    Prefs.setSweet(this, false)
-                    Speaker.setVoice(this, dev[which - GeminiVoice.VOICES.size].name)
+                    errorStreak = 0
+                    send(text)
                 }
-                Speaker.stop()
-                Speaker.speak(this, "হ্যালো, আমি রত্না। তোমার সাথে কথা বলতে আমার খুব ভালো লাগে।")
             }
-            .setNeutralButton("ফোনের TTS সেটিং") { _, _ ->
-                try { startActivity(Intent("com.android.settings.TTS_SETTINGS")) } catch (e: Exception) { }
+
+            override fun onError(error: Int) {
+                listening = false
+                when (error) {
+                    SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> {
+                        if (liveMode) scheduleListen(300L)
+                        else setState(AvatarView.State.IDLE, "কিছু শুনতে পাইনি, আবার চেষ্টা করো")
+                    }
+                    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> {
+                        stopLive("মাইকের অনুমতি দাও")
+                    }
+                    else -> {
+                        errorStreak++
+                        destroyRecognizer()
+                        if (liveMode && errorStreak < 4) {
+                            scheduleListen(1000L)
+                        } else {
+                            val msg = when (error) {
+                                SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "ইন্টারনেট সংযোগ দেখো"
+                                else -> "শুনতে সমস্যা হচ্ছে (কোড $error)"
+                            }
+                            if (liveMode) stopLive("$msg। লাইভ বন্ধ") else setState(AvatarView.State.IDLE, msg)
+                        }
+                    }
+                }
             }
-            .setNegativeButton("বন্ধ", null)
-            .show()
+        })
+        val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "bn-BD")
+            .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
+        listening = true
+        setState(AvatarView.State.LISTENING, if (liveMode) "লাইভ • শুনছি..." else "শুনছি...")
+        try {
+            r.startListening(i)
+        } catch (e: Exception) {
+            listening = false
+            if (liveMode) stopLive("ভয়েস চালু করা যায়নি") else setState(AvatarView.State.IDLE, "ভয়েস চালু করা যায়নি")
+        }
     }
 
     // ---------- সেটিং ----------
     private fun showSettings() {
-        val pad = dp(16)
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad, pad, 0) }
-
-        val key = EditText(this).apply {
-            hint = "Gemini API Key (AIza...)"
-            setText(Prefs.apiKey(this@MainActivity))
-            setSingleLine()
-        }
-        val info = EditText(this).apply {
-            hint = "আমার ব্যক্তিগত তথ্য (নাম, পছন্দ, অপছন্দ, যা রত্নার জানা দরকার)"
-            setText(Prefs.info(this@MainActivity))
-            minLines = 4
-        }
-        val notif = CheckBox(this).apply {
-            text = "নোটিফিকেশন কণ্ঠে পড়ে শোনাও"
-            isChecked = Prefs.readNotif(this@MainActivity)
-        }
-        val charge = CheckBox(this).apply {
-            text = "চার্জ দিলে ও খুললে কণ্ঠে বলো"
-            isChecked = Prefs.chargeTalk(this@MainActivity)
-        }
-        val btnVoice = Button(this).apply {
-            text = "কণ্ঠ বেছে নিন (মেয়ের মধুর কণ্ঠ)"
-            setOnClickListener { chooseVoice() }
-        }
-        val btnAcc = Button(this).apply {
-            text = "ফোন কন্ট্রোল চালু করুন (Accessibility)"
-            setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
-        }
-        val btnNot = Button(this).apply {
-            text = "নোটিফিকেশন অ্যাক্সেস চালু করুন"
-            setOnClickListener { startActivity(Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")) }
-        }
-        val btnClear = Button(this).apply {
-            text = "কথোপকথন মুছুন"
-            setOnClickListener { AiClient.clear(); chat.removeAllViews() }
-        }
-        listOf(key, info, notif, charge, btnVoice, btnAcc, btnNot, btnClear).forEach { box.addView(it) }
-
-        AlertDialog.Builder(this)
-            .setTitle("রত্না সেটিং")
-            .setView(ScrollView(this).apply { addView(box) })
-            .setPositiveButton("সেভ") { _, _ ->
-                Prefs.setApiKey(this, key.text.toString())
-                Prefs.setInfo(this, info.text.toString())
-                Prefs.setReadNotif(this, notif.isChecked)
-                Prefs.setChargeTalk(this, charge.isChecked)
-            }
-            .setNegativeButton("বন্ধ", null)
-            .show()
+        SettingsScreen.show(this) { AiClient.clear(); chat.removeAllViews() }
     }
 }

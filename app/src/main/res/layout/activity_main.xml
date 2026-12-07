@@ -55,6 +55,19 @@
         </LinearLayout>
 
         <TextView
+            android:id="@+id/btnLive"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginEnd="8dp"
+            android:gravity="center"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:text="🎧 লাইভ"
+            android:textColor="#FFFFFF"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
             android:id="@+id/btnSettings"
             android:layout_width="42dp"
             android:layout_height="42dp"
