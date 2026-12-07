@@ -8,16 +8,7 @@ import java.net.URL
 
 object AiClient {
     // মডেল বদলাতে চাইলে এখানে নাম বদলান
-    private val MODELS = listOf(
-        "gemini-2.5-flash",
-        "gemini-2.5-flash-lite",
-        "gemini-2.0-flash",
-        "gemini-2.0-flash-lite",
-        "gemini-flash-latest",
-        "gemini-flash-lite-latest"
-    )
-    // সব মডেল ব্যস্ত থাকলে কয়বার পুরো তালিকা আবার চেষ্টা করবে
-    private const val ROUNDS = 3
+    private val MODELS = listOf("gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest")
 
     private val history = mutableListOf<Pair<String, String>>()
 
@@ -67,44 +58,30 @@ $info
                 .toString().toByteArray(Charsets.UTF_8)
 
             var lastErr = "কোনো মডেল পাওয়া যায়নি"
-            for (round in 1..ROUNDS) {
-                for (model in MODELS) {
-                    var conn: HttpURLConnection? = null
-                    try {
-                        val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent"
-                        conn = URL(url).openConnection() as HttpURLConnection
-                        conn.requestMethod = "POST"
-                        conn.connectTimeout = 20000
-                        conn.readTimeout = 60000
-                        conn.doOutput = true
-                        conn.setRequestProperty("content-type", "application/json")
-                        conn.setRequestProperty("x-goog-api-key", Prefs.apiKey(ctx))
-                        conn.outputStream.use { it.write(body) }
+            for (model in MODELS) {
+                val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent"
+                val conn = URL(url).openConnection() as HttpURLConnection
+                conn.requestMethod = "POST"
+                conn.connectTimeout = 20000
+                conn.readTimeout = 60000
+                conn.doOutput = true
+                conn.setRequestProperty("content-type", "application/json")
+                conn.setRequestProperty("x-goog-api-key", Prefs.apiKey(ctx))
+                conn.outputStream.use { it.write(body) }
 
-                        val code = conn.responseCode
-                        val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-                        val resp = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                        if (code == 404 || code == 429 || code == 500 || code == 502 || code == 503 || code == 504) {
-                            lastErr = "API $code ($model): $resp"
-                            continue
-                        }
-                        if (code !in 200..299) throw RuntimeException("API $code: $resp")
+                val code = conn.responseCode
+                val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+                val resp = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                if (code == 404 || code == 429 || code == 500 || code == 502 || code == 503) { lastErr = "API $code ($model): $resp"; conn.disconnect(); continue }
+                if (code !in 200..299) throw RuntimeException("API $code: $resp")
 
-                        val parts = JSONObject(resp).getJSONArray("candidates").getJSONObject(0)
-                            .getJSONObject("content").getJSONArray("parts")
-                        val sb = StringBuilder()
-                        for (i in 0 until parts.length()) sb.append(parts.getJSONObject(i).optString("text"))
-                        val reply = sb.toString().trim()
-                        history.add("assistant" to reply)
-                        return reply
-                    } catch (e: java.io.IOException) {
-                        // নেটওয়ার্ক/টাইমআউট সমস্যা হলে পরের মডেলে চেষ্টা
-                        lastErr = "NET ($model): ${e.message}"
-                    } finally {
-                        conn?.disconnect()
-                    }
-                }
-                if (round < ROUNDS) Thread.sleep(2000L * round) // ২, ৪ সেকেন্ড অপেক্ষা
+                val parts = JSONObject(resp).getJSONArray("candidates").getJSONObject(0)
+                    .getJSONObject("content").getJSONArray("parts")
+                val sb = StringBuilder()
+                for (i in 0 until parts.length()) sb.append(parts.getJSONObject(i).optString("text"))
+                val reply = sb.toString().trim()
+                history.add("assistant" to reply)
+                return reply
             }
             throw RuntimeException(lastErr)
         } catch (e: Exception) {

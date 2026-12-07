@@ -1,6 +1,8 @@
 package com.ratna.app
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.GestureDescription
+import android.graphics.Path
 import android.os.Bundle
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -19,18 +21,34 @@ class RatnaService : AccessibilityService() {
     fun back() = performGlobalAction(GLOBAL_ACTION_BACK)
     fun home() = performGlobalAction(GLOBAL_ACTION_HOME)
     fun recents() = performGlobalAction(GLOBAL_ACTION_RECENTS)
+    fun openNotifications() = performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)
+    fun openQuickSettings() = performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)
+
+    fun swipeScroll(down: Boolean): Boolean {
+        val dm = resources.displayMetrics
+        val x = dm.widthPixels * 0.5f
+        val startY = if (down) dm.heightPixels * 0.74f else dm.heightPixels * 0.28f
+        val endY = if (down) dm.heightPixels * 0.26f else dm.heightPixels * 0.74f
+        val path = Path().apply {
+            moveTo(x, startY)
+            lineTo(x, endY)
+        }
+        val gesture = GestureDescription.Builder()
+            .addStroke(GestureDescription.StrokeDescription(path, 0L, 220L))
+            .build()
+        return dispatchGesture(gesture, null, null)
+    }
 
     fun clickText(text: String): Boolean {
         val root = rootInActiveWindow ?: return false
         val nodes = root.findAccessibilityNodeInfosByText(text)
         for (n in nodes) {
-            var x: AccessibilityNodeInfo? = n
-            while (x != null) {
-                if (x.isClickable) return x.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-                x = x.parent
+            var cur: AccessibilityNodeInfo? = n
+            while (cur != null) {
+                if (cur.isClickable) return cur.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                cur = cur.parent
             }
         }
-        // content-description দিয়েও খুঁজি
         return clickByDesc(root, text)
     }
 
@@ -38,10 +56,10 @@ class RatnaService : AccessibilityService() {
         if (node == null) return false
         val d = node.contentDescription?.toString()
         if (d != null && d.contains(text, ignoreCase = true)) {
-            var x: AccessibilityNodeInfo? = node
-            while (x != null) {
-                if (x.isClickable) return x.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-                x = x.parent
+            var cur: AccessibilityNodeInfo? = node
+            while (cur != null) {
+                if (cur.isClickable) return cur.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                cur = cur.parent
             }
         }
         for (i in 0 until node.childCount) {
@@ -50,12 +68,17 @@ class RatnaService : AccessibilityService() {
         return false
     }
 
-    fun typeText(text: String): Boolean {
+    fun typeText(text: String, autoSend: Boolean = false): Boolean {
         val root = rootInActiveWindow ?: return false
         val target = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: findEditable(root) ?: return false
-        val args = Bundle()
-        args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
-        return target.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+        val args = Bundle().apply {
+            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
+        }
+        val ok = target.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+        if (ok && autoSend) {
+            clickText("Send") || clickText("পাঠান")
+        }
+        return ok
     }
 
     private fun findEditable(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
@@ -63,23 +86,6 @@ class RatnaService : AccessibilityService() {
         if (node.isEditable) return node
         for (i in 0 until node.childCount) {
             findEditable(node.getChild(i))?.let { return it }
-        }
-        return null
-    }
-
-    fun scroll(forward: Boolean): Boolean {
-        val node = findScrollable(rootInActiveWindow) ?: return false
-        return node.performAction(
-            if (forward) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
-            else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
-        )
-    }
-
-    private fun findScrollable(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
-        if (node == null) return null
-        if (node.isScrollable) return node
-        for (i in 0 until node.childCount) {
-            findScrollable(node.getChild(i))?.let { return it }
         }
         return null
     }

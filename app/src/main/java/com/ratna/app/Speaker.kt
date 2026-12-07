@@ -12,12 +12,6 @@ object Speaker {
     var onSpeaking: ((Boolean) -> Unit)? = null
     var onLevel: ((Float) -> Unit)? = null
     var onError: ((String) -> Unit)? = null
-    /** সব কথা বলা শেষ হলে (ব্যবহারকারী থামালে নয়) ডাকা হয় */
-    var onIdle: (() -> Unit)? = null
-
-    private val pending = java.util.concurrent.atomic.AtomicInteger(0)
-    @Volatile private var gen = 0
-    fun isBusy(): Boolean = pending.get() > 0
 
     @Volatile private var app: Context? = null
     @Volatile private var stopped = false
@@ -33,14 +27,11 @@ object Speaker {
         if (text.isBlank()) return
         init(ctx)
         stopped = false
-        pending.incrementAndGet()
         queue.offer(text)
         ensureWorker()
     }
 
     fun stop() {
-        gen++
-        pending.set(0)
         stopped = true
         queue.clear()
         GeminiVoice.stop()
@@ -58,11 +49,10 @@ object Speaker {
                     if (queue.isEmpty()) break
                     continue
                 }
-                val g = gen
-                try { process(text, g) }
+                try { process(text) }
                 catch (e: Exception) {
                     error(e.message?.take(180) ?: "কণ্ঠ তৈরি করা যায়নি")
-                } finally { finishOne(g) }
+                }
             }
             speaking(false)
             level(0f)
@@ -74,18 +64,9 @@ object Speaker {
     }
 
     // ছোট বাক্য আগে পাঠানো হয়, তাই পুরো উত্তরের অডিও তৈরি হওয়া পর্যন্ত অপেক্ষা করতে হয় না।
-    private fun finishOne(g: Int) {
-        if (g != gen) return
-        if (pending.decrementAndGet() <= 0) {
-            pending.set(0)
-            main.post { onIdle?.invoke() }
-        }
-    }
-
-    private fun process(text: String, g: Int) {
-        fun dead() = stopped || g != gen
+    private fun process(text: String) {
         val ctx = app ?: return
-        if (dead()) return
+        if (stopped) return
         if (!Prefs.sweet(ctx)) {
             error("মধুর কণ্ঠ চালু নেই। সেটিং থেকে মেয়ের মধুর কণ্ঠ বেছে নিন।")
             return
@@ -97,15 +78,15 @@ object Speaker {
 
         val chunks = splitForSpeech(text)
         for (chunk in chunks) {
-            if (dead()) break
+            if (stopped) break
             val pcm = GeminiVoice.fetch(ctx, chunk)
-            if (pcm == null || dead()) {
-                if (!dead()) error("এই বাক্যের অডিও তৈরি হয়নি। ইন্টারনেট ও Gemini API Key পরীক্ষা করুন।")
+            if (pcm == null || stopped) {
+                if (!stopped) error("এই বাক্যের অডিও তৈরি হয়নি। ইন্টারনেট ও Gemini API Key পরীক্ষা করুন।")
                 break
             }
             speaking(true)
             try {
-                GeminiVoice.play(pcm) { value -> if (!dead()) level(value) }
+                GeminiVoice.play(pcm) { value -> if (!stopped) level(value) }
             } finally {
                 level(0f)
                 speaking(false)
