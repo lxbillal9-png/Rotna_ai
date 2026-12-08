@@ -1,614 +1,267 @@
 package com.ratna.app
 
 import android.Manifest
-import android.app.Dialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
-import android.provider.Settings
-import android.speech.RecognitionListener
-import android.speech.RecognizerIntent
-import android.speech.SpeechRecognizer
-import android.speech.tts.TextToSpeech
 import android.view.Gravity
 import android.view.View
-import android.view.WindowManager
-import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.Switch
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-import java.util.Locale
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 
-class MainActivity : AppCompatActivity() {
+/** মূল স্ক্রিন: অর্ব + লাইভ ক্যাপশন + ট্রান্সক্রিপ্ট। কোনো টেক্সট-বক্স নেই, তাই কীবোর্ড আসে না। */
+class MainActivity : AppCompatActivity(), RatnaState.Listener {
 
-    private lateinit var hudView: JarvisHudView
-    private lateinit var statusText: TextView
-    private lateinit var chatBox: LinearLayout
-    private lateinit var chatScroll: ScrollView
-    private lateinit var inputBox: EditText
-    private lateinit var btnLiveToggle: TextView
+    private lateinit var pal: RTheme.Palette
+    private lateinit var orb: OrbView
+    private lateinit var titleTv: TextView
+    private lateinit var statusTv: TextView
+    private lateinit var caption: TextView
+    private lateinit var banner: TextView
+    private lateinit var chat: LinearLayout
+    private lateinit var scroll: ScrollView
+    private lateinit var mainBtn: TextView
+    private lateinit var muteBtn: IconView
+    private val cur = arrayOfNulls<TextView>(3)
 
-    private var speechRecognizer: SpeechRecognizer? = null
-    private var fastTts: TextToSpeech? = null
-    private var liveLoopActive = false
-    private val ui = Handler(Looper.getMainLooper())
-
-    private val actionRegex = Regex("""\[\[ACTION:([A-Z_]+)(?::(.*?))?\]\]""")
-
-    private val permLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { startBackgroundWatch() }
-
-    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
-
-    private fun cardBg(fill: String, stroke: String, radius: Int = 16) = GradientDrawable().apply {
-        setColor(Color.parseColor(fill))
-        setStroke(dp(1), Color.parseColor(stroke))
-        cornerRadius = dp(radius).toFloat()
+    private val perms = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        if (pendingStart) { pendingStart = false; startLive(pendingText) }
+        refreshBanner()
     }
+    private var pendingStart = false
+    private var pendingText: String? = null
+
+    private fun allRuntimePerms(): Array<String> {
+        val l = mutableListOf(
+            Manifest.permission.RECORD_AUDIO, Manifest.permission.SEND_SMS, Manifest.permission.READ_CONTACTS,
+            Manifest.permission.CALL_PHONE, Manifest.permission.ANSWER_PHONE_CALLS
+        )
+        if (Build.VERSION.SDK_INT >= 33) l.add(Manifest.permission.POST_NOTIFICATIONS)
+        return l.toTypedArray()
+    }
+
+    private fun granted(p: String) = ContextCompat.checkSelfPermission(this, p) == PackageManager.PERMISSION_GRANTED
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        pal = RTheme.current(this)
+        buildUi()
+        try { ContextCompat.startForegroundService(this, Intent(this, RatnaWatchService::class.java)) } catch (_: Exception) { }
+        if (!Prefs.onboarded(this)) {
+            Prefs.setOnboarded(this)
+            perms.launch(allRuntimePerms())
+        }
+        addBubble(2, "রত্না প্রস্তুত। নিচের বোতাম চাপলেই কথা বলা যাবে।")
+    }
 
-        val root = LinearLayout(this).apply {
+    private fun buildUi() {
+        val root = FrameLayout(this)
+        root.addView(HudBackgroundView(this), FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
+
+        val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(Color.parseColor("#040914"), Color.parseColor("#09162B"), Color.parseColor("#030710"))
-            )
-            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setPadding(Ui.dp(this@MainActivity, 18), 0, Ui.dp(this@MainActivity, 18), Ui.dp(this@MainActivity, 10))
+        }
+        root.addView(content, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, ins ->
+            val b = ins.getInsets(WindowInsetsCompat.Type.systemBars())
+            content.setPadding(Ui.dp(this, 18) + b.left, b.top + Ui.dp(this, 6), Ui.dp(this, 18) + b.right, b.bottom + Ui.dp(this, 10))
+            ins
         }
 
-        val topBar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+        // উপরের সারি
+        val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        val tcol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        titleTv = Ui.text(this, "রত্না", 26f, Color.WHITE, true)
+        titleTv.letterSpacing = 0.12f
+        statusTv = Ui.text(this, "বন্ধ আছে", 12f, pal.accent2)
+        tcol.addView(titleTv); tcol.addView(statusTv)
+        top.addView(tcol, Ui.lp(0, Ui.WRAP, 1f))
+        val gear = IconView(this).apply {
+            kind = IconView.Kind.GEAR
+            background = Ui.rounded(this@MainActivity, RTheme.alpha(Color.WHITE, 0.08f), 24, RTheme.alpha(pal.accent, 0.5f))
+            setOnClickListener { Ui.bounce(it); startActivity(Intent(this@MainActivity, SettingsActivity::class.java)) }
         }
-        val titleCol = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-        titleCol.addView(TextView(this).apply {
-            text = "RATNA // J.A.R.V.I.S CORE"
-            textSize = 17f
-            setTypeface(typeface, Typeface.BOLD)
-            setTextColor(Color.parseColor("#00E5FF"))
-        })
-        statusText = TextView(this).apply {
-            text = "● SYSTEM ONLINE • FAST MODE READY"
-            textSize = 11f
-            setTextColor(Color.parseColor("#00FFA3"))
-        }
-        titleCol.addView(statusText)
-        topBar.addView(titleCol, LinearLayout.LayoutParams(0, -2, 1f))
+        top.addView(gear, Ui.lp(Ui.dp(this, 46), Ui.dp(this, 46)))
+        content.addView(top)
 
-        btnLiveToggle = TextView(this).apply {
-            text = "LIVE: OFF"
-            textSize = 12f
-            setTypeface(typeface, Typeface.BOLD)
-            setTextColor(Color.WHITE)
-            setPadding(dp(12), dp(8), dp(12), dp(8))
-            background = cardBg("#0D213A", "#00E5FF", 20)
-            setOnClickListener { toggleLiveMode() }
+        banner = Ui.text(this, "", 13f, Color.WHITE, false, Gravity.CENTER).apply {
+            background = Ui.rounded(this@MainActivity, RTheme.alpha(pal.gold, 0.14f), 16, RTheme.alpha(pal.gold, 0.7f))
+            setPadding(Ui.dp(this@MainActivity, 12), Ui.dp(this@MainActivity, 9), Ui.dp(this@MainActivity, 12), Ui.dp(this@MainActivity, 9))
+            visibility = View.GONE
+            setOnClickListener { startActivity(Intent(this@MainActivity, SettingsActivity::class.java)) }
         }
-        topBar.addView(btnLiveToggle)
+        content.addView(banner, Ui.lp(Ui.MATCH, Ui.WRAP).apply { topMargin = Ui.dp(this@MainActivity, 8) })
 
-        val btnSettings = TextView(this).apply {
-            text = "⚙"
-            textSize = 20f
-            gravity = Gravity.CENTER
-            setTextColor(Color.parseColor("#00E5FF"))
-            background = cardBg("#0D213A", "#00E5FF", 20)
-            setOnClickListener { openJarvisSettings() }
+        orb = OrbView(this)
+        orb.setOnClickListener { onOrbTap() }
+        orb.setOnLongClickListener { if (RatnaLiveService.instance != null) { RatnaLiveService.stop(this); true } else false }
+        content.addView(orb, Ui.lp(Ui.MATCH, 0, 1.25f).apply { topMargin = Ui.dp(this@MainActivity, 4) })
+
+        caption = Ui.text(this, "", 17f, Color.WHITE, false, Gravity.CENTER)
+        caption.minLines = 2; caption.maxLines = 3
+        content.addView(caption, Ui.lp(Ui.MATCH, Ui.WRAP))
+
+        chat = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, Ui.dp(this@MainActivity, 4), 0, Ui.dp(this@MainActivity, 4)) }
+        scroll = ScrollView(this).apply {
+            overScrollMode = View.OVER_SCROLL_NEVER
+            background = Ui.rounded(this@MainActivity, RTheme.alpha(Color.BLACK, 0.28f), 20, RTheme.alpha(pal.accent2, 0.18f))
+            setPadding(Ui.dp(this@MainActivity, 10), 0, Ui.dp(this@MainActivity, 10), 0)
+            addView(chat)
         }
-        topBar.addView(btnSettings, LinearLayout.LayoutParams(dp(42), dp(42)).apply {
-            marginStart = dp(8)
-        })
-        root.addView(topBar)
+        content.addView(scroll, Ui.lp(Ui.MATCH, 0, 0.8f).apply { topMargin = Ui.dp(this@MainActivity, 6) })
 
-        hudView = JarvisHudView(this).apply {
-            setOnClickListener {
-                Speaker.stop()
-                fastTts?.stop()
-                startListeningOnce()
+        // দ্রুত কমান্ড
+        val chips = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        listOf(
+            "স্ক্রিনে কী আছে?" to "আমার স্ক্রিনে এখন কী আছে দেখে বলো",
+            "ব্যাটারি কত?" to "ফোনের ব্যাটারি কত শতাংশ?",
+            "নোটিফিকেশন" to "আমার সাম্প্রতিক নোটিফিকেশনগুলো পড়ে শোনাও",
+            "নিচে স্ক্রল" to "স্ক্রিন নিচে স্ক্রল করো",
+            "হোমে যাও" to "হোম স্ক্রিনে যাও",
+            "টর্চ জ্বালো" to "টর্চ জ্বালাও"
+        ).forEach { (label, cmd) ->
+            val chip = Ui.text(this, label, 13f, Color.WHITE).apply {
+                background = Ui.rounded(this@MainActivity, RTheme.alpha(pal.accent, 0.16f), 18, RTheme.alpha(pal.accent, 0.6f))
+                setPadding(Ui.dp(this@MainActivity, 14), Ui.dp(this@MainActivity, 8), Ui.dp(this@MainActivity, 14), Ui.dp(this@MainActivity, 8))
+                setOnClickListener { Ui.bounce(it); sendCommand(cmd) }
             }
+            chips.addView(chip, Ui.lp(Ui.WRAP, Ui.WRAP).apply { marginEnd = Ui.dp(this@MainActivity, 8) })
         }
-        root.addView(hudView, LinearLayout.LayoutParams(-1, dp(165)).apply {
-            topMargin = dp(6)
-            bottomMargin = dp(6)
-        })
+        val hs = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chips) }
+        content.addView(hs, Ui.lp(Ui.MATCH, Ui.WRAP).apply { topMargin = Ui.dp(this@MainActivity, 8) })
 
-        val chipRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        listOf("নিচে স্ক্রল করো", "ইউটিউব ওপেন করো", "সময় কত", "ব্যাটারি কত").forEach { cmd ->
-            val chip = TextView(this).apply {
-                text = cmd
-                textSize = 11f
-                gravity = Gravity.CENTER
-                setTextColor(Color.parseColor("#B8F2FF"))
-                setPadding(dp(6), dp(7), dp(6), dp(7))
-                background = cardBg("#0B1C33", "#1E4B7A", 14)
-                setOnClickListener { handleUserInput(cmd) }
-            }
-            chipRow.addView(chip, LinearLayout.LayoutParams(0, -2, 1f).apply {
-                setMargins(dp(3), 0, dp(3), 0)
-            })
+        // নিচের সারি
+        val bottom = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        muteBtn = IconView(this).apply {
+            kind = IconView.Kind.MIC
+            background = Ui.rounded(this@MainActivity, RTheme.alpha(Color.WHITE, 0.08f), 30, RTheme.alpha(pal.accent2, 0.6f))
+            setOnClickListener { Ui.bounce(it); RatnaLiveService.instance?.toggleMute() }
         }
-        root.addView(chipRow)
-
-        chatScroll = ScrollView(this).apply { isFillViewport = true }
-        chatBox = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(4), dp(10), dp(4), dp(10))
+        bottom.addView(muteBtn, Ui.lp(Ui.dp(this, 58), Ui.dp(this, 58)))
+        mainBtn = Ui.text(this, "লাইভ শুরু করো", 17f, Color.WHITE, true, Gravity.CENTER).apply {
+            setOnClickListener { Ui.bounce(it); toggleLive() }
         }
-        chatScroll.addView(chatBox)
-        root.addView(chatScroll, LinearLayout.LayoutParams(-1, 0, 1f))
-
-        val inputRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            background = cardBg("#0A172B", "#00E5FF", 24)
-            setPadding(dp(10), dp(4), dp(6), dp(4))
-        }
-        inputBox = EditText(this).apply {
-            hint = "কমান্ড বলুন বা লিখুন..."
-            setHintTextColor(Color.parseColor("#6E8FB5"))
-            setTextColor(Color.WHITE)
-            textSize = 14f
-            background = null
-            isSingleLine = true
-        }
-        inputRow.addView(inputBox, LinearLayout.LayoutParams(0, -2, 1f))
-
-        val btnMic = TextView(this).apply {
-            text = "🎙"
-            textSize = 18f
-            gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
-            background = cardBg("#0F2D4A", "#00FFA3", 20)
-            setOnClickListener { startListeningOnce() }
-        }
-        inputRow.addView(btnMic, LinearLayout.LayoutParams(dp(40), dp(40)))
-
-        val btnSend = TextView(this).apply {
-            text = "➤"
-            textSize = 18f
-            gravity = Gravity.CENTER
-            setTextColor(Color.BLACK)
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor("#00E5FF"))
-                cornerRadius = dp(20).toFloat()
-            }
-            setOnClickListener {
-                val txt = inputBox.text.toString().trim()
-                inputBox.setText("")
-                if (txt.isNotEmpty()) handleUserInput(txt)
-            }
-        }
-        inputRow.addView(btnSend, LinearLayout.LayoutParams(dp(40), dp(40)).apply {
-            marginStart = dp(6)
-        })
-        root.addView(inputRow)
+        bottom.addView(mainBtn, Ui.lp(0, Ui.dp(this, 58), 1f).apply { marginStart = Ui.dp(this@MainActivity, 12) })
+        content.addView(bottom, Ui.lp(Ui.MATCH, Ui.WRAP).apply { topMargin = Ui.dp(this@MainActivity, 10) })
 
         setContentView(root)
-
-        initFastSpeech()
-        requestNeededPermissions()
-        addChatBubble("সিস্টেম সক্রিয় বস। আমি রত্না জার্ভিস। স্ক্রল, অ্যাপ ওপেন, মেসেজ বা লাইভ কথা বলার জন্য নির্দেশ দিন।", false)
+        styleMainBtn(false)
     }
 
-    private fun initFastSpeech() {
-        fastTts = TextToSpeech(this) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                fastTts?.language = Locale("bn", "BD")
-                fastTts?.setPitch(1.22f)
-                fastTts?.setSpeechRate(1.06f)
-                selectFemaleVoice(fastTts)
-            }
-        }
-
-        if (SpeechRecognizer.isRecognitionAvailable(this)) {
-            speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this).apply {
-                setRecognitionListener(object : RecognitionListener {
-                    override fun onReadyForSpeech(params: Bundle?) {
-                        setHudState(JarvisHudView.Mode.LISTENING, "● LISTENING...")
-                    }
-                    override fun onBeginningOfSpeech() {}
-                    override fun onRmsChanged(rmsdB: Float) {
-                        hudView.audioLevel = ((rmsdB + 2f) / 12f).coerceIn(0.1f, 1f)
-                    }
-                    override fun onBufferReceived(buffer: ByteArray?) {}
-                    override fun onEndOfSpeech() {
-                        setHudState(JarvisHudView.Mode.PROCESSING, "● PROCESSING...")
-                    }
-                    override fun onError(error: Int) {
-                        setHudState(JarvisHudView.Mode.STANDBY, "● STANDBY")
-                        if (liveLoopActive) ui.postDelayed({ startListeningOnce() }, 700)
-                    }
-                    override fun onResults(results: Bundle?) {
-                        val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
-                        if (!text.isNullOrBlank()) {
-                            handleUserInput(text)
-                        } else {
-                            setHudState(JarvisHudView.Mode.STANDBY, "● STANDBY")
-                            if (liveLoopActive) ui.postDelayed({ startListeningOnce() }, 500)
-                        }
-                    }
-                    override fun onPartialResults(partialResults: Bundle?) {}
-                    override fun onEvent(eventType: Int, params: Bundle?) {}
-                })
-            }
-        }
+    private fun styleMainBtn(live: Boolean) {
+        val g = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+            if (live) intArrayOf(Color.parseColor("#C62828"), Color.parseColor("#FF5252")) else intArrayOf(pal.accent, RTheme.mix(pal.accent, pal.accent2, 0.6f))
+        ).apply { cornerRadius = Ui.dpf(this@MainActivity, 29f) }
+        mainBtn.background = g
+        mainBtn.text = if (live) "বন্ধ করো" else "লাইভ শুরু করো"
     }
 
-    private fun toggleLiveMode() {
-        liveLoopActive = !liveLoopActive
-        if (liveLoopActive) {
-            btnLiveToggle.text = "LIVE: ON"
-            btnLiveToggle.background = cardBg("#063B2C", "#00FFA3", 20)
-            startListeningOnce()
-        } else {
-            btnLiveToggle.text = "LIVE: OFF"
-            btnLiveToggle.background = cardBg("#0D213A", "#00E5FF", 20)
-            speechRecognizer?.stopListening()
-            setHudState(JarvisHudView.Mode.STANDBY, "● STANDBY")
-        }
+    // ---------------- লাইভ নিয়ন্ত্রণ ----------------
+    private fun toggleLive() {
+        if (RatnaLiveService.instance != null) RatnaLiveService.stop(this) else startLive(null)
     }
 
-    private fun startListeningOnce() {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            requestNeededPermissions()
+    private fun onOrbTap() {
+        val s = RatnaLiveService.instance
+        if (s == null) startLive(null)
+        else if (RatnaState.phase == RatnaState.Phase.SPEAKING) s.interrupt() else s.toggleMute()
+    }
+
+    private fun sendCommand(cmd: String) {
+        addBubble(0, cmd)
+        val s = RatnaLiveService.instance
+        if (s != null) s.pushText(cmd) else startLive(cmd)
+    }
+
+    private fun startLive(text: String?) {
+        if (Prefs.apiKey(this).isBlank()) {
+            Toast.makeText(this, "আগে সেটিংসে Gemini API Key দিন", Toast.LENGTH_LONG).show()
+            startActivity(Intent(this, SettingsActivity::class.java))
             return
         }
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "bn-BD")
-            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-        }
-        try {
-            speechRecognizer?.startListening(intent)
-        } catch (_: Exception) {
-            setHudState(JarvisHudView.Mode.STANDBY, "● MIC BUSY")
-        }
-    }
-
-    private fun handleUserInput(userText: String) {
-        addChatBubble(userText, true)
-
-        val instantReply = JarvisCore.tryInstantCommand(this, userText)
-        if (instantReply != null) {
-            addChatBubble(instantReply, false)
-            speakWithRatnaVoice(instantReply)
+        if (!granted(Manifest.permission.RECORD_AUDIO)) {
+            pendingStart = true; pendingText = text
+            perms.launch(allRuntimePerms())
             return
         }
-
-        setHudState(JarvisHudView.Mode.PROCESSING, "● AI THINKING...")
-        Thread {
-            val rawReply = try {
-                if (Prefs.apiKey(this).trim().isNotBlank()) AiClient.ask(this, userText)
-                else OfflineBrain.reply(this, userText)
-            } catch (e: Exception) {
-                val reason = e.message?.take(120) ?: "কানেকশন ব্যর্থ"
-                "Gemini কানেক্ট হয়নি বস ($reason)। অফলাইন উত্তর: " + OfflineBrain.reply(this, userText)
-            }
-
-            val cleanReply = executeAiActions(rawReply)
-            ui.post {
-                addChatBubble(cleanReply, false)
-                speakWithRatnaVoice(cleanReply)
-            }
-        }.start()
+        RatnaLiveService.start(this, text)
     }
 
-    private fun executeAiActions(reply: String): String {
-        val svc = RatnaService.instance
-        for (m in actionRegex.findAll(reply)) {
-            val cmd = m.groupValues[1]
-            val arg = m.groupValues[2].trim()
-            ui.post {
-                when (cmd) {
-                    "OPEN_APP" -> JarvisCore.openApp(this, arg)
-                    "CLICK" -> svc?.clickText(arg)
-                    "TYPE" -> svc?.typeText(arg, autoSend = false)
-                    "SCROLL_DOWN" -> svc?.swipeScroll(true)
-                    "SCROLL_UP" -> svc?.swipeScroll(false)
-                    "BACK" -> svc?.back()
-                    "HOME" -> svc?.home()
-                    "RECENTS" -> svc?.recents()
-                }
-            }
+    // ---------------- স্ট্যাটাস ----------------
+    override fun onPhase(phase: RatnaState.Phase, text: String) {
+        val live = phase != RatnaState.Phase.OFF && phase != RatnaState.Phase.ERROR
+        styleMainBtn(live)
+        muteBtn.kind = if (phase == RatnaState.Phase.MUTED) IconView.Kind.MIC_OFF else IconView.Kind.MIC
+        muteBtn.tint = if (phase == RatnaState.Phase.MUTED) Color.parseColor("#FF6B6B") else Color.WHITE
+        statusTv.text = when (phase) {
+            RatnaState.Phase.OFF -> "বন্ধ আছে"
+            RatnaState.Phase.CONNECTING -> "সংযোগ হচ্ছে..."
+            RatnaState.Phase.LISTENING -> "শুনছি — বলুন"
+            RatnaState.Phase.THINKING -> "ভাবছি..."
+            RatnaState.Phase.SPEAKING -> "রত্না বলছে (ছুঁয়ে থামান)"
+            RatnaState.Phase.MUTED -> "মাইক বন্ধ (ছুঁয়ে চালু করুন)"
+            RatnaState.Phase.ERROR -> text.ifEmpty { "সমস্যা হয়েছে" }
         }
-        return reply.replace(actionRegex, "").trim()
+        if (phase == RatnaState.Phase.ERROR && text.isNotEmpty()) caption.text = text
+        if (phase == RatnaState.Phase.OFF) caption.text = ""
     }
 
-    private fun selectFemaleVoice(tts: TextToSpeech?) {
-        val engine = tts ?: return
-        val voices = engine.voices ?: return
-        val femaleHints = listOf("female", "woman", "girl", "f0", "f1", "f2", "bn-bd-x-bn", "hi-in-x-hia", "en-us-x-sfg")
-        val picked = voices.firstOrNull { v ->
-            val name = v.name.lowercase()
-            (v.locale.language == "bn" || v.locale.language == "hi" || v.locale.language == "en") &&
-                femaleHints.any { hint -> name.contains(hint) }
-        } ?: voices.firstOrNull { v ->
-            val name = v.name.lowercase()
-            !name.contains("male") && !name.contains("man") && !name.contains("m0") && !name.contains("m1")
-        }
-        if (picked != null) {
-            engine.voice = picked
-        }
+    override fun onStream(who: Int, text: String) {
+        if (who != 2) caption.text = text
+        var tv = cur[who]
+        if (tv == null) { tv = addBubble(who, text); cur[who] = tv } else tv.text = text
+        scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
     }
 
-    private fun speakWithRatnaVoice(text: String) {
-        if (Prefs.apiKey(this).isNotBlank() && Prefs.sweet(this)) {
-            setHudState(JarvisHudView.Mode.SPEAKING, "● RATNA VOICE...")
-            Speaker.onSpeaking = { sp ->
-                if (sp) setHudState(JarvisHudView.Mode.SPEAKING, "● RATNA VOICE...")
-                else {
-                    setHudState(JarvisHudView.Mode.STANDBY, "● READY")
-                    if (liveLoopActive) startListeningOnce()
-                }
-            }
-            Speaker.onLevel = { lvl -> hudView.audioLevel = lvl }
-            Speaker.onError = { speakFast(text) }
-            Speaker.speak(this, text)
-        } else {
-            speakFast(text)
+    override fun onCommit(who: Int) { cur[who] = null }
+
+    private fun addBubble(who: Int, text: String): TextView {
+        val mine = who == 0
+        val sys = who == 2
+        val tv = Ui.text(this, text, if (sys) 12f else 15f,
+            if (sys) RTheme.alpha(Color.WHITE, 0.55f) else Color.WHITE).apply {
+            setPadding(Ui.dp(this@MainActivity, 12), Ui.dp(this@MainActivity, 8), Ui.dp(this@MainActivity, 12), Ui.dp(this@MainActivity, 8))
+            if (!sys) background = Ui.rounded(this@MainActivity,
+                if (mine) RTheme.alpha(pal.accent2, 0.20f) else RTheme.alpha(pal.accent, 0.22f), 16,
+                RTheme.alpha(if (mine) pal.accent2 else pal.accent, 0.5f))
         }
+        val lp = Ui.lp(Ui.WRAP, Ui.WRAP).apply {
+            topMargin = Ui.dp(this@MainActivity, 5)
+            gravity = if (mine) Gravity.END else Gravity.START
+        }
+        chat.addView(tv, lp)
+        while (chat.childCount > 60) chat.removeViewAt(0)
+        return tv
     }
 
-    private fun speakFast(text: String) {
-        selectFemaleVoice(fastTts)
-        fastTts?.setPitch(1.22f)
-        fastTts?.setSpeechRate(1.06f)
-        setHudState(JarvisHudView.Mode.SPEAKING, "● SPEAKING...")
-        hudView.audioLevel = 0.65f
-        fastTts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis_utt")
-        ui.postDelayed({
-            hudView.audioLevel = 0f
-            setHudState(JarvisHudView.Mode.STANDBY, "● READY")
-            if (liveLoopActive) startListeningOnce()
-        }, (text.length * 65L).coerceIn(1100L, 4500L))
-    }
+    // ---------------- জীবনচক্র ----------------
+    override fun onStart() { super.onStart(); RatnaState.add(this); onPhase(RatnaState.phase, RatnaState.status) }
+    override fun onStop() { RatnaState.remove(this); super.onStop() }
+    override fun onResume() { super.onResume(); refreshBanner() }
 
-    private fun setHudState(m: JarvisHudView.Mode, label: String) {
-        ui.post {
-            hudView.mode = m
-            statusText.text = label
+    private fun refreshBanner() {
+        val msg = when {
+            Prefs.apiKey(this).isBlank() -> "সেটিংসে Gemini API Key দিন (ছুঁয়ে খুলুন)"
+            RatnaAccess.instance == null -> "ফোন কন্ট্রোল চালু করুন — সেটিংস > ফোন কন্ট্রোল"
+            !granted(Manifest.permission.RECORD_AUDIO) -> "মাইক্রোফোনের অনুমতি দিন"
+            else -> ""
         }
-    }
-
-    private fun addChatBubble(text: String, isUser: Boolean) {
-        val tv = TextView(this).apply {
-            this.text = text
-            textSize = 14f
-            setTextColor(if (isUser) Color.parseColor("#04101E") else Color.WHITE)
-            setPadding(dp(14), dp(10), dp(14), dp(10))
-            background = if (isUser) {
-                GradientDrawable().apply {
-                    setColor(Color.parseColor("#00E5FF"))
-                    cornerRadius = dp(18).toFloat()
-                }
-            } else {
-                cardBg("#0D1F38", "#1E5288", 18)
-            }
-        }
-        val lp = LinearLayout.LayoutParams(-2, -2).apply {
-            gravity = if (isUser) Gravity.END else Gravity.START
-            bottomMargin = dp(8)
-        }
-        chatBox.addView(tv, lp)
-        chatScroll.post { chatScroll.fullScroll(View.FOCUS_DOWN) }
-    }
-
-    private fun openJarvisSettings() {
-        val dialog = Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
-        val scroll = ScrollView(this).apply {
-            setBackgroundColor(Color.parseColor("#0B0A08"))
-        }
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(18), dp(16), dp(24))
-        }
-
-        val header = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        header.addView(TextView(this).apply {
-            text = "⚙ TACTICAL SYSTEM CONFIG"
-            textSize = 18f
-            setTypeface(typeface, Typeface.BOLD)
-            setTextColor(Color.parseColor("#FFB300"))
-        }, LinearLayout.LayoutParams(0, -2, 1f))
-        header.addView(TextView(this).apply {
-            text = "✕ CLOSE"
-            textSize = 13f
-            setTextColor(Color.parseColor("#FF5252"))
-            setPadding(dp(12), dp(8), dp(12), dp(8))
-            background = cardBg("#1F1610", "#FF5252", 12)
-            setOnClickListener { dialog.dismiss() }
-        })
-        box.addView(header)
-
-        val permCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(14), dp(14), dp(14))
-            background = cardBg("#16130E", "#FFB300", 16)
-        }
-        val isAccessOn = RatnaService.instance != null
-        permCard.addView(TextView(this).apply {
-            text = if (isAccessOn) "● ফোন কন্ট্রোল (Accessibility): সক্রিয় আছে" else "● ফোন কন্ট্রোল (Accessibility): বন্ধ আছে (চালু করুন)"
-            textSize = 14f
-            setTypeface(typeface, Typeface.BOLD)
-            setTextColor(if (isAccessOn) Color.parseColor("#00FFA3") else Color.parseColor("#FF6E40"))
-        })
-        permCard.addView(TextView(this).apply {
-            text = "Accessibility Settings খুলুন"
-            gravity = Gravity.CENTER
-            setTextColor(Color.BLACK)
-            setTypeface(typeface, Typeface.BOLD)
-            setPadding(dp(12), dp(10), dp(12), dp(10))
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor("#FFB300"))
-                cornerRadius = dp(12).toFloat()
-            }
-            setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
-        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
-        box.addView(permCard, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
-
-        val mp3Card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(14), dp(14), dp(14))
-            background = cardBg("#16130E", "#8D6E63", 16)
-        }
-        val swCharge = Switch(this).apply {
-            text = "চার্জ ও ব্যাটারি ভয়েস অ্যালার্ট (৯টি MP3)"
-            setTextColor(Color.WHITE)
-            isChecked = Prefs.chargeTalk(this@MainActivity)
-            setOnCheckedChangeListener { _, checked -> Prefs.setChargeTalk(this@MainActivity, checked) }
-        }
-        mp3Card.addView(swCharge)
-
-        val grid = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        for (i in 1..9) {
-            val b = TextView(this).apply {
-                text = "V$i"
-                textSize = 12f
-                gravity = Gravity.CENTER
-                setTextColor(Color.parseColor("#FFD54F"))
-                setPadding(0, dp(9), 0, dp(9))
-                background = cardBg("#241E15", "#FFB300", 10)
-                setOnClickListener { RatnaAudio.play(this@MainActivity, i) }
-            }
-            grid.addView(b, LinearLayout.LayoutParams(0, -2, 1f).apply {
-                setMargins(dp(2), dp(10), dp(2), 0)
-            })
-        }
-        mp3Card.addView(grid)
-
-        val swFemaleVoice = Switch(this).apply {
-            text = "রত্নার মেয়ের মধুর কণ্ঠ (Gemini Voice)"
-            setTextColor(Color.parseColor("#FFD54F"))
-            isChecked = Prefs.sweet(this@MainActivity)
-            setOnCheckedChangeListener { _, checked -> Prefs.setSweet(this@MainActivity, checked) }
-        }
-        mp3Card.addView(swFemaleVoice, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
-
-        box.addView(mp3Card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
-
-        val apiCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(14), dp(14), dp(14))
-            background = cardBg("#16130E", "#8D6E63", 16)
-        }
-        apiCard.addView(TextView(this).apply {
-            text = "GEMINI AI BRAIN KEY (অ্যাডভান্সড কথোপকথনের জন্য)"
-            textSize = 13f
-            setTextColor(Color.parseColor("#FFD54F"))
-        })
-        val keyInput = EditText(this).apply {
-            setText(Prefs.apiKey(this@MainActivity))
-            hint = "AIzaSy..."
-            setHintTextColor(Color.GRAY)
-            setTextColor(Color.WHITE)
-        }
-        apiCard.addView(keyInput)
-        val keyStatus = TextView(this).apply {
-            text = if (Prefs.apiKey(this@MainActivity).isNotBlank()) "Key সেভ করা আছে" else "Key এখনো দেওয়া হয়নি"
-            textSize = 12f
-            setTextColor(Color.parseColor("#B0BEC5"))
-        }
-        apiCard.addView(keyStatus, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
-
-        val btnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        btnRow.addView(TextView(this).apply {
-            text = "TEST KEY"
-            gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
-            setTypeface(typeface, Typeface.BOLD)
-            setPadding(dp(10), dp(10), dp(10), dp(10))
-            background = cardBg("#262016", "#FFB300", 12)
-            setOnClickListener {
-                val candidate = keyInput.text.toString().trim()
-                if (candidate.isBlank()) {
-                    keyStatus.text = "আগে API Key লিখুন বা পেস্ট করুন"
-                    keyStatus.setTextColor(Color.parseColor("#FF6E40"))
-                    return@setOnClickListener
-                }
-                Prefs.setApiKey(this@MainActivity, candidate)
-                keyStatus.text = "টেস্ট করা হচ্ছে..."
-                keyStatus.setTextColor(Color.parseColor("#FFD54F"))
-                Thread {
-                    val resultMsg = try {
-                        val r = AiClient.ask(this@MainActivity, "হ্যালো")
-                        "কানেক্ট সফল! উত্তর: " + r.take(50)
-                    } catch (ex: Exception) {
-                        "ব্যর্থ: " + (ex.message?.take(110) ?: "নেটওয়ার্ক সমস্যা")
-                    }
-                    ui.post {
-                        keyStatus.text = resultMsg
-                        keyStatus.setTextColor(
-                            if (resultMsg.startsWith("কানেক্ট সফল")) Color.parseColor("#00FFA3")
-                            else Color.parseColor("#FF6E40")
-                        )
-                    }
-                }.start()
-            }
-        }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(6) })
-
-        btnRow.addView(TextView(this).apply {
-            text = "SAVE CONFIG"
-            gravity = Gravity.CENTER
-            setTextColor(Color.BLACK)
-            setTypeface(typeface, Typeface.BOLD)
-            setPadding(dp(10), dp(10), dp(10), dp(10))
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor("#00FFA3"))
-                cornerRadius = dp(12).toFloat()
-            }
-            setOnClickListener {
-                Prefs.setApiKey(this@MainActivity, keyInput.text.toString().trim())
-                dialog.dismiss()
-            }
-        }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(6) })
-        apiCard.addView(btnRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
-        box.addView(apiCard, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
-
-        scroll.addView(box)
-        dialog.setContentView(scroll)
-        dialog.window?.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
-        dialog.show()
-    }
-
-    private fun requestNeededPermissions() {
-        val perms = mutableListOf(
-            Manifest.permission.RECORD_AUDIO,
-            Manifest.permission.CALL_PHONE,
-            Manifest.permission.SEND_SMS,
-            Manifest.permission.READ_CONTACTS
-        )
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            perms.add(Manifest.permission.POST_NOTIFICATIONS)
-        }
-        permLauncher.launch(perms.toTypedArray())
-    }
-
-    private fun startBackgroundWatch() {
-        try {
-            ContextCompat.startForegroundService(this, Intent(this, RatnaWatchService::class.java))
-        } catch (_: Exception) {}
-    }
-
-    override fun onDestroy() {
-        speechRecognizer?.destroy()
-        fastTts?.shutdown()
-        super.onDestroy()
+        banner.text = msg
+        banner.visibility = if (msg.isEmpty()) View.GONE else View.VISIBLE
     }
 }
