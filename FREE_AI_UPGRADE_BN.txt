@@ -1,0 +1,28 @@
+Ratna AI Free Intelligence Update v1.3
+=====================================
+
+এই আপডেটটি বিদ্যমান Gemini API ও Voice ব্যবস্থা রেখে Ratna AI-এর তথ্য অনুসন্ধান ও স্মৃতি উন্নত করে।
+
+নতুন সুবিধা
+-----------
+1. Free Web Search: DuckDuckGo HTML search থেকে সাধারণ ওয়েব ফল আনার চেষ্টা করে।
+2. Knowledge fallback: DuckDuckGo ফল না এলে Bengali Wikipedia, তারপর English Wikipedia ব্যবহার করে।
+3. Source grounding: শিরোনাম, সংক্ষিপ্ত তথ্য ও উৎস URL Gemini-কে দেওয়া হয়; Gemini-কে উৎস না বানাতে নির্দেশ দেওয়া হয়েছে।
+4. Local conversation memory: সর্বশেষ ২৪টি user/assistant message ফোনের SharedPreferences-এ রাখা হয় এবং পরের সেশনে AI context-এ ফেরত দেওয়া হয়।
+5. Personal facts: [[REMEMBER:...]] দিয়ে পাওয়া তথ্য লোকাল প্রোফাইলে ডুপ্লিকেট না করে সংরক্ষণ করা হয়।
+6. Creator identity: নির্মাতা হিসেবে Billal-এর পরিচয় system prompt-এ স্থায়ী রাখা হয়েছে।
+7. Personality: সহজ, সংক্ষিপ্ত, ভাষা-সামঞ্জস্যপূর্ণ উত্তর এবং অনিশ্চয়তা স্পষ্ট করার নির্দেশ যোগ করা হয়েছে।
+8. App version: 1.3 (versionCode 4)।
+
+সীমাবদ্ধতা ও সতর্কতা
+-------------------
+- এটি পৃথিবীর সব তথ্য অ্যাপে স্থায়ীভাবে ঢোকায় না; প্রয়োজন হলে অনলাইনে খোঁজে।
+- DuckDuckGo/Wikipedia সব প্রশ্নের ফল দেবে না; নেটওয়ার্ক, অঞ্চল, সাইটের পরিবর্তন বা rate-limit-এর কারণে সার্চ ব্যর্থ হতে পারে।
+- এটি সীমাহীন বা সম্পূর্ণ ফ্রি Gemini API দেয় না। Gemini API key ও তার free-tier limit আগের মতোই প্রযোজ্য।
+- কথোপকথনের স্মৃতি ডিভাইসের private app storage-এ থাকে; অ্যাপের data clear/uninstall করলে মুছে যেতে পারে।
+- APK build এখানে চালানো যায়নি, কারণ Android SDK/Gradle build environment নেই। GitHub Actions-এ push করার পর Build APK workflow চালিয়ে পরীক্ষা করতে হবে।
+
+Build
+-----
+GitHub Actions workflow: .github/workflows/build.yml
+Workflow dispatch বা ratna-build branch-এ push করে Ratna-APK artifact পরীক্ষা করুন।

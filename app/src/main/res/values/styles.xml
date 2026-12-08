@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.Ratna" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="android:statusBarColor">#1A0B2E</item>
+        <item name="android:navigationBarColor">#0F1B3D</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
