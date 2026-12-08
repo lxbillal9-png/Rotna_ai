@@ -61,6 +61,7 @@ class SettingsActivity : AppCompatActivity() {
 
     private lateinit var pal: RTheme.Palette
     private lateinit var body: LinearLayout
+    private var keyStatus: String? = null
 
     private val permLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { render() }
 
@@ -154,14 +155,15 @@ class SettingsActivity : AppCompatActivity() {
         val key = Prefs.apiKey(this)
 
         section("সংযোগ (Gemini)") {
-            row("API Key", if (key.isBlank()) "এখনো দেওয়া হয়নি" else "সেট আছে: ${key.take(6)}…${key.takeLast(4)}", chip(key.isNotBlank(), "আছে", "নেই"))
+            row("API Key", keyStatus ?: if (key.isBlank()) "এখনো দেওয়া হয়নি" else "সেট আছে: ${key.take(6)}…${key.takeLast(4)}", chip(key.isNotBlank(), "আছে", "নেই"))
             divider()
-            row("ক্লিপবোর্ড থেকে Key বসাও", "আগে Key কপি করুন, তারপর এখানে চাপুন", value("পেস্ট")) { pasteKey() }
+            row("ক্লিপবোর্ড থেকে Key বসাও", "আগে Key কপি করুন, তারপর এখানে চাপুন। যে ধরনের Key-ই হোক, নেবে", value("পেস্ট")) { pasteKey() }
+            if (key.isNotBlank()) { divider(); row("Key ঠিক আছে কিনা দেখো", "Google-কে জিজ্ঞেস করে + চলার মতো মডেল খুঁজে নেয়", value("যাচাই")) { verifyKey(key) } }
             divider()
             row("Key কোথায় পাব?", "Google AI Studio (বিনামূল্যে শুরু করা যায়)", value("খোলো")) {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey")))
             }
-            if (key.isNotBlank()) { divider(); row("Key মুছে ফেলো", null, value("মুছো")) { Prefs.setApiKey(this@SettingsActivity, ""); render() } }
+            if (key.isNotBlank()) { divider(); row("Key মুছে ফেলো", null, value("মুছো")) { Prefs.setApiKey(this@SettingsActivity, ""); keyStatus = null; render() } }
             divider()
             val m = Prefs.model(this@SettingsActivity)
             row("লাইভ মডেল", if (m.isBlank()) "অটো (একটা না চললে পরেরটা চেষ্টা করে)" else m, value(if (m.isBlank()) "অটো" else "কাস্টম")) { chooseModel() }
@@ -273,14 +275,37 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun pasteKey() {
         val cm = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
-        val t = cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString()?.trim().orEmpty()
-        if (t.startsWith("AIza") && t.length >= 30 && !t.contains(' ')) {
-            Prefs.setApiKey(this, t)
-            Toast.makeText(this, "Key সেভ হয়েছে", Toast.LENGTH_SHORT).show()
-            render()
-        } else {
-            Toast.makeText(this, "ক্লিপবোর্ডে সঠিক Gemini Key (AIza…) পাইনি। আগে Key কপি করুন।", Toast.LENGTH_LONG).show()
+        val raw = cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
+        val k = GeminiApi.extractKey(raw)
+        if (k == null) {
+            Toast.makeText(this, "ক্লিপবোর্ডে Key পাইনি। AI Studio থেকে Key কপি করে আবার চাপুন।", Toast.LENGTH_LONG).show()
+            return
         }
+        Prefs.setApiKey(this, k)      // আগে সেভ — যাচাই ব্যর্থ হলেও Key হারাবে না
+        verifyKey(k)
+    }
+
+    /** Key সেভ আছে; এখন Google-এ যাচাই করে, চলার মতো লাইভ-মডেলের তালিকা ক্যাশ করে। */
+    private fun verifyKey(k: String) {
+        keyStatus = "যাচাই হচ্ছে…"
+        render()
+        val app = applicationContext
+        Thread {
+            val r = GeminiApi.check(k)
+            if (r.kind == GeminiApi.Kind.OK && r.liveModels.isNotEmpty()) Prefs.setLiveModels(app, r.liveModels)
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                keyStatus = when (r.kind) {
+                    GeminiApi.Kind.OK ->
+                        if (r.liveModels.isEmpty()) "Key ঠিক আছে, কিন্তু লাইভ-মডেল পাওয়া যায়নি (Google-এ এই Key-র জন্য লাইভ বন্ধ?)"
+                        else "Key ঠিক আছে ✓  লাইভ মডেল: ${r.liveModels.first()}"
+                    GeminiApi.Kind.BAD_KEY -> "Key গ্রহণ হয়নি — ${r.message}"
+                    GeminiApi.Kind.NET -> "Key সেভ হয়েছে, তবে যাচাই করা গেল না — ${r.message}"
+                }
+                Toast.makeText(this, keyStatus, Toast.LENGTH_LONG).show()
+                render()
+            }
+        }.start()
     }
 
     private fun chooseModel() {

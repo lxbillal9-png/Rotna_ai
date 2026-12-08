@@ -44,7 +44,7 @@ class LiveClient(private val cb: Callback) {
     @Volatile private var closedNotified = false
 
     fun connect(apiKey: String, setup: JSONObject) {
-        val req = Request.Builder().url("$URL?key=$apiKey").build()
+        val req = Request.Builder().url(URL).header("x-goog-api-key", apiKey.trim()).build()
         ws = http.newWebSocket(req, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 webSocket.send(JSONObject().put("setup", setup).toString())
@@ -59,7 +59,15 @@ class LiveClient(private val cb: Callback) {
                 notifyClosed("বন্ধ ($code) $reason")
             }
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                notifyClosed(t.message ?: "সংযোগ ব্যর্থ")
+                var extra = ""
+                try {
+                    if (response != null) {
+                        val b = response.body?.string().orEmpty()
+                        val m = try { JSONObject(b).getJSONObject("error").optString("message") } catch (_: Exception) { b }
+                        extra = "HTTP ${response.code} ${m.take(140)} "
+                    }
+                } catch (_: Exception) { }
+                notifyClosed((extra + (t.message ?: "সংযোগ ব্যর্থ")).trim())
             }
         })
     }

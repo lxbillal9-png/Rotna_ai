@@ -108,6 +108,7 @@ class RatnaLiveService : Service() {
         muted = false
         reconnects = 0
         resumeHandle = null
+        discoveryTried = false
         buildAttempts()
         acquireWake()
         requestFocus()
@@ -163,9 +164,12 @@ class RatnaLiveService : Service() {
         } catch (_: Exception) { }
     }
 
+    @Volatile private var discoveryTried = false
+
     private fun buildAttempts() {
         val custom = Prefs.model(this)
-        val models = if (custom.isNotBlank()) listOf(custom) else Prefs.MODELS
+        val models = if (custom.isNotBlank()) listOf(custom)
+                     else (Prefs.liveModels(this).take(3) + Prefs.MODELS).distinct()
         val search = Prefs.webSearch(this)
         val l = mutableListOf<Pair<String, Boolean>>()
         for (m in models) {
@@ -197,9 +201,29 @@ class RatnaLiveService : Service() {
             if (attemptIdx + 1 < attempts.size) {
                 attemptIdx++
                 main.postDelayed({ connect() }, 300)
+            } else if (!discoveryTried && Prefs.model(this).isBlank()) {
+                // সব জানা মডেল ব্যর্থ — Google থেকে এই Key-র আসল লাইভ-মডেল খুঁজে আবার চেষ্টা
+                discoveryTried = true
+                RatnaState.setPhase(RatnaState.Phase.CONNECTING, "মডেল খোঁজা হচ্ছে...")
+                val app = applicationContext
+                Thread {
+                    val r = GeminiApi.check(Prefs.apiKey(app))
+                    if (r.kind == GeminiApi.Kind.OK && r.liveModels.isNotEmpty()) Prefs.setLiveModels(app, r.liveModels)
+                    main.post {
+                        if (stopping || gen != generation) return@post
+                        if (r.kind == GeminiApi.Kind.BAD_KEY) fail("API Key গ্রহণ হয়নি। সেটিংসে নতুন করে Key বসান। (${r.message.take(90)})")
+                        else { buildAttempts(); connect() }
+                    }
+                }.start()
             } else {
-                val hint = if (reason.contains("401") || reason.contains("403") || reason.contains("1008") || reason.contains("API key", true))
-                    "API Key বা মডেল ঠিক নেই। সেটিংস দেখুন।" else "সংযোগ হয়নি: ${reason.take(120)}"
+                val low = reason.lowercase()
+                val hint = when {
+                    low.contains("api key") || low.contains("api_key") || low.contains("401") || low.contains("403") || low.contains("permission") ->
+                        "API Key গ্রহণ হয়নি। সেটিংসে নতুন করে Key বসান। (${reason.take(100)})"
+                    low.contains("not found") || low.contains("not supported") || low.contains("404") || low.contains("model") ->
+                        "মডেল চলছে না। সেটিংস > লাইভ মডেল \"অটো\" রাখুন। (${reason.take(100)})"
+                    else -> "সংযোগ হয়নি: ${reason.take(140)}"
+                }
                 fail(hint)
             }
         } else {

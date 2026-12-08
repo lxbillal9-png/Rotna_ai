@@ -18,6 +18,7 @@ import android.view.MotionEvent
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -42,6 +43,7 @@ class RatnaAccess : AccessibilityService() {
     private val listener = object : RatnaState.Listener {
         override fun onPhase(phase: RatnaState.Phase, text: String) {
             if (phase == RatnaState.Phase.OFF || phase == RatnaState.Phase.ERROR) hideOrb() else showOrb()
+            applyKeyboardPolicy()
         }
         override fun onStream(who: Int, text: String) {}
         override fun onCommit(who: Int) {}
@@ -52,12 +54,14 @@ class RatnaAccess : AccessibilityService() {
         wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         RatnaState.add(listener)
         if (RatnaState.phase != RatnaState.Phase.OFF && RatnaState.phase != RatnaState.Phase.ERROR) showOrb()
+        applyKeyboardPolicy()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             val p = event.packageName?.toString()
-            if (!p.isNullOrEmpty() && p != packageName) lastPackage = p
+            if (!p.isNullOrEmpty() && p != packageName && !isKeyboardPkg(p)) lastPackage = p
+            if (isLive()) applyKeyboardPolicy()
         }
     }
 
@@ -75,6 +79,31 @@ class RatnaAccess : AccessibilityService() {
         try {
             softKeyboardController.setShowMode(if (hidden) SHOW_MODE_HIDDEN else SHOW_MODE_AUTO)
         } catch (_: Exception) { }
+    }
+
+    private fun isLive() = RatnaState.phase != RatnaState.Phase.OFF && RatnaState.phase != RatnaState.Phase.ERROR
+
+    private fun isKeyboardPkg(p: String): Boolean {
+        val l = p.lowercase()
+        return l.contains("inputmethod") || l.contains("keyboard") || l.contains("honeyboard") || l.contains("swiftkey") || l.contains("gboard")
+    }
+
+    /** লাইভ চলাকালে (এবং সেটিং চালু থাকলে) Gboard/যেকোনো কীবোর্ড লুকানো; লাইভ শেষে আগের মতো। */
+    fun applyKeyboardPolicy() {
+        setKeyboardHidden(isLive() && Prefs.hideKeyboard(this))
+    }
+
+    private fun imeShown(): Boolean = try {
+        windows.any { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+    } catch (_: Exception) { false }
+
+    /** লেখার পরেও কীবোর্ড উঠে থাকলে নিশ্চিতভাবে নামিয়ে দেয় (শেষ ভরসা: একবার Back)। */
+    private fun dismissKeyboardIfShown() {
+        if (!Prefs.hideKeyboard(this) || !isLive()) return
+        if (!imeShown()) return
+        setKeyboardHidden(true)
+        Thread.sleep(250)
+        if (imeShown()) performGlobalAction(GLOBAL_ACTION_BACK)
     }
 
     // ---------------- ভাসমান অর্ব ----------------
@@ -291,6 +320,7 @@ class RatnaAccess : AccessibilityService() {
                 target.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)
             }
         }
+        if (ok) { Thread.sleep(200); dismissKeyboardIfShown() }
         return ok
     }
 

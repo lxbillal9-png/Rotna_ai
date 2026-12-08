@@ -84,6 +84,19 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
 
         // উপরের সারি
         val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        // রত্নার মুখ — অ্যাপের মূল লোগো (গোল অবতার)
+        val avatar = android.widget.ImageView(this).apply {
+            setImageResource(R.drawable.ratna_avatar)
+            scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setStroke(Ui.dp(this@MainActivity, 2), pal.accent)
+            }
+            clipToOutline = true
+            outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+            contentDescription = "রত্না"
+        }
+        top.addView(avatar, Ui.lp(Ui.dp(this, 50), Ui.dp(this, 50)).apply { marginEnd = Ui.dp(this@MainActivity, 12) })
         val tcol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         titleTv = Ui.text(this, "রত্না", 26f, Color.WHITE, true)
         titleTv.letterSpacing = 0.12f

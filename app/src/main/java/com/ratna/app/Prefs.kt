@@ -11,13 +11,23 @@ object Prefs {
     val ALL_VOICES get() = FEMALE_VOICES + MALE_VOICES
     val PERSONAS = listOf("জার্ভিস (পেশাদার, দ্রুত)", "আদুরে সঙ্গী (মিষ্টি সুর)", "বন্ধুসুলভ")
     val CALL_NAMES = listOf("স্যার", "ম্যাডাম", "বস", "বন্ধু", "সোনা", "নাম ধরে ডাকো")
+    // জানা লাইভ মডেল (Gemini API)। আসল তালিকা Key দিয়ে অ্যাপ নিজেই Google থেকে খুঁজে নেয় (GeminiApi.check)।
     val MODELS = listOf(
+        "gemini-3.1-flash-live-preview",
         "gemini-2.5-flash-native-audio-preview-12-2025",
-        "gemini-live-2.5-flash-native-audio"
+        "gemini-2.5-flash-native-audio-latest"
     )
 
+    /** Key দিয়ে Google থেকে পাওয়া, সত্যিই লাইভ-সমর্থিত মডেলের ক্যাশ */
+    fun liveModels(c: Context): List<String> =
+        (sp(c).getString("liveModels", "") ?: "").split(",").map { it.trim() }.filter { it.isNotEmpty() }
+    fun setLiveModels(c: Context, l: List<String>) = sp(c).edit().putString("liveModels", l.joinToString(",")).apply()
+
     fun apiKey(c: Context) = sp(c).getString("key", "") ?: ""
-    fun setApiKey(c: Context, v: String) = sp(c).edit().putString("key", v.trim()).apply()
+    fun setApiKey(c: Context, v: String) {
+        if (v.trim() != apiKey(c)) sp(c).edit().remove("liveModels").apply()
+        sp(c).edit().putString("key", v.trim()).apply()
+    }
 
     fun model(c: Context) = sp(c).getString("model", "") ?: ""
     fun setModel(c: Context, v: String) = sp(c).edit().putString("model", v.trim()).apply()
