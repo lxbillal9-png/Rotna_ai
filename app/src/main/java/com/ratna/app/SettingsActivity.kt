@@ -155,9 +155,9 @@ class SettingsActivity : AppCompatActivity() {
         val key = Prefs.apiKey(this)
 
         section("সংযোগ (Gemini)") {
-            row("API Key", keyStatus ?: if (key.isBlank()) "এখনো দেওয়া হয়নি" else "সেট আছে: ${key.take(6)}…${key.takeLast(4)}", chip(key.isNotBlank(), "আছে", "নেই"))
+            row("API Key", keyStatus ?: if (key.isBlank()) "এখনো দেওয়া হয়নি" else "সেট আছে: ${key.take(6)}…${key.takeLast(4)}", chip(key.isNotBlank(), "আছে", "নেই")) { enterKey() }
             divider()
-            row("ক্লিপবোর্ড থেকে Key বসাও", "আগে Key কপি করুন, তারপর এখানে চাপুন। যে ধরনের Key-ই হোক, নেবে", value("পেস্ট")) { pasteKey() }
+            row("Key লিখুন / পেস্ট করুন", "কীবোর্ড থেকে পেস্ট বা টাইপ করে, তারপর যাচাই করুন", value("বসাও")) { enterKey() }
             if (key.isNotBlank()) { divider(); row("Key ঠিক আছে কিনা দেখো", "Google-কে জিজ্ঞেস করে + চলার মতো মডেল খুঁজে নেয়", value("যাচাই")) { verifyKey(key) } }
             divider()
             row("Key কোথায় পাব?", "Google AI Studio (বিনামূল্যে শুরু করা যায়)", value("খোলো")) {
@@ -273,16 +273,30 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    private fun pasteKey() {
-        val cm = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
-        val raw = cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
-        val k = GeminiApi.extractKey(raw)
-        if (k == null) {
-            Toast.makeText(this, "ক্লিপবোর্ডে Key পাইনি। AI Studio থেকে Key কপি করে আবার চাপুন।", Toast.LENGTH_LONG).show()
-            return
+    /** Key লেখার বক্স: পেস্ট/টাইপ → "যাচাই করো" → সফল হলে সেভ, না হলে কারণসহ ব্যর্থ। */
+    private fun enterKey() {
+        RatnaAccess.instance?.setKeyboardHidden(false)   // লাইভ চললেও এখন কীবোর্ড আসতে দাও
+        GemDialog.keyEntry(this, Prefs.apiKey(this),
+            onDismiss = { RatnaAccess.instance?.applyKeyboardPolicy(); keyStatus = null; render() }
+        ) { raw, report ->
+            val k = GeminiApi.extractKey(raw)
+            if (k == null) { report("✗ বক্সে Key পাইনি। Key কপি করে এখানে বসান।", false); return@keyEntry }
+            val app = applicationContext
+            Thread {
+                val r = GeminiApi.check(k)
+                if (r.kind == GeminiApi.Kind.OK) {
+                    Prefs.setApiKey(app, k)
+                    if (r.liveModels.isNotEmpty()) Prefs.setLiveModels(app, r.liveModels)
+                }
+                runOnUiThread {
+                    when (r.kind) {
+                        GeminiApi.Kind.OK -> report("✓ ভেরিফাই সফল — Key কাজ করছে, সেভ হয়েছে।", true)
+                        GeminiApi.Kind.BAD_KEY -> report("✗ ভেরিফাই হয়নি — এই Key কাজ করেনি।\n${r.message}", false)
+                        GeminiApi.Kind.NET -> report("✗ যাচাই করা গেল না — ইন্টারনেট দেখে আবার চাপুন।\n${r.message}", false)
+                    }
+                }
+            }.start()
         }
-        Prefs.setApiKey(this, k)      // আগে সেভ — যাচাই ব্যর্থ হলেও Key হারাবে না
-        verifyKey(k)
     }
 
     /** Key সেভ আছে; এখন Google-এ যাচাই করে, চলার মতো লাইভ-মডেলের তালিকা ক্যাশ করে। */

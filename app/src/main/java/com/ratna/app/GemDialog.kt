@@ -5,7 +5,10 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.view.Gravity
+import android.text.InputType
 import android.view.ViewGroup
+import android.view.WindowManager
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -60,5 +63,63 @@ object GemDialog {
         row.addView(no); row.addView(yes)
         box.addView(row)
         d.show()
+    }
+
+    /**
+     * API Key লেখার/পেস্ট করার বক্স + "যাচাই করো" বোতাম।
+     * verify(কাঁচা-লেখা) { বার্তা, সফল-কিনা } — report মূল থ্রেড থেকে ডাকতে হবে।
+     */
+    fun keyEntry(ctx: Context, initial: String, onDismiss: () -> Unit,
+                 verify: (String, (String, Boolean) -> Unit) -> Unit) {
+        val pal = RTheme.current(ctx)
+        val (d, box) = shell(ctx, "Gemini API Key")
+        box.addView(Ui.text(ctx, "Key এখানে পেস্ট করুন (বক্সে চেপে ধরে) অথবা কীবোর্ড দিয়ে টাইপ করুন। তারপর \"যাচাই করো\" চাপুন।",
+            13f, RTheme.alpha(Color.WHITE, 0.7f)).apply { setPadding(0, Ui.dp(ctx, 8), 0, Ui.dp(ctx, 10)) })
+
+        val et = EditText(ctx).apply {
+            setText(initial)
+            hint = "এখানে Key বসান"
+            setHintTextColor(RTheme.alpha(Color.WHITE, 0.35f))
+            setTextColor(Color.WHITE)
+            textSize = 15f
+            minLines = 2; maxLines = 4
+            gravity = Gravity.TOP or Gravity.START
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            background = Ui.rounded(ctx, RTheme.alpha(Color.WHITE, 0.08f), 14, RTheme.alpha(pal.accent2, 0.6f))
+            setPadding(Ui.dp(ctx, 12), Ui.dp(ctx, 10), Ui.dp(ctx, 12), Ui.dp(ctx, 10))
+        }
+        box.addView(et, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
+
+        val status = Ui.text(ctx, "", 13.5f, Color.WHITE).apply { setPadding(0, Ui.dp(ctx, 10), 0, 0); visibility = android.view.View.GONE }
+        box.addView(status)
+
+        val row = LinearLayout(ctx).apply { gravity = Gravity.END or Gravity.CENTER_VERTICAL }
+        val close = Ui.text(ctx, "বন্ধ", 15f, RTheme.alpha(Color.WHITE, 0.7f)).apply { setPadding(Ui.dp(ctx, 16), Ui.dp(ctx, 14), Ui.dp(ctx, 16), Ui.dp(ctx, 12)) }
+        val go = Ui.text(ctx, "যাচাই করো", 15f, Color.WHITE, true, Gravity.CENTER).apply {
+            setPadding(Ui.dp(ctx, 20), Ui.dp(ctx, 10), Ui.dp(ctx, 20), Ui.dp(ctx, 10))
+            background = Ui.rounded(ctx, pal.accent, 20)
+        }
+        close.setOnClickListener { d.dismiss() }
+        var done = false
+        go.setOnClickListener {
+            if (done) { d.dismiss(); return@setOnClickListener }
+            if (!go.isEnabled) return@setOnClickListener
+            go.isEnabled = false; go.alpha = 0.5f
+            status.visibility = android.view.View.VISIBLE
+            status.setTextColor(RTheme.alpha(Color.WHITE, 0.8f)); status.text = "যাচাই হচ্ছে…"
+            verify(et.text.toString()) { msg, ok ->
+                status.text = msg
+                status.setTextColor(if (ok) Color.parseColor("#69F0AE") else Color.parseColor("#FF8A80"))
+                go.isEnabled = true; go.alpha = 1f
+                if (ok) { done = true; go.text = "সম্পন্ন" }
+            }
+        }
+        row.addView(close); row.addView(go)
+        box.addView(row, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = Ui.dp(ctx, 10) })
+
+        d.setOnDismissListener { onDismiss() }
+        d.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        d.show()
+        et.requestFocus()
     }
 }
