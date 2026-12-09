@@ -15,6 +15,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -41,6 +42,7 @@ object MoreTools {
         }
         "list_apps" -> "ফোনের অ্যাপ: " + AppFinder.listInstalled(c, a.optString("query").ifBlank { null }, 80)
         "google_search" -> if (view(c, "https://www.google.com/search?q=" + Uri.encode(a.optString("query")))) "গুগলে সার্চ খোলা হয়েছে" else "খোলা যায়নি"
+        "show_creator_photo" -> showCreator(c)
         "youtube_play" -> youtubePlay(c, a.optString("query"))
         "youtube_search" -> if (view(c, "https://www.youtube.com/results?search_query=" + Uri.encode(a.optString("query")))) "ইউটিউবে সার্চ খোলা হয়েছে" else "খোলা যায়নি"
         "play_music" -> playMusic(c, a.optString("query"))
@@ -71,6 +73,22 @@ object MoreTools {
     }
 
     // ---------- মিডিয়া ও ম্যাপ ----------
+    /** "তোমাকে কে বানিয়েছে, তার ছবি দেখাও" — নির্মাতার ছবি চ্যাটে দেখায় */
+    private fun showCreator(c: Context): String {
+        return try {
+            val dir = File(c.filesDir, "images").apply { mkdirs() }
+            val f = File(dir, "creator_photo.jpg")
+            if (!f.exists() || f.length() < 1000) {
+                c.resources.openRawResource(R.drawable.creator_photo).use { ins ->
+                    f.outputStream().use { out -> ins.copyTo(out) }
+                }
+            }
+            ChatStore.add(c, "model", "আমার নির্মাতা — বস বিল্লাল", f.absolutePath, null, notify = true)
+            Tools.launchIntent(c, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            "নির্মাতার ছবি চ্যাটে দেখানো হয়েছে"
+        } catch (e: Exception) { "ছবি দেখানো যায়নি: ${e.message}" }
+    }
+
     private val http: OkHttpClient by lazy {
         OkHttpClient.Builder().callTimeout(15, TimeUnit.SECONDS).build()
     }
