@@ -1,45 +1,124 @@
 package com.ratna.app
 
 import android.content.Context
+import org.json.JSONArray
 
 object Prefs {
-    private fun sp(c: Context) = c.getSharedPreferences("ratna", Context.MODE_PRIVATE)
+    private fun sp(c: Context) = c.getSharedPreferences("ratna2", Context.MODE_PRIVATE)
 
-    fun apiKey(c: Context): String = sp(c).getString("key", "") ?: ""
-    fun setApiKey(c: Context, v: String) = sp(c).edit().putString("key", v.trim()).apply()
+    val FEMALE_VOICES = listOf("Leda", "Kore", "Aoede", "Zephyr", "Callirrhoe", "Autonoe", "Despina", "Sulafat", "Vindemiatrix", "Achernar")
+    val MALE_VOICES = listOf("Puck", "Charon", "Fenrir", "Orus", "Algenib", "Gacrux")
 
-    fun info(c: Context): String = sp(c).getString("info", "") ?: ""
-    fun setInfo(c: Context, v: String) = sp(c).edit().putString("info", v).apply()
-    fun addInfo(c: Context, line: String) = setInfo(c, (info(c) + "\n- " + line.trim()).trim())
+    /** Gemini-র ৩০টি কণ্ঠ — নামের পাশে স্বভাব (Google-এর বর্ণনা অনুযায়ী) */
+    val VOICE_STYLE: LinkedHashMap<String, String> = linkedMapOf(
+        "Leda" to "তরুণ", "Aoede" to "হালকা-হাওয়ার মতো", "Sulafat" to "উষ্ণ", "Vindemiatrix" to "কোমল",
+        "Achernar" to "নরম", "Callirrhoe" to "সহজ-সরল", "Zephyr" to "উজ্জ্বল", "Autonoe" to "উজ্জ্বল",
+        "Despina" to "মসৃণ", "Kore" to "দৃঢ়", "Erinome" to "পরিষ্কার", "Laomedeia" to "চনমনে",
+        "Pulcherrima" to "সামনে-এগোনো", "Achird" to "বন্ধুত্বপূর্ণ", "Sadachbia" to "প্রাণবন্ত", "Zubenelgenubi" to "ক্যাজুয়াল",
+        "Puck" to "চঞ্চল", "Charon" to "তথ্যবহুল", "Fenrir" to "উৎসাহী", "Orus" to "দৃঢ়",
+        "Algenib" to "গম্ভীর", "Gacrux" to "পরিণত", "Enceladus" to "শ্বাসমিশ্রিত", "Iapetus" to "স্পষ্ট",
+        "Umbriel" to "সহজ", "Algieba" to "মসৃণ", "Rasalgethi" to "তথ্যবহুল", "Alnilam" to "দৃঢ়",
+        "Schedar" to "সমতাল", "Sadaltager" to "জ্ঞানী"
+    )
+    val ALL_VOICES: List<String> get() = VOICE_STYLE.keys.toList()
 
-    fun readNotif(c: Context): Boolean = sp(c).getBoolean("notif", true)
-    fun setReadNotif(c: Context, v: Boolean) = sp(c).edit().putBoolean("notif", v).apply()
+    fun textModels(c: Context): List<String> =
+        (sp(c).getString("textModels", "") ?: "").split(",").map { it.trim() }.filter { it.isNotEmpty() }
+    fun setTextModels(c: Context, l: List<String>) = sp(c).edit().putString("textModels", l.take(8).joinToString(",")).apply()
+    fun imageModels(c: Context): List<String> =
+        (sp(c).getString("imageModels", "") ?: "").split(",").map { it.trim() }.filter { it.isNotEmpty() }
+    fun setImageModels(c: Context, l: List<String>) = sp(c).edit().putString("imageModels", l.take(5).joinToString(",")).apply()
 
-    // ফোনের নিজস্ব কণ্ঠ
-    fun voice(c: Context): String = sp(c).getString("voice", "") ?: ""
+    fun wakeWord(c: Context) = sp(c).getBoolean("wakeWord", false)
+    fun setWakeWord(c: Context, v: Boolean) = sp(c).edit().putBoolean("wakeWord", v).apply()
+
+    fun textModel(c: Context) = sp(c).getString("textModel", "") ?: ""
+    fun setTextModel(c: Context, v: String) = sp(c).edit().putString("textModel", v).apply()
+    val PERSONAS = listOf("জার্ভিস (পেশাদার, দ্রুত)", "আদুরে সঙ্গী (মিষ্টি সুর)", "বন্ধুসুলভ")
+    val CALL_NAMES = listOf("স্যার", "ম্যাডাম", "বস", "বন্ধু", "সোনা", "নাম ধরে ডাকো")
+    // জানা লাইভ মডেল (Gemini API)। আসল তালিকা Key দিয়ে অ্যাপ নিজেই Google থেকে খুঁজে নেয় (GeminiApi.check)।
+    val MODELS = listOf(
+        "gemini-3.1-flash-live-preview",
+        "gemini-2.5-flash-native-audio-preview-12-2025",
+        "gemini-2.5-flash-native-audio-latest"
+    )
+
+    /** Key দিয়ে Google থেকে পাওয়া, সত্যিই লাইভ-সমর্থিত মডেলের ক্যাশ */
+    fun liveModels(c: Context): List<String> =
+        (sp(c).getString("liveModels", "") ?: "").split(",").map { it.trim() }.filter { it.isNotEmpty() }
+    fun setLiveModels(c: Context, l: List<String>) = sp(c).edit().putString("liveModels", l.joinToString(",")).apply()
+
+    fun apiKey(c: Context) = sp(c).getString("key", "") ?: ""
+    fun setApiKey(c: Context, v: String) {
+        if (v.trim() != apiKey(c)) sp(c).edit().remove("liveModels").remove("textModels").remove("imageModels").remove("textModel").apply()
+        sp(c).edit().putString("key", v.trim()).apply()
+    }
+
+    fun model(c: Context) = sp(c).getString("model", "") ?: ""
+    fun setModel(c: Context, v: String) = sp(c).edit().putString("model", v.trim()).apply()
+
+    fun voice(c: Context) = sp(c).getString("voice", "Leda") ?: "Leda"
     fun setVoice(c: Context, v: String) = sp(c).edit().putString("voice", v).apply()
 
-    // মধুর কণ্ঠ (Gemini)
-    fun sweet(c: Context): Boolean = sp(c).getBoolean("sweet", true)
-    fun setSweet(c: Context, v: Boolean) = sp(c).edit().putBoolean("sweet", v).apply()
-    fun gVoice(c: Context): String = sp(c).getString("gvoice", "Leda") ?: "Leda"
-    fun setGVoice(c: Context, v: String) = sp(c).edit().putString("gvoice", v).apply()
+    fun persona(c: Context) = sp(c).getInt("persona", 0)
+    fun setPersona(c: Context, v: Int) = sp(c).edit().putInt("persona", v).apply()
 
-    // চার্জ দিলে/খুললে বলা
-    fun chargeTalk(c: Context): Boolean = sp(c).getBoolean("chargeTalk", true)
-    fun setChargeTalk(c: Context, v: Boolean) = sp(c).edit().putBoolean("chargeTalk", v).apply()
+    fun callName(c: Context) = sp(c).getInt("callName", 0)
+    fun setCallName(c: Context, v: Int) = sp(c).edit().putInt("callName", v).apply()
 
-    // আঞ্চলিক ভাষা (যেমন: সিলেটি)
-    fun dialect(c: Context): String = sp(c).getString("dialect", "") ?: ""
-    fun setDialect(c: Context, v: String) = sp(c).edit().putString("dialect", v.trim()).apply()
-    fun dialectReply(c: Context): Boolean = sp(c).getBoolean("dialectReply", false)
-    fun setDialectReply(c: Context, v: Boolean) = sp(c).edit().putBoolean("dialectReply", v).apply()
+    fun theme(c: Context) = sp(c).getInt("theme", 0)
+    fun setTheme(c: Context, v: Int) = sp(c).edit().putInt("theme", v).apply()
 
-    // ব্যক্তিত্ব
-    fun persona(c: Context): String = sp(c).getString("persona", "প্রেমিকা") ?: "প্রেমিকা"
-    fun setPersona(c: Context, v: String) = sp(c).edit().putString("persona", v).apply()
+    fun countryCode(c: Context) = sp(c).getString("cc", "880") ?: "880"
 
-    // লাইভ কথোপকথন (উত্তর শেষ হলে নিজে থেকে আবার শোনে)
-    fun live(c: Context): Boolean = sp(c).getBoolean("live", false)
-    fun setLive(c: Context, v: Boolean) = sp(c).edit().putBoolean("live", v).apply()
+    private fun bool(c: Context, k: String, d: Boolean) = sp(c).getBoolean(k, d)
+    private fun setBool(c: Context, k: String, v: Boolean) = sp(c).edit().putBoolean(k, v).apply()
+
+    fun confirmSend(c: Context) = bool(c, "confirmSend", true)
+    fun setConfirmSend(c: Context, v: Boolean) = setBool(c, "confirmSend", v)
+    fun hideKeyboard(c: Context) = bool(c, "hideKb", true)
+    fun setHideKeyboard(c: Context, v: Boolean) = setBool(c, "hideKb", v)
+    fun overlay(c: Context) = bool(c, "overlay", true)
+    fun setOverlay(c: Context, v: Boolean) = setBool(c, "overlay", v)
+    fun readNotif(c: Context) = bool(c, "notif", false)
+    fun setReadNotif(c: Context, v: Boolean) = setBool(c, "notif", v)
+    fun chargeTalk(c: Context) = bool(c, "chargeTalk", true)
+    fun setChargeTalk(c: Context, v: Boolean) = setBool(c, "chargeTalk", v)
+    fun fullDuplex(c: Context) = bool(c, "fullDuplex", false)
+    fun setFullDuplex(c: Context, v: Boolean) = setBool(c, "fullDuplex", v)
+    fun webSearch(c: Context) = bool(c, "search", true)
+    fun setWebSearch(c: Context, v: Boolean) = setBool(c, "search", v)
+    fun onboarded(c: Context) = bool(c, "onboarded", false)
+    fun setOnboarded(c: Context) = setBool(c, "onboarded", true)
+
+    // স্মৃতি
+    fun memory(c: Context): List<String> {
+        val s = sp(c).getString("memory", "[]") ?: "[]"
+        return try {
+            val a = JSONArray(s)
+            (0 until a.length()).map { a.getString(it) }
+        } catch (_: Exception) { emptyList() }
+    }
+    private fun saveMemory(c: Context, l: List<String>) {
+        val a = JSONArray(); l.forEach { a.put(it) }
+        sp(c).edit().putString("memory", a.toString()).apply()
+    }
+    fun addMemory(c: Context, fact: String) {
+        val f = fact.trim(); if (f.isEmpty()) return
+        val l = memory(c).toMutableList()
+        if (!l.contains(f)) l.add(f)
+        saveMemory(c, l.takeLast(60))
+    }
+    fun removeMemory(c: Context, index: Int) {
+        val l = memory(c).toMutableList()
+        if (index in l.indices) { l.removeAt(index); saveMemory(c, l) }
+    }
+    fun removeMemoryLike(c: Context, text: String): Boolean {
+        val l = memory(c).toMutableList()
+        val before = l.size
+        l.removeAll { it.contains(text, ignoreCase = true) }
+        saveMemory(c, l)
+        return l.size < before
+    }
+    fun clearMemory(c: Context) = saveMemory(c, emptyList())
 }
