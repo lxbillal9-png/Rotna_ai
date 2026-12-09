@@ -22,11 +22,15 @@
 
     <queries>
         <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
     </queries>
 
+        <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
         <uses-permission android:name="android.permission.WRITE_SETTINGS" />
 
         <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
@@ -61,6 +65,10 @@
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
+        <service
+            android:name=".RatnaWakeService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
         <service
             android:name=".RatnaAccess"
             android:exported="true"

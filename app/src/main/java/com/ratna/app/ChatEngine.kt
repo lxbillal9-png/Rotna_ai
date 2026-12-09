@@ -12,6 +12,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.net.SocketTimeoutException
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -32,7 +33,16 @@ object ChatEngine {
             .callTimeout(150, TimeUnit.SECONDS)
             .build()
     }
+    private val streamHttp: OkHttpClient by lazy {
+        http.newBuilder().readTimeout(45, TimeUnit.SECONDS).callTimeout(240, TimeUnit.SECONDS).build()
+    }
     private val main = Handler(Looper.getMainLooper())
+
+    /** উত্তর আসতে থাকলে (শব্দে শব্দে) মূল থ্রেডে ডাকা হয়। খালি লেখা = নতুন ধাপ শুরু। */
+    @Volatile var onPartial: ((String) -> Unit)? = null
+    @Volatile private var thinkingOff = true
+
+    private fun emit(t: String) { main.post { onPartial?.invoke(t) } }
 
     private val TEXT_MODELS = listOf("gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash")
     private val IMAGE_MODELS = listOf("gemini-2.5-flash-image", "gemini-3.1-flash-image")
@@ -56,6 +66,80 @@ object ChatEngine {
             }
             JSONObject(s)
         }
+    }
+
+    private class Turn(val text: String, val calls: List<JSONObject>, val why: String)
+
+    private fun streamOnce(key: String, model: String, body: JSONObject): Turn {
+        val req = Request.Builder()
+            .url("https://generativelanguage.googleapis.com/v1beta/models/$model:streamGenerateContent?alt=sse")
+            .header("x-goog-api-key", key)
+            .post(body.toString().toRequestBody("application/json".toMediaType()))
+            .build()
+        return streamHttp.newCall(req).execute().use { r ->
+            if (!r.isSuccessful) {
+                val s = r.body?.string().orEmpty()
+                val m = try { JSONObject(s).getJSONObject("error").optString("message") } catch (_: Exception) { s.take(200) }
+                throw HttpErr(r.code, m)
+            }
+            val src = r.body?.source() ?: throw Exception("খালি উত্তর এসেছে")
+            val sb = StringBuilder()
+            val calls = ArrayList<JSONObject>()
+            var why = ""
+            while (true) {
+                val line = src.readUtf8Line() ?: break
+                if (!line.startsWith("data:")) continue
+                val js = line.removePrefix("data:").trim()
+                if (js.isEmpty() || js == "[DONE]") continue
+                val o = try { JSONObject(js) } catch (_: Exception) { continue }
+                val cand = o.optJSONArray("candidates")?.optJSONObject(0)
+                val parts = cand?.optJSONObject("content")?.optJSONArray("parts")
+                if (parts != null) for (i in 0 until parts.length()) {
+                    val p = parts.getJSONObject(i)
+                    if (p.optJSONObject("functionCall") != null) calls.add(p)
+                    else if (p.has("text") && !p.optBoolean("thought")) {
+                        sb.append(p.optString("text"))
+                        emit(sb.toString())
+                    }
+                }
+                val fr = cand?.optString("finishReason").orEmpty()
+                if (fr.isNotEmpty()) why = fr
+                val br = o.optJSONObject("promptFeedback")?.optString("blockReason").orEmpty()
+                if (br.isNotEmpty()) why = br
+            }
+            Turn(sb.toString(), calls, why)
+        }
+    }
+
+    private fun nextTurn(c: Context, body: JSONObject): Turn {
+        val key = Prefs.apiKey(c)
+        val pref = Prefs.textModel(c)
+        val models = (listOf(pref) + TEXT_MODELS).filter { it.isNotBlank() }.distinct()
+        var last: Exception? = null
+        for (m in models) {
+            var tries = 0
+            while (tries++ < 2) {
+                if (thinkingOff) {
+                    body.put("generationConfig", JSONObject().put("thinkingConfig", JSONObject().put("thinkingBudget", 0)))
+                } else body.remove("generationConfig")
+                try {
+                    val t = streamOnce(key, m, body)
+                    if (m != pref) Prefs.setTextModel(c, m)
+                    return t
+                } catch (e: HttpErr) {
+                    last = e
+                    val msg = (e.message ?: "").lowercase()
+                    if (e.code == 400 && msg.contains("thinking") && thinkingOff) { thinkingOff = false; continue }
+                    val modelProblem = e.code == 404 || msg.contains("is not found") || msg.contains("not supported for")
+                    if (!modelProblem) throw e
+                    break
+                } catch (e: SocketTimeoutException) {
+                    last = e
+                    break
+                }
+            }
+        }
+        throw last ?: Exception("চলার মতো মডেল পাওয়া যায়নি")
     }
 
     private fun callText(c: Context, body: JSONObject): JSONObject {
@@ -112,14 +196,17 @@ object ChatEngine {
         }
         busy = true
         Thread {
-            val err = try {
+            var err: String? = try {
                 run(app)
             } catch (e: HttpErr) {
                 friendly(e)
-            } catch (e: Exception) {
+            } catch (e: SocketTimeoutException) {
+                "Google থেকে সময়মতো উত্তর এল না। ইন্টারনেট দেখে আবার চেষ্টা করুন।"
+            } catch (e: Throwable) {
                 "সমস্যা: ${(e.message ?: e.javaClass.simpleName).take(160)}"
+            } finally {
+                busy = false
             }
-            busy = false
             onDone?.let { cb -> main.post { cb(err) } }
         }.apply { name = "Ratna-Chat"; isDaemon = true; start() }
     }
@@ -158,26 +245,18 @@ object ChatEngine {
         var step = 0
         while (step++ < 14) {
             val body = JSONObject().put("systemInstruction", sys).put("contents", contents).put("tools", tools)
-            val res = callText(c, body)
-            val cand = res.optJSONArray("candidates")?.optJSONObject(0)
-            val parts = cand?.optJSONObject("content")?.optJSONArray("parts")
-            if (parts == null || parts.length() == 0) {
-                val why = res.optJSONObject("promptFeedback")?.optString("blockReason").orEmpty()
-                    .ifEmpty { cand?.optString("finishReason").orEmpty() }.ifEmpty { "অজানা" }
-                return "উত্তর আসেনি ($why)"
-            }
-            val calls = ArrayList<JSONObject>()
-            val sb = StringBuilder()
-            for (i in 0 until parts.length()) {
-                val p = parts.getJSONObject(i)
-                p.optJSONObject("functionCall")?.let { calls.add(it) }
-                if (p.has("text") && !p.optBoolean("thought")) sb.append(p.optString("text"))
-            }
-            if (calls.isEmpty()) {
-                val t = sb.toString().trim()
-                ChatStore.add(c, "model", t.ifEmpty { "(উত্তর খালি এল)" }, notify = true)
+            emit("")
+            val turn = nextTurn(c, body)
+            if (turn.calls.isEmpty()) {
+                val t = turn.text.trim()
+                if (t.isEmpty()) return "উত্তর আসেনি (${turn.why.ifEmpty { "অজানা কারণ" }})। আবার চেষ্টা করুন।"
+                ChatStore.add(c, "model", t, notify = true)
                 return null
             }
+            val parts = JSONArray()
+            if (turn.text.isNotBlank()) parts.put(JSONObject().put("text", turn.text))
+            turn.calls.forEach { parts.put(it) }
+            val calls = turn.calls.map { it.getJSONObject("functionCall") }
 
             contents.put(JSONObject().put("role", "model").put("parts", parts))
             val respParts = JSONArray()

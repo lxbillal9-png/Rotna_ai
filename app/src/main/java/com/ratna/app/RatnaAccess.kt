@@ -328,6 +328,13 @@ class RatnaAccess : AccessibilityService() {
     }
 
     // ---------------- বাড়তি জেসচার ও সম্পাদনা ----------------
+    private fun collectDesc(n: AccessibilityNodeInfo?, q: String, out: MutableList<AccessibilityNodeInfo>) {
+        if (n == null || out.isNotEmpty()) return
+        val d = n.contentDescription?.toString().orEmpty()
+        if (d.contains(q, ignoreCase = true)) { out.add(n); return }
+        for (i in 0 until n.childCount) collectDesc(n.getChild(i), q, out)
+    }
+
     /** স্ক্রিনে এই লেখা (বা বিবরণ) এখন আছে কিনা */
     fun hasText(text: String): Boolean {
         val root = rootInActiveWindow ?: return false

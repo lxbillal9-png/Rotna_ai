@@ -316,7 +316,7 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
         }
     }
 
-    private fun showThinking() { if (thinking == null) thinking = addBubble(2, "রত্না ভাবছে…") }
+    private fun showThinking() { if (thinking == null) thinking = addBubble(1, "…") }
     private fun removeThinking() { thinking?.let { chat.removeView(it) }; thinking = null }
 
     /** সংরক্ষিত বার্তা (ভয়েস/টেক্সট/ছবি) বুদবুদে দেখানো */
@@ -395,16 +395,31 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
     }
 
     // ---------------- জীবনচক্র ----------------
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+    }
+
     override fun onStart() {
         super.onStart()
         RatnaState.add(this)
+        if (Prefs.wakeWord(this) && !RatnaWakeService.isRunning() && granted(Manifest.permission.RECORD_AUDIO)) RatnaWakeService.start(this)
+        if (intent?.getBooleanExtra("wake", false) == true) {
+            intent.removeExtra("wake")
+            if (android.os.Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true) }
+            RatnaLiveService.start(this, "ব্যবহারকারী তোমাকে 'হে রত্না' বলে ডেকেছে। এক-দুই শব্দে সাড়া দাও, যেমন 'জি, বলুন'।")
+        }
         ChatStore.listener = storeListener
+        ChatEngine.onPartial = { t ->
+            thinking?.let { tv -> tv.text = if (t.isBlank()) "…" else t; scrollDown() }
+        }
         reloadHistory()
         onPhase(RatnaState.phase, RatnaState.status)
     }
     override fun onStop() {
         RatnaState.remove(this)
         if (ChatStore.listener === storeListener) ChatStore.listener = null
+        ChatEngine.onPartial = null
         RatnaAccess.userTyping = false
         RatnaAccess.instance?.applyKeyboardPolicy()
         super.onStop()

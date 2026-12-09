@@ -223,6 +223,16 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         section("আচরণ") {
+            toggle("\"হে রত্না\" বলে জাগানো", "ফোন লক থাকলেও \"হে রত্না\" বললে শুনতে শুরু করবে। ব্যাটারি কিছুটা বেশি লাগে; Google ভয়েস সার্ভিস ও ইন্টারনেট লাগে", Prefs.wakeWord(this@SettingsActivity)) { on ->
+                if (on && !granted(Manifest.permission.RECORD_AUDIO)) {
+                    Toast.makeText(this@SettingsActivity, "আগে মাইক্রোফোনের অনুমতি দিন (নিচে ফোন কন্ট্রোল ও অনুমতি)", Toast.LENGTH_LONG).show()
+                    render()
+                    return@toggle
+                }
+                Prefs.setWakeWord(this@SettingsActivity, on)
+                if (on) RatnaWakeService.start(this@SettingsActivity) else RatnaWakeService.stop(this@SettingsActivity)
+            }
+            divider()
             toggle("কীবোর্ড পপআপ বন্ধ", "রত্না চলার সময় Gboard/কীবোর্ড কোথাও আসবে না", Prefs.hideKeyboard(this@SettingsActivity)) { Prefs.setHideKeyboard(this@SettingsActivity, it) }
             divider()
             toggle("পাঠানোর আগে নিশ্চিত করো", "মেসেজ/কলের আগে একবার জিজ্ঞেস করবে", Prefs.confirmSend(this@SettingsActivity)) { Prefs.setConfirmSend(this@SettingsActivity, it) }

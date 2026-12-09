@@ -22,6 +22,9 @@ object Prefs {
     )
     val ALL_VOICES: List<String> get() = VOICE_STYLE.keys.toList()
 
+    fun wakeWord(c: Context) = sp(c).getBoolean("wakeWord", false)
+    fun setWakeWord(c: Context, v: Boolean) = sp(c).edit().putBoolean("wakeWord", v).apply()
+
     fun textModel(c: Context) = sp(c).getString("textModel", "") ?: ""
     fun setTextModel(c: Context, v: String) = sp(c).edit().putString("textModel", v).apply()
     val PERSONAS = listOf("জার্ভিস (পেশাদার, দ্রুত)", "আদুরে সঙ্গী (মিষ্টি সুর)", "বন্ধুসুলভ")

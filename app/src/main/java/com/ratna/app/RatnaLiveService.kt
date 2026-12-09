@@ -119,6 +119,7 @@ class RatnaLiveService : Service() {
         instance = this
         running = true
         stopping = false
+        RatnaWakeService.pause()
         muted = false
         reconnects = 0
         resumeHandle = null
@@ -362,6 +363,7 @@ class RatnaLiveService : Service() {
         RatnaState.level = 0f
         if (!keepError) RatnaState.setPhase(RatnaState.Phase.OFF, "রত্না বন্ধ")
         instance = null
+        RatnaWakeService.resume()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -458,7 +460,7 @@ class RatnaLiveService : Service() {
                     if (b == null) {
                         val now = SystemClock.elapsedRealtime()
                         if (RatnaState.phase == RatnaState.Phase.SPEAKING && (modelTurnDone || now - lastAudioAt > 1200)) {
-                            gateUntil = now + 350
+                            gateUntil = now + 700
                             RatnaState.level = 0f
                             main.post { idleState() }
                         }
@@ -467,7 +469,7 @@ class RatnaLiveService : Service() {
                     if (t.playState != AudioTrack.PLAYSTATE_PLAYING) t.play()
                     RatnaState.level = rms(b, b.size)
                     t.write(b, 0, b.size)
-                    gateUntil = SystemClock.elapsedRealtime() + 450
+                    gateUntil = SystemClock.elapsedRealtime() + 900
                 }
             } catch (_: InterruptedException) {
             } catch (_: Exception) { }
