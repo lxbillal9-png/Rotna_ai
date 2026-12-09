@@ -34,7 +34,14 @@ object Prefs {
 
     fun textModel(c: Context) = sp(c).getString("textModel", "") ?: ""
     fun setTextModel(c: Context, v: String) = sp(c).edit().putString("textModel", v).apply()
-    val PERSONAS = listOf("জার্ভিস (পেশাদার, দ্রুত)", "আদুরে সঙ্গী (মিষ্টি সুর)", "বন্ধুসুলভ")
+    val PERSONAS = listOf(
+        "জার্ভিস (পেশাদার, দ্রুত)", "আদুরে সঙ্গী (মিষ্টি সুর)", "বন্ধুসুলভ",
+        "প্রেমিকা (গার্লফ্রেন্ডের মতো)", "প্রেমিক (বয়ফ্রেন্ডের মতো)",
+        "স্ত্রী (ওয়াইফের মতো)", "স্বামী (হাজব্যান্ডের মতো)",
+        "সাধারণ মানুষ (স্বাভাবিক আলাপ)", "রোবট (যান্ত্রিক সুর)"
+    )
+    /** ভয়েস কমান্ডে ধরন বদলানোর কী-নাম → PERSONAS-এর ক্রম */
+    val PERSONA_KEYS = listOf("jarvis", "sweet", "friend", "girlfriend", "boyfriend", "wife", "husband", "normal", "robot")
     val CALL_NAMES = listOf("স্যার", "ম্যাডাম", "বস", "বন্ধু", "সোনা", "নাম ধরে ডাকো")
     // জানা লাইভ মডেল (Gemini API)। আসল তালিকা Key দিয়ে অ্যাপ নিজেই Google থেকে খুঁজে নেয় (GeminiApi.check)।
     val MODELS = listOf(

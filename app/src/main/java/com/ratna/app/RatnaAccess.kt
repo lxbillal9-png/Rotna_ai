@@ -5,6 +5,11 @@ import android.accessibilityservice.GestureDescription
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Typeface
 import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.Rect
@@ -20,6 +25,7 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import java.io.ByteArrayOutputStream
+import kotlin.math.max
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -27,7 +33,7 @@ import java.util.concurrent.TimeUnit
 /** ফোন কন্ট্রোলের মূল: ট্যাপ, স্ক্রল, টাইপ, স্ক্রিন পড়া, স্ক্রিনশট, কীবোর্ড-লুকানো ও ভাসমান অর্ব। */
 class RatnaAccess : AccessibilityService() {
 
-    class El(val node: AccessibilityNodeInfo, val cx: Int, val cy: Int)
+    class El(val node: AccessibilityNodeInfo, val cx: Int, val cy: Int, val rect: Rect = Rect())
 
     companion object {
         @Volatile var instance: RatnaAccess? = null
@@ -232,42 +238,202 @@ class RatnaAccess : AccessibilityService() {
         return ok
     }
 
-    // ---------------- স্ক্রিন পড়া ----------------
-    fun readScreen(): String {
-        val root = rootInActiveWindow ?: return "স্ক্রিন পড়া যাচ্ছে না (নিরাপদ স্ক্রিন হতে পারে)। look_at_screen চেষ্টা করো।"
+    // ---------------- স্ক্রিন পড়া ও দেখা ----------------
+    @Volatile private var lastShotScale = 0f
+
+    private class Cand(val node: AccessibilityNodeInfo, val rect: Rect, val label: String, val actionable: Boolean, val flags: String)
+
+    private fun labelOf(n: AccessibilityNodeInfo, depth: Int = 0): String {
+        val t = n.text?.toString()?.trim().orEmpty()
+        if (t.isNotEmpty()) return t
+        val d = n.contentDescription?.toString()?.trim().orEmpty()
+        if (d.isNotEmpty()) return d
+        if (depth >= 3) return ""
+        val parts = ArrayList<String>()
+        for (i in 0 until n.childCount) {
+            val ch = n.getChild(i) ?: continue
+            val l = labelOf(ch, depth + 1)
+            if (l.isNotEmpty()) parts.add(l)
+            if (parts.size >= 3) break
+        }
+        return parts.joinToString(" · ")
+    }
+
+    /** স্ক্রিনের সব দৃশ্যমান কাজের উপাদান: বোতাম, লিংক, লেখার ঘর, লেখা — আইকন-বোতামসহ */
+    private fun collect(root: AccessibilityNodeInfo): List<Cand> {
+        val out = ArrayList<Cand>()
+        val dm = resources.displayMetrics
+        fun visit(n: AccessibilityNodeInfo?, depth: Int, insideAction: Boolean) {
+            if (n == null || out.size >= 160 || depth > 32) return
+            var inside = insideAction
+            if (n.isVisibleToUser) {
+                val r = Rect(); n.getBoundsInScreen(r)
+                val actionable = n.isClickable || n.isLongClickable || n.isEditable || n.isCheckable
+                val text = n.text?.toString()?.trim().orEmpty()
+                val desc = n.contentDescription?.toString()?.trim().orEmpty()
+                val vid = n.viewIdResourceName?.substringAfter(":id/").orEmpty()
+                val huge = r.width() > dm.widthPixels * 0.97f && r.height() > dm.heightPixels * 0.85f
+                val sized = !r.isEmpty && r.width() > 8 && r.height() > 8
+                if (sized && !huge && (actionable || ((text.isNotEmpty() || desc.isNotEmpty()) && !insideAction))) {
+                    var lab = if (text.isNotEmpty()) text else if (desc.isNotEmpty()) desc else labelOf(n)
+                    if (lab.isEmpty() && vid.isNotEmpty()) lab = "id=$vid"
+                    val fl = ArrayList<String>()
+                    if (n.isEditable) fl.add("লেখার-ঘর")
+                    else if (n.isClickable || n.isLongClickable) fl.add("ট্যাপযোগ্য")
+                    if (n.isCheckable) fl.add(if (n.isChecked) "চালু" else "বন্ধ")
+                    if (n.isScrollable) fl.add("স্ক্রলযোগ্য")
+                    out.add(Cand(n, r, lab.take(90), actionable, fl.joinToString(",")))
+                    if (actionable) inside = true
+                }
+            }
+            for (i in 0 until n.childCount) visit(n.getChild(i), depth + 1, inside)
+        }
+        visit(root, 0, false)
+        out.sortWith(compareBy<Cand>({ it.rect.top / 60 }, { it.rect.left }))
+        return if (out.size > 120) out.subList(0, 120) else out
+    }
+
+    private fun fillEls(list: List<Cand>) {
         els.clear()
-        val sb = StringBuilder("অ্যাপ: ${root.packageName}\n")
-        walk(root, sb)
-        if (els.isEmpty()) sb.append("(কোনো পাঠযোগ্য উপাদান নেই — look_at_screen চেষ্টা করো)")
+        list.forEach { els.add(El(it.node, it.rect.centerX(), it.rect.centerY(), it.rect)) }
+    }
+
+    private fun legend(root: AccessibilityNodeInfo, list: List<Cand>): String {
+        val dm = resources.displayMetrics
+        val sb = StringBuilder("অ্যাপ: ${root.packageName} | স্ক্রিন ${dm.widthPixels}x${dm.heightPixels} পিক্সেল\n")
+        list.forEachIndexed { i, c ->
+            sb.append('[').append(i).append("] ")
+            if (c.label.isNotEmpty()) sb.append('"').append(c.label).append('"') else sb.append("(নামহীন বোতাম)")
+            if (c.flags.isNotEmpty()) sb.append(" {").append(c.flags).append('}')
+            sb.append(" @").append(c.rect.centerX()).append(',').append(c.rect.centerY()).append('\n')
+        }
         return sb.toString().take(7000)
     }
 
-    private fun walk(n: AccessibilityNodeInfo?, sb: StringBuilder) {
-        if (n == null || els.size >= 130 || sb.length > 6500) return
-        if (n.isVisibleToUser) {
-            val text = n.text?.toString()?.trim().orEmpty()
-            val desc = n.contentDescription?.toString()?.trim().orEmpty()
-            val vid = n.viewIdResourceName?.substringAfter(":id/").orEmpty()
-            val interesting = text.isNotEmpty() || desc.isNotEmpty() || n.isEditable ||
-                (n.isClickable && vid.isNotEmpty())
-            if (interesting) {
-                val r = Rect(); n.getBoundsInScreen(r)
-                val id = els.size
-                els.add(El(n, r.centerX(), r.centerY()))
-                sb.append('[').append(id).append("] ")
-                if (text.isNotEmpty()) sb.append('"').append(text.take(90)).append('"')
-                if (desc.isNotEmpty() && desc != text) sb.append(" (").append(desc.take(70)).append(')')
-                if (vid.isNotEmpty() && text.isEmpty() && desc.isEmpty()) sb.append("id=").append(vid)
-                val flags = ArrayList<String>()
-                if (n.isEditable) flags.add("লেখার-ঘর")
-                if (n.isClickable) flags.add("ট্যাপযোগ্য")
-                if (n.isScrollable) flags.add("স্ক্রলযোগ্য")
-                if (n.isChecked) flags.add("চালু")
-                if (flags.isNotEmpty()) sb.append(" {").append(flags.joinToString(",")).append('}')
-                sb.append(" @").append(r.centerX()).append(',').append(r.centerY()).append('\n')
+    fun readScreen(): String {
+        val root = rootInActiveWindow ?: return "স্ক্রিন পড়া যাচ্ছে না (নিরাপদ স্ক্রিন হতে পারে)। look_at_screen চেষ্টা করো।"
+        val list = collect(root)
+        fillEls(list)
+        if (list.isEmpty()) return "অ্যাপ: ${root.packageName}\n(কোনো পাঠযোগ্য উপাদান নেই — look_at_screen চেষ্টা করো)"
+        return legend(root, list)
+    }
+
+    /** ট্যাপের পর স্ক্রিনে এখন কী দেখা যাচ্ছে — কাজ হলো কিনা যাচাইয়ের জন্য */
+    fun screenBrief(): String {
+        val root = rootInActiveWindow ?: return "(স্ক্রিন পড়া যাচ্ছে না)"
+        val texts = ArrayList<String>()
+        fun v(n: AccessibilityNodeInfo?, d: Int) {
+            if (n == null || texts.size >= 10 || d > 25) return
+            if (n.isVisibleToUser) {
+                val t = n.text?.toString()?.trim().orEmpty().ifEmpty { n.contentDescription?.toString()?.trim().orEmpty() }
+                if (t.isNotEmpty() && t.length < 60 && t !in texts) texts.add(t)
+            }
+            for (i in 0 until n.childCount) v(n.getChild(i), d + 1)
+        }
+        v(root, 0)
+        return "অ্যাপ ${root.packageName}; এখন দেখা যাচ্ছে: " + texts.joinToString(" | ")
+    }
+
+    fun afterTap(): String {
+        Thread.sleep(800)
+        return screenBrief()
+    }
+
+    private fun screenshotBitmap(): Bitmap? {
+        if (Build.VERSION.SDK_INT < 30) return null
+        val latch = CountDownLatch(1)
+        var out: Bitmap? = null
+        try {
+            takeScreenshot(Display.DEFAULT_DISPLAY, Executors.newSingleThreadExecutor(), object : TakeScreenshotCallback {
+                override fun onSuccess(result: ScreenshotResult) {
+                    try {
+                        val hw = result.hardwareBuffer
+                        val bmp = Bitmap.wrapHardwareBuffer(hw, result.colorSpace)
+                        if (bmp != null) out = bmp.copy(Bitmap.Config.ARGB_8888, true)
+                        hw.close()
+                    } catch (_: Exception) { }
+                    latch.countDown()
+                }
+                override fun onFailure(errorCode: Int) { latch.countDown() }
+            })
+            latch.await(5, TimeUnit.SECONDS)
+        } catch (_: Exception) { }
+        return out
+    }
+
+    /**
+     * স্ক্রিনের ছবি তোলে এবং প্রতিটি বোতাম/ঘরের উপর রঙিন বাক্সে নম্বর বসায়।
+     * একই নম্বরে tap(element_id) চলে — আন্দাজে স্থানাঙ্ক ধরার দরকার থাকে না।
+     * ফেরত: (JPEG, নম্বর-তালিকার লেখা)
+     */
+    fun lookMarked(): Pair<ByteArray, String>? {
+        val root = rootInActiveWindow
+        val list = if (root != null) collect(root) else emptyList()
+        fillEls(list)
+        val bmp = screenshotBitmap() ?: return null
+        try {
+            val cv = Canvas(bmp)
+            val stroke = max(3f, bmp.width / 280f)
+            val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = max(26f, bmp.width / 36f); typeface = Typeface.DEFAULT_BOLD }
+            val bp = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = stroke }
+            val fp = Paint(Paint.ANTI_ALIAS_FLAG)
+            val palette = intArrayOf(0xFFE53935.toInt(), 0xFF1E88E5.toInt(), 0xFF43A047.toInt(), 0xFFF4511E.toInt(), 0xFF8E24AA.toInt(), 0xFF00897B.toInt())
+            list.forEachIndexed { i, c ->
+                if (!c.actionable) return@forEachIndexed
+                val color = palette[i % palette.size]
+                bp.color = color
+                cv.drawRect(RectF(c.rect), bp)
+                val tag = i.toString()
+                val tw = tp.measureText(tag) + 14f
+                val th = tp.textSize + 8f
+                val l = c.rect.left.toFloat().coerceIn(0f, max(0f, bmp.width - tw))
+                val t = c.rect.top.toFloat().coerceIn(0f, max(0f, bmp.height - th))
+                fp.color = color
+                cv.drawRect(l, t, l + tw, t + th, fp)
+                tp.color = Color.WHITE
+                cv.drawText(tag, l + 7f, t + th - 9f, tp)
+            }
+            val scale = 1024f / max(bmp.width, bmp.height).toFloat()
+            val small = Bitmap.createScaledBitmap(bmp, (bmp.width * scale).toInt(), (bmp.height * scale).toInt(), true)
+            lastShotScale = scale
+            val bos = ByteArrayOutputStream()
+            small.compress(Bitmap.CompressFormat.JPEG, 74, bos)
+            val dm = resources.displayMetrics
+            val head = "স্ক্রিনের ছবি পাঠানো হয়েছে (ছবি ${small.width}x${small.height}, আসল স্ক্রিন ${dm.widthPixels}x${dm.heightPixels})। ছবিতে ট্যাপযোগ্য প্রতিটি জায়গায় রঙিন বাক্সে নম্বর আছে — সেই নম্বর দিয়ে tap(element_id=N) করো, আন্দাজে ট্যাপ করবে না।\n"
+            val body = if (root != null) legend(root, list) else "(উপাদানের তালিকা পাওয়া যায়নি — ছবি দেখে কাজ করো)"
+            return Pair(bos.toByteArray(), head + body)
+        } catch (_: Exception) {
+            return null
+        }
+    }
+
+    /** আন্দাজি স্থানাঙ্কেও যেন ঠিক বোতামে পড়ে: ছবির স্থানাঙ্ককে আসল পিক্সেলে নিয়ে কাছের ট্যাপযোগ্য উপাদানে বসায় */
+    fun tapSmart(x0: Float, y0: Float, long: Boolean, imageSpace: Boolean): Boolean {
+        val sc = if (imageSpace && lastShotScale > 0f) lastShotScale else 1f
+        val x = x0 / sc
+        val y = y0 / sc
+        if (!long) {
+            val root = rootInActiveWindow
+            if (root != null) {
+                val dm = resources.displayMetrics
+                val maxArea = dm.widthPixels.toLong() * dm.heightPixels * 0.8
+                var best: AccessibilityNodeInfo? = null
+                var bestArea = Long.MAX_VALUE
+                fun v(n: AccessibilityNodeInfo?, d: Int) {
+                    if (n == null || d > 32) return
+                    if (n.isVisibleToUser && n.isClickable) {
+                        val r = Rect(); n.getBoundsInScreen(r)
+                        val area = r.width().toLong() * r.height()
+                        if (area in 1..bestArea && area < maxArea && r.contains(x.toInt(), y.toInt())) { best = n; bestArea = area }
+                    }
+                    for (i in 0 until n.childCount) v(n.getChild(i), d + 1)
+                }
+                v(root, 0)
+                val b = best
+                if (b != null && b.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true
             }
         }
-        for (i in 0 until n.childCount) walk(n.getChild(i), sb)
+        return tapXY(x, y, long)
     }
 
     private fun clickNode(n: AccessibilityNodeInfo): Boolean {

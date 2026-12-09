@@ -12,7 +12,7 @@ import org.json.JSONObject
 object VoiceDemo {
 
     private const val TEXT =
-        "নমস্কার! আমি রত্না। আপনার ফোন আর আপনার সব কাজ, এবার থেকে আমিই সামলে দেব। বলুন তো, আমার এই গলাটা আপনার কেমন লাগছে?"
+        "আসসালামু আলাইকুম! আমি রত্না। আপনার ফোন আর আপনার সব কাজ, এবার থেকে আমিই সামলে দেব। বলুন তো, আমার এই গলাটা আপনার কেমন লাগছে?"
 
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var gen = 0

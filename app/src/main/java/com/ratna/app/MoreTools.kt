@@ -43,6 +43,7 @@ object MoreTools {
         "list_apps" -> "ফোনের অ্যাপ: " + AppFinder.listInstalled(c, a.optString("query").ifBlank { null }, 80)
         "google_search" -> if (view(c, "https://www.google.com/search?q=" + Uri.encode(a.optString("query")))) "গুগলে সার্চ খোলা হয়েছে" else "খোলা যায়নি"
         "show_creator_photo" -> showCreator(c)
+        "set_persona" -> setPersonaTool(c, a.optString("mode"))
         "youtube_play" -> youtubePlay(c, a.optString("query"))
         "youtube_search" -> if (view(c, "https://www.youtube.com/results?search_query=" + Uri.encode(a.optString("query")))) "ইউটিউবে সার্চ খোলা হয়েছে" else "খোলা যায়নি"
         "play_music" -> playMusic(c, a.optString("query"))
@@ -73,6 +74,13 @@ object MoreTools {
     }
 
     // ---------- মিডিয়া ও ম্যাপ ----------
+    private fun setPersonaTool(c: Context, mode: String): String {
+        val idx = Prefs.PERSONA_KEYS.indexOf(mode.lowercase().trim())
+        if (idx < 0) return "অজানা ধরন '$mode'। আছে: " + Prefs.PERSONA_KEYS.joinToString(", ")
+        Prefs.setPersona(c, idx)
+        return "ঠিক আছে — এখন থেকে " + Prefs.PERSONAS[idx].substringBefore(" (") + " ধরনে কথা বলো। নির্দেশ: " + Persona.styleFor(idx)
+    }
+
     /** "তোমাকে কে বানিয়েছে, তার ছবি দেখাও" — নির্মাতার ছবি চ্যাটে দেখায় */
     private fun showCreator(c: Context): String {
         return try {

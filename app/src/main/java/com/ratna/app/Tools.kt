@@ -37,9 +37,9 @@ object Tools {
         "open_url" -> openUrl(c, a.optString("url"))
         "read_screen" -> acc()?.readScreen() ?: NEED_ACC
         "look_at_screen" -> lookAtScreen()
-        "tap" -> acc()?.let { if (it.tapElement(a.optInt("element_id", -1))) "ট্যাপ হয়েছে" else "ট্যাপ হয়নি — আবার read_screen দিয়ে নম্বর দেখো" } ?: NEED_ACC
-        "tap_text" -> acc()?.let { if (it.tapText(a.optString("text"), a.optInt("index", 0))) "ট্যাপ হয়েছে" else "'${a.optString("text")}' খুঁজে পাইনি" } ?: NEED_ACC
-        "tap_xy" -> acc()?.let { if (it.tapXY(a.optDouble("x").toFloat(), a.optDouble("y").toFloat(), a.optBoolean("long_press"))) "ট্যাপ হয়েছে" else "ট্যাপ ব্যর্থ" } ?: NEED_ACC
+        "tap" -> acc()?.let { if (it.tapElement(a.optInt("element_id", -1))) "ট্যাপ হয়েছে। " + it.afterTap() else "ট্যাপ হয়নি — আবার look_at_screen দিয়ে নতুন নম্বর দেখো (স্ক্রিন বদলে গেছে হতে পারে)" } ?: NEED_ACC
+        "tap_text" -> acc()?.let { if (it.tapText(a.optString("text"), a.optInt("index", 0))) "ট্যাপ হয়েছে। " + it.afterTap() else "'${a.optString("text")}' খুঁজে পাইনি — look_at_screen দিয়ে দেখে নম্বর ধরে tap করো" } ?: NEED_ACC
+        "tap_xy" -> acc()?.let { if (it.tapSmart(a.optDouble("x").toFloat(), a.optDouble("y").toFloat(), a.optBoolean("long_press"), !a.optBoolean("real_pixels"))) "ট্যাপ হয়েছে। " + it.afterTap() else "ট্যাপ ব্যর্থ" } ?: NEED_ACC
         "type_text" -> acc()?.let { if (it.typeText(a.optString("text"), a.optBoolean("submit"), a.optBoolean("append"))) "লেখা হয়েছে" else "লেখার ঘর পাইনি — আগে ঘরটিতে ট্যাপ করো" } ?: NEED_ACC
         "scroll" -> acc()?.let { if (it.scroll(a.optString("direction", "down"), a.optInt("times", 1))) "স্ক্রল হয়েছে" else "স্ক্রল ব্যর্থ" } ?: NEED_ACC
         "swipe" -> acc()?.let {
@@ -101,10 +101,10 @@ object Tools {
 
     private fun lookAtScreen(): String {
         val a = acc() ?: return NEED_ACC
-        if (Build.VERSION.SDK_INT < 30) return "এই ফোনে স্ক্রিনশট-দেখা সম্ভব নয়, read_screen ব্যবহার করো"
-        val jpg = a.screenshotJpeg() ?: return "স্ক্রিনশট নেওয়া যায়নি (নিরাপদ স্ক্রিন হতে পারে)"
-        RatnaLiveService.instance?.pushJpeg(jpg)
-        return "স্ক্রিনের ছবি এইমাত্র পাঠানো হয়েছে, এখন দেখে বলো"
+        if (Build.VERSION.SDK_INT < 30) return "এই ফোনে স্ক্রিনশট-দেখা সম্ভব নয়। নম্বর-তালিকা:\n" + a.readScreen()
+        val r = a.lookMarked() ?: return "স্ক্রিনশট নেওয়া যায়নি (নিরাপদ স্ক্রিন হতে পারে)। read_screen-এর তালিকা:\n" + a.readScreen()
+        RatnaLiveService.instance?.pushJpeg(r.first)
+        return r.second
     }
 
     // ---------- কন্টাক্ট ----------

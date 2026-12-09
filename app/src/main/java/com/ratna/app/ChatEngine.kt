@@ -45,7 +45,7 @@ object ChatEngine {
 
     private fun emit(t: String) { main.post { onPartial?.invoke(t) } }
 
-    private val TEXT_MODELS = listOf("gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-flash-latest")
+    private val TEXT_MODELS = listOf("gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash")
     private val IMAGE_MODELS = listOf("gemini-2.5-flash-image", "gemini-3.1-flash-image")
     private val HIDE = setOf("stop_assistant", "look_at_screen", "write_in_chat")
 
@@ -320,12 +320,12 @@ object ChatEngine {
                 val args = fc.optJSONObject("args") ?: JSONObject()
                 val result = try {
                     if (name == "look_at_screen") {
-                        val jpg = RatnaAccess.instance?.screenshotJpeg()
-                        if (jpg == null) "স্ক্রিনশট নেওয়া যায়নি"
+                        val r = RatnaAccess.instance?.lookMarked()
+                        if (r == null) "স্ক্রিনশট নেওয়া যায়নি — read_screen ব্যবহার করো"
                         else {
                             extra.put(JSONObject().put("inlineData", JSONObject()
-                                .put("mimeType", "image/jpeg").put("data", Base64.encodeToString(jpg, Base64.NO_WRAP))))
-                            "স্ক্রিনের ছবি সাথে দিলাম"
+                                .put("mimeType", "image/jpeg").put("data", Base64.encodeToString(r.first, Base64.NO_WRAP))))
+                            r.second
                         }
                     } else Tools.run(c, name, args)
                 } catch (e: Exception) { "ত্রুটি: ${e.message}" }
@@ -341,58 +341,29 @@ object ChatEngine {
     }
 
     // ---------------- ইন্টারনেট সার্চ ----------------
-    /** Web Search-এ পুরোনো/অ্যাকাউন্টে অপ্রাপ্য মডেল এড়িয়ে বর্তমান Flash মডেল আগে চেষ্টা করে। */
-    private fun searchModelList(c: Context): List<String> {
-        val key = Prefs.apiKey(c)
-        val discovered = try {
-            val check = GeminiApi.check(key)
-            if (check.kind == GeminiApi.Kind.OK) {
-                if (check.textModels.isNotEmpty()) Prefs.setTextModels(c, check.textModels)
-                check.textModels
-            } else emptyList()
-        } catch (_: Exception) { emptyList() }
-        val cached = Prefs.textModels(c)
-        return (listOf("gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-flash-latest") +
-            discovered + cached)
-            .filter { it.isNotBlank() && !it.contains("2.5", ignoreCase = true) }
-            .distinct()
-    }
-
     fun webSearch(c: Context, query: String): String {
         if (query.isBlank()) return "কী খুঁজব বলো"
-        val body = JSONObject()
-            .put("contents", JSONArray().put(JSONObject().put("role", "user")
-                .put("parts", JSONArray().put(JSONObject().put("text",
-                    "ইন্টারনেট থেকে তাজা ও নির্ভরযোগ্য তথ্য খুঁজে বাংলায় সংক্ষেপে (তারিখ/সংখ্যা সহ) জানাও: $query")))))
-            .put("tools", JSONArray().put(JSONObject().put("googleSearch", JSONObject())))
-        var last: Exception? = null
-        for (model in searchModelList(c)) {
-            try {
-                val res = post(Prefs.apiKey(c), model, body)
-                if (Prefs.textModel(c) != model) Prefs.setTextModel(c, model)
-                val cand = res.optJSONArray("candidates")?.optJSONObject(0)
-                val parts = cand?.optJSONObject("content")?.optJSONArray("parts")
-                val sb = StringBuilder()
-                if (parts != null) for (i in 0 until parts.length()) sb.append(parts.getJSONObject(i).optString("text"))
-                val chunks = cand?.optJSONObject("groundingMetadata")?.optJSONArray("groundingChunks")
-                if (chunks != null && chunks.length() > 0) {
-                    sb.append("\nসূত্র: ")
-                    for (i in 0 until minOf(3, chunks.length())) {
-                        val t = chunks.getJSONObject(i).optJSONObject("web")?.optString("title").orEmpty()
-                        if (t.isNotEmpty()) sb.append(t).append("; ")
-                    }
+        return try {
+            val body = JSONObject()
+                .put("contents", JSONArray().put(JSONObject().put("role", "user")
+                    .put("parts", JSONArray().put(JSONObject().put("text",
+                        "ইন্টারনেট থেকে তাজা ও নির্ভরযোগ্য তথ্য খুঁজে বাংলায় সংক্ষেপে (তারিখ/সংখ্যা সহ) জানাও: $query")))))
+                .put("tools", JSONArray().put(JSONObject().put("googleSearch", JSONObject())))
+            val res = callText(c, body)
+            val cand = res.optJSONArray("candidates")?.optJSONObject(0)
+            val parts = cand?.optJSONObject("content")?.optJSONArray("parts")
+            val sb = StringBuilder()
+            if (parts != null) for (i in 0 until parts.length()) sb.append(parts.getJSONObject(i).optString("text"))
+            val chunks = cand?.optJSONObject("groundingMetadata")?.optJSONArray("groundingChunks")
+            if (chunks != null && chunks.length() > 0) {
+                sb.append("\nসূত্র: ")
+                for (i in 0 until minOf(3, chunks.length())) {
+                    val t = chunks.getJSONObject(i).optJSONObject("web")?.optString("title").orEmpty()
+                    if (t.isNotEmpty()) sb.append(t).append("; ")
                 }
-                return sb.toString().trim().take(3500).ifEmpty { "কিছু পাইনি" }
-            } catch (e: HttpErr) {
-                last = e
-                val msg = (e.message ?: "").lowercase()
-                val canTryNext = e.code == 404 || e.code == 429 || e.code >= 500 ||
-                    msg.contains("not found") || msg.contains("not supported")
-                if (!canTryNext) return "সার্চ ব্যর্থ: ${friendly(e)}"
-            } catch (e: Exception) { last = e }
-        }
-        return if (last is HttpErr) "সার্চ ব্যর্থ: ${friendly(last as HttpErr)}" else
-            "সার্চ ব্যর্থ: ইন্টারনেট বা Google Search সংযোগে সমস্যা হয়েছে। একটু পরে আবার চেষ্টা করো।"
+            }
+            sb.toString().trim().take(3500).ifEmpty { "কিছু পাইনি" }
+        } catch (e: HttpErr) { "সার্চ ব্যর্থ: ${friendly(e)}" } catch (e: Exception) { "সার্চ ব্যর্থ: ${e.message}" }
     }
 
     // ---------------- ছবি বানানো ----------------
