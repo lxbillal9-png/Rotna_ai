@@ -1,4 +1,3 @@
 <resources>
-    <string name="app_name">রত্না</string>
-    <string name="accessibility_desc">রত্না আপনার কথামতো ফোনে ট্যাপ, স্ক্রল, টাইপ ও অ্যাপ চালাবে।</string>
+    <string name="accessibility_desc">রত্না আপনার কথামতো ফোনে ট্যাপ, স্ক্রল, টাইপ ও অ্যাপ চালাতে পারবে।</string>
 </resources>
