@@ -28,7 +28,7 @@ import androidx.core.content.ContextCompat
 
 /**
  * "হে রত্না" জাগানো: ফোন লক থাকলেও কান পেতে থাকে। নাম শুনলেই লাইভ কথোপকথন চালু করে।
- * (Android-এর SpeechRecognizer দিয়ে — তাই Google-এর ভয়েস সার্ভিস ও ইন্টারনেট লাগে।)
+ * (Android-এর on-device SpeechRecognizer দিয়ে; অনলাইন recognition-এ fallback করে না।)
  */
 class RatnaWakeService : Service() {
 
@@ -65,8 +65,8 @@ class RatnaWakeService : Service() {
         instance = this
         foreground()
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED ||
-            !SpeechRecognizer.isRecognitionAvailable(this)) {
-            RatnaState.system("\"হে রত্না\" চালু হয়নি: মাইক্রোফোনের অনুমতি বা Google ভয়েস সার্ভিস নেই")
+            Build.VERSION.SDK_INT < 31 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) {
+            RatnaState.system("\"হে রত্না\" চালু হয়নি: মাইক্রোফোনের অনুমতি দিন এবং ফোনে অফলাইন বাংলা ভয়েস প্যাক চালু/ইনস্টল করুন")
             stopSelf()
             return START_NOT_STICKY
         }
@@ -111,7 +111,12 @@ class RatnaWakeService : Service() {
         if (stopped || paused) return
         destroyRec()
         try {
-            val r = SpeechRecognizer.createSpeechRecognizer(this)
+            if (Build.VERSION.SDK_INT < 31 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) {
+                RatnaState.system("অফলাইন ভয়েস রিকগনিশন এই ফোনে প্রস্তুত নেই; অনলাইন fallback বন্ধ রাখা হয়েছে")
+                stopSelf()
+                return
+            }
+            val r = SpeechRecognizer.createOnDeviceSpeechRecognizer(this)
             r.setRecognitionListener(listener)
             rec = r
             muteBeep(true)
@@ -120,6 +125,7 @@ class RatnaWakeService : Service() {
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "bn-BD")
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "bn-BD")
                 .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
                 .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
                 .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
             r.startListening(i)

@@ -34,15 +34,14 @@ object Prefs {
 
     fun textModel(c: Context) = sp(c).getString("textModel", "") ?: ""
     fun setTextModel(c: Context, v: String) = sp(c).edit().putString("textModel", v).apply()
+    // নিরাপদ, অ-রোমান্টিক কথার ধরন। পুরোনো সেভ করা index স্বাভাবিক আলাপে সীমাবদ্ধ করা হয়।
     val PERSONAS = listOf(
-        "জার্ভিস (পেশাদার, দ্রুত)", "আদুরে সঙ্গী (মিষ্টি সুর)", "বন্ধুসুলভ",
-        "প্রেমিকা (গার্লফ্রেন্ডের মতো)", "প্রেমিক (বয়ফ্রেন্ডের মতো)",
-        "স্ত্রী (ওয়াইফের মতো)", "স্বামী (হাজব্যান্ডের মতো)",
+        "জার্ভিস (পেশাদার, দ্রুত)", "উষ্ণ ও আন্তরিক", "বন্ধুসুলভ",
         "সাধারণ মানুষ (স্বাভাবিক আলাপ)", "রোবট (যান্ত্রিক সুর)"
     )
     /** ভয়েস কমান্ডে ধরন বদলানোর কী-নাম → PERSONAS-এর ক্রম */
-    val PERSONA_KEYS = listOf("jarvis", "sweet", "friend", "girlfriend", "boyfriend", "wife", "husband", "normal", "robot")
-    val CALL_NAMES = listOf("স্যার", "ম্যাডাম", "বস", "বন্ধু", "সোনা", "নাম ধরে ডাকো")
+    val PERSONA_KEYS = listOf("jarvis", "warm", "friend", "normal", "robot")
+    val CALL_NAMES = listOf("স্যার", "ম্যাডাম", "বস", "বন্ধু", "নাম ধরে ডাকো")
     // জানা লাইভ মডেল (Gemini API)। আসল তালিকা Key দিয়ে অ্যাপ নিজেই Google থেকে খুঁজে নেয় (GeminiApi.check)।
     val MODELS = listOf(
         "gemini-3.1-flash-live-preview",
@@ -67,11 +66,34 @@ object Prefs {
     fun voice(c: Context) = sp(c).getString("voice", "Leda") ?: "Leda"
     fun setVoice(c: Context, v: String) = sp(c).edit().putString("voice", v).apply()
 
-    fun persona(c: Context) = sp(c).getInt("persona", 0)
-    fun setPersona(c: Context, v: Int) = sp(c).edit().putInt("persona", v).apply()
+    fun persona(c: Context): Int {
+        val p = sp(c)
+        if (p.getInt("personaSchema", 0) < 2) {
+            val old = p.getInt("persona", 0)
+            val migrated = when (old) {
+                0 -> 0; 1 -> 1; 2 -> 2
+                in 3..6 -> 1 // পুরোনো সম্পর্কভিত্তিক ধরন → উষ্ণ ও আন্তরিক
+                7 -> 3; 8 -> 4
+                else -> 0
+            }
+            p.edit().putInt("persona", migrated).putInt("personaSchema", 2).apply()
+            return migrated
+        }
+        return p.getInt("persona", 0).coerceIn(0, 4)
+    }
+    fun setPersona(c: Context, v: Int) = sp(c).edit().putInt("persona", v.coerceIn(0, 4)).putInt("personaSchema", 2).apply()
 
-    fun callName(c: Context) = sp(c).getInt("callName", 0)
-    fun setCallName(c: Context, v: Int) = sp(c).edit().putInt("callName", v).apply()
+    fun callName(c: Context): Int {
+        val p = sp(c)
+        if (p.getInt("callNameSchema", 0) < 2) {
+            val old = p.getInt("callName", 0)
+            val migrated = when (old) { 4 -> 3; 5 -> 4; else -> old.coerceIn(0, 3) }
+            p.edit().putInt("callName", migrated).putInt("callNameSchema", 2).apply()
+            return migrated
+        }
+        return p.getInt("callName", 0).coerceIn(0, CALL_NAMES.lastIndex)
+    }
+    fun setCallName(c: Context, v: Int) = sp(c).edit().putInt("callName", v.coerceIn(0, CALL_NAMES.lastIndex)).putInt("callNameSchema", 2).apply()
 
     fun theme(c: Context) = sp(c).getInt("theme", 0)
     fun setTheme(c: Context, v: Int) = sp(c).edit().putInt("theme", v).apply()
