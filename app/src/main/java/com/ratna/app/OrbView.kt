@@ -1,6 +1,8 @@
 package com.ratna.app
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -34,7 +36,17 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val path = Path()
     private val rect = RectF()
-    private val avatar by lazy { AvatarFace() }
+    // রত্নার ছবি (গোল ফ্রেমে) — শুধু চোখের পলক: খোলা / আধা / বন্ধ
+    private fun load(id: Int): Bitmap? = try { BitmapFactory.decodeResource(resources, id) } catch (_: Throwable) { null }
+    private val bmpOpen by lazy { load(R.drawable.ratna_face) }
+    private val bmpHalf by lazy { load(R.drawable.ratna_face_half) }
+    private val bmpClosed by lazy { load(R.drawable.ratna_face_closed) }
+    private val src = android.graphics.Rect()
+    private val dst = RectF()
+    private val clip = Path()
+    private var blinkT = -1f
+    private var nextBlink = 2.2f
+    private var again = false
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
@@ -89,45 +101,59 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
         p.shader = null
 
         if (!mini) {
-            // বাইরের টিক রিং
+            val ar = R * 0.55f
+            val e = energy.coerceIn(0f, 1f)
+            val talking = ph == RatnaState.Phase.SPEAKING
+            // কথা বলার সময় বাইরের দিকে ছড়ানো রেডিয়েশন-রিং (দাব-দাব)
+            if (talking || e > 0.12f) {
+                p.style = Paint.Style.STROKE
+                for (k in 0 until 3) {
+                    val f = ((t * 0.9f + k / 3f) % 1f)
+                    val rr = ar * 1.12f + (R * 0.98f - ar * 1.12f) * f
+                    p.strokeWidth = R * 0.012f
+                    p.color = RTheme.alpha(color, (1f - f) * (0.15f + 0.6f * e))
+                    canvas.drawCircle(cx, cy, rr, p)
+                }
+            }
+            // চারদিকে ছড়ানো দাব-দাব বার (কণ্ঠের জোর অনুযায়ী)
+            val bars = 72
             p.style = Paint.Style.STROKE
             p.strokeCap = Paint.Cap.ROUND
-            val ticks = 72
-            for (i in 0 until ticks) {
-                val a = Math.toRadians((i * 360.0 / ticks) + spin * 0.25)
-                val long = i % 6 == 0
-                val r1 = R * (if (long) 0.90f else 0.93f)
-                val r2 = R * 0.97f
-                p.strokeWidth = if (long) R * 0.014f else R * 0.008f
-                p.color = RTheme.alpha(color, if (long) 0.85f else 0.4f)
-                canvas.drawLine(cx + cos(a).toFloat() * r1, cy + sin(a).toFloat() * r1, cx + cos(a).toFloat() * r2, cy + sin(a).toFloat() * r2, p)
-            }
-            // ঘূর্ণায়মান আর্ক
-            p.strokeWidth = R * 0.022f
-            rect.set(cx - R * 0.82f, cy - R * 0.82f, cx + R * 0.82f, cy + R * 0.82f)
-            for (k in 0 until 3) {
-                p.color = RTheme.alpha(if (k == 1) pal.gold else color, 0.75f)
-                canvas.drawArc(rect, -spin * 1.3f + k * 120f, 62f, false, p)
-            }
-            rect.set(cx - R * 0.70f, cy - R * 0.70f, cx + R * 0.70f, cy + R * 0.70f)
-            p.strokeWidth = R * 0.012f
-            p.color = RTheme.alpha(color, 0.55f)
-            for (k in 0 until 4) canvas.drawArc(rect, spin * 0.9f + k * 90f, 40f, false, p)
-
-            // কণ্ঠ-তরঙ্গের বার
-            val bars = 64
             p.strokeWidth = R * 0.016f
             for (i in 0 until bars) {
-                val a = Math.toRadians(i * 360.0 / bars - 90.0)
-                val wob = 0.5f + 0.5f * sin(t * 7f + i * 0.7f) * cos(t * 3.1f + i * 0.33f)
-                val len = R * (0.02f + 0.16f * energy * (0.35f + wob))
-                val r1 = R * 0.60f
-                p.color = RTheme.alpha(RTheme.mix(color, Color.WHITE, 0.25f), 0.35f + 0.6f * energy)
-                canvas.drawLine(cx + cos(a).toFloat() * r1, cy + sin(a).toFloat() * r1, cx + cos(a).toFloat() * (r1 + len), cy + sin(a).toFloat() * (r1 + len), p)
+                val a2 = Math.toRadians(i * 360.0 / bars - 90.0)
+                val wob = 0.5f + 0.5f * sin(t * 9f + i * 1.3f) * cos(t * 4.3f + i * 0.41f)
+                val len = R * (0.012f + 0.30f * e * (0.25f + wob))
+                val r1 = ar * 1.10f
+                p.color = RTheme.alpha(RTheme.mix(color, Color.WHITE, 0.25f), 0.2f + 0.7f * e)
+                canvas.drawLine(cx + cos(a2).toFloat() * r1, cy + sin(a2).toFloat() * r1, cx + cos(a2).toFloat() * (r1 + len), cy + sin(a2).toFloat() * (r1 + len), p)
             }
-            p.strokeWidth = R * 0.01f
-            p.color = RTheme.alpha(color, 0.5f)
-            canvas.drawCircle(cx, cy, R * 0.575f, p)
+
+            // চোখের পলক
+            nextBlink -= dt
+            if (blinkT < 0f && nextBlink <= 0f) { blinkT = 0f; nextBlink = 2.4f + kotlin.random.Random.nextFloat() * 3.2f; again = kotlin.random.Random.nextFloat() < 0.2f }
+            var close = 0f
+            if (blinkT >= 0f) {
+                blinkT += dt
+                val pr = blinkT / 0.22f
+                close = if (pr < 0.5f) pr * 2f else 2f - pr * 2f
+                if (pr >= 1f) { blinkT = -1f; close = 0f; if (again) { again = false; nextBlink = 0.12f } }
+            }
+            val bmp = (if (close > 0.8f) bmpClosed else if (close > 0.3f) bmpHalf else bmpOpen) ?: bmpOpen
+            val arp = ar * (1f + 0.025f * e)   // দাব-দাব: কথার জোরে ছবির ফ্রেম সামান্য ফোলে
+            if (bmp != null) {
+                src.set(0, 0, bmp.width, bmp.height)
+                dst.set(cx - arp, cy - arp, cx + arp, cy + arp)
+                clip.reset(); clip.addCircle(cx, cy, arp, Path.Direction.CW)
+                canvas.save(); canvas.clipPath(clip)
+                p.reset(); p.isAntiAlias = true; p.isFilterBitmap = true
+                canvas.drawBitmap(bmp, src, dst, p)
+                canvas.restore()
+            }
+            p.reset(); p.isAntiAlias = true; p.style = Paint.Style.STROKE
+            p.strokeWidth = R * (0.018f + 0.016f * e)
+            p.color = RTheme.alpha(color, 0.95f)
+            canvas.drawCircle(cx, cy, arp, p)
         } else {
             p.style = Paint.Style.STROKE
             p.strokeWidth = R * 0.07f
@@ -137,16 +163,7 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
             canvas.drawArc(rect, spin * 2f + 180f, 60f, false, p)
         }
 
-        if (mini) {
-            drawGem(canvas, cx, cy, R * 0.55f * (1f + 0.06f * energy))
-        } else {
-            val ar = R * 0.555f
-            avatar.draw(canvas, cx, cy, ar, dt, RatnaState.level, ph)
-            p.reset(); p.isAntiAlias = true; p.style = Paint.Style.STROKE
-            p.strokeWidth = R * (0.016f + 0.014f * energy)
-            p.color = RTheme.alpha(color, 0.9f)
-            canvas.drawCircle(cx, cy, ar, p)
-        }
+        if (mini) drawGem(canvas, cx, cy, R * 0.55f * (1f + 0.06f * energy))
         postInvalidateOnAnimation()
     }
 

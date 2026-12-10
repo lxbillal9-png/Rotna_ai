@@ -34,7 +34,6 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
     private lateinit var pal: RTheme.Palette
     private lateinit var orb: OrbView
     private lateinit var orbHolder: android.widget.FrameLayout
-    private var avatar3d: Avatar3DView? = null
     private lateinit var titleTv: TextView
     private lateinit var statusTv: TextView
     private lateinit var caption: TextView
@@ -145,30 +144,11 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
         orb.setOnLongClickListener { if (RatnaLiveService.instance != null) { RatnaLiveService.stop(this); true } else false }
         orbHolder = android.widget.FrameLayout(this)
         orbHolder.addView(orb, android.widget.FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
-        // আসল 3D অ্যাভাটার: assets/models/ratna.glb থাকলে ও লোড হলে অর্বের উপরে আসে; না হলে আগের 2D অর্ব থাকে
-        try {
-            val a3 = Avatar3DView(this)
-            a3.visibility = View.INVISIBLE
-            a3.setOnClickListener { onOrbTap() }
-            a3.setOnLongClickListener { if (RatnaLiveService.instance != null) { RatnaLiveService.stop(this); true } else false }
-            a3.onReady = { a3.visibility = View.VISIBLE; orb.visibility = View.INVISIBLE }
-            a3.onFail = { msg ->
-                a3.visibility = View.GONE; orb.visibility = View.VISIBLE
-                // ব্যবহারকারী যেন দেখতে পান কেন 3D আসেনি (Logcat ছাড়াই)
-                android.widget.Toast.makeText(this, "3D অ্যাভাটার লোড হয়নি: $msg", android.widget.Toast.LENGTH_LONG).show()
-            }
-            orbHolder.addView(a3, android.widget.FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
-            avatar3d = a3
-        } catch (t: Throwable) {
-            android.util.Log.e("Avatar3D", "init failed", t)
-        }
-        content.addView(orbHolder, Ui.lp(Ui.MATCH, 0, 1.3f).apply { topMargin = Ui.dp(this@MainActivity, 4) })
+        content.addView(orbHolder, Ui.lp(Ui.MATCH, 0, 1.05f).apply { topMargin = Ui.dp(this@MainActivity, 4) })
 
-        // ক্যাপশন এখন অ্যাভাটারের নিচের অংশের উপরে (আলাদা জায়গা নেয় না) — তাই অ্যাভাটার চ্যাট-বক্স পর্যন্ত নামে
         caption = Ui.text(this, "", 17f, Color.WHITE, false, Gravity.CENTER)
         caption.minLines = 2; caption.maxLines = 3
-        caption.setShadowLayer(12f, 0f, 2f, Color.BLACK)
-        orbHolder.addView(caption, android.widget.FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.BOTTOM))
+        content.addView(caption, Ui.lp(Ui.MATCH, Ui.WRAP))
 
         chat = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, Ui.dp(this@MainActivity, 4), 0, Ui.dp(this@MainActivity, 4)) }
         scroll = ScrollView(this).apply {
@@ -447,10 +427,8 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
         RatnaAccess.instance?.applyKeyboardPolicy()
         super.onStop()
     }
-    override fun onResume() { super.onResume(); refreshBanner(); avatar3d?.start() }
-    override fun onPause() { avatar3d?.stop(); super.onPause() }
-    override fun onDestroy() { avatar3d?.destroy(); super.onDestroy() }
-
+    override fun onResume() { super.onResume(); refreshBanner() }
+        
     private fun refreshBanner() {
         val msg = when {
             Prefs.apiKey(this).isBlank() -> "সেটিংসে Gemini API Key দিন (ছুঁয়ে খুলুন)"
