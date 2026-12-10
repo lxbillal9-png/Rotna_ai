@@ -52,11 +52,14 @@ object Prefs {
     /** Key দিয়ে Google থেকে পাওয়া, সত্যিই লাইভ-সমর্থিত মডেলের ক্যাশ */
     fun liveModels(c: Context): List<String> =
         (sp(c).getString("liveModels", "") ?: "").split(",").map { it.trim() }.filter { it.isNotEmpty() }
+    /** শেষবার যে (মডেল|সার্চ) দিয়ে লাইভ সফল হয়েছিল — পরেরবার সবার আগে সেটাই চেষ্টা হয় (দ্রুত সংযোগ) */
+    fun lastGood(c: Context): String = sp(c).getString("lastGood", "") ?: ""
+    fun setLastGood(c: Context, v: String) = sp(c).edit().putString("lastGood", v).apply()
     fun setLiveModels(c: Context, l: List<String>) = sp(c).edit().putString("liveModels", l.joinToString(",")).apply()
 
     fun apiKey(c: Context) = sp(c).getString("key", "") ?: ""
     fun setApiKey(c: Context, v: String) {
-        if (v.trim() != apiKey(c)) sp(c).edit().remove("liveModels").remove("textModels").remove("imageModels").remove("textModel").apply()
+        if (v.trim() != apiKey(c)) sp(c).edit().remove("lastGood").remove("liveModels").remove("textModels").remove("imageModels").remove("textModel").apply()
         sp(c).edit().putString("key", v.trim()).apply()
     }
 

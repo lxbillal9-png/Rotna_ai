@@ -192,6 +192,12 @@ class RatnaLiveService : Service() {
             if (search) l.add(m to false)
         }
         attempts = l.distinct()
+        // সবচেয়ে সম্ভাব্য সফল সংমিশ্রণ আগে: ব্যর্থ চেষ্টার সারি এড়িয়ে সংযোগ দ্রুত হয়
+        val lg = Prefs.lastGood(this).split("|")
+        if (lg.size == 2) {
+            val p = lg[0] to (lg[1] == "1")
+            if (p in attempts) attempts = listOf(p) + attempts.filter { it != p }
+        }
         attemptIdx = 0
     }
 
@@ -257,6 +263,7 @@ class RatnaLiveService : Service() {
         override fun onReady() {
             if (!cur()) return
             reconnects = 0
+            attempts.getOrNull(attemptIdx)?.let { Prefs.setLastGood(applicationContext, "${it.first}|${if (it.second) 1 else 0}") }
             RatnaState.setPhase(RatnaState.Phase.LISTENING, "শুনছি...")
             startRecorder()
             pendingText?.let { client?.sendText(it); pendingText = null }

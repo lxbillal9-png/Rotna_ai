@@ -32,6 +32,7 @@ class LiveClient(private val cb: Callback) {
             "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
         private val http: OkHttpClient by lazy {
             OkHttpClient.Builder()
+                .connectTimeout(8, TimeUnit.SECONDS)   // মৃত চেষ্টায় আটকে না থেকে দ্রুত পরেরটায় যাওয়া
                 .readTimeout(0, TimeUnit.MILLISECONDS)
                 .pingInterval(20, TimeUnit.SECONDS)
                 .build()

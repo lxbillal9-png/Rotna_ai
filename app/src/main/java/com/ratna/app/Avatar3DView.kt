@@ -125,12 +125,13 @@ class Avatar3DView(ctx: Context) : FrameLayout(ctx) {
             } catch (e: Exception) {
                 fail("assets/models/ratna.glb পাওয়া যায়নি"); return
             }
+            // native লাইব্রেরি সবার আগে লোড (Manipulator.Builder-ও native ব্যবহার করে; আগে না দিলে UnsatisfiedLinkError)
+            Utils.init()
             val manip = Manipulator.Builder()
                 .targetPosition(0f, CAM_TARGET_Y, 0f)
                 .orbitHomePosition(0f, CAM_EYE_Y, CAM_DIST)
                 .viewport(1, 1)
                 .build(Manipulator.Mode.ORBIT)
-            Utils.init()   // Filament-এর native লাইব্রেরি লোড (ModelViewer-এর আগে বাধ্যতামূলক)
             val viewer = ModelViewer(surface, manipulator = manip)
             mv = viewer
 
