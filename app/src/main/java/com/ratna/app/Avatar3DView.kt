@@ -57,6 +57,11 @@ class Avatar3DView(ctx: Context) : FrameLayout(ctx) {
     private val rot2 = FloatArray(16)
     private var haveHead = false
 
+    // স্ট্যাটিক মডেল (হাড়/Morph নেই) হলে পুরো মডেলের হালকা নড়াচড়া: root transform
+    private var rootInst = 0
+    private val rootBase = FloatArray(16)
+    private var haveRoot = false
+
     // Animation ক্লিপ
     private var idleClip = -1
     private var talkClip = -1
@@ -146,6 +151,12 @@ class Avatar3DView(ctx: Context) : FrameLayout(ctx) {
             direct.put(buf); direct.rewind()
             viewer.loadModelGlb(direct)
             viewer.transformToUnitCube(Float3(0f, 0f, 0f))
+            viewer.asset?.let { a ->
+                val tm = viewer.engine.transformManager
+                rootInst = tm.getInstance(a.root)
+                tm.getTransform(rootInst, rootBase)
+                haveRoot = true
+            }
             inspect(viewer)
             loaded = true
             startNs = System.nanoTime()
@@ -209,7 +220,9 @@ class Avatar3DView(ctx: Context) : FrameLayout(ctx) {
             if (!running) return
             Choreographer.getInstance().postFrameCallback(this)
             val now = SystemClock.uptimeMillis()
-            if (now - lastFrameMs < 30) return   // ~30fps: ব্যাটারি/তাপ বাঁচাতে
+            val busy = RatnaState.phase.let { it == RatnaState.Phase.SPEAKING || it == RatnaState.Phase.LISTENING || it == RatnaState.Phase.THINKING }
+            // কথা/শোনার সময় ~30fps, অলস অবস্থায় ~20fps: ব্যাটারি/তাপ বাঁচাতে
+            if (now - lastFrameMs < (if (busy) 30 else 40)) return
             lastFrameMs = now
             val v = mv ?: return
             if (!loaded) return
@@ -319,6 +332,32 @@ class Avatar3DView(ctx: Context) : FrameLayout(ctx) {
             Matrix.multiplyMM(headTmp, 0, headBase, 0, rot, 0)
             Matrix.multiplyMM(headTmp, 0, headTmp, 0, rot2, 0)
             v.engine.transformManager.setTransform(headInst, headTmp)
+        }
+
+        // ---- স্ট্যাটিক মডেল (Head হাড/Animation নেই): পুরো শরীরের শ্বাস, দোলা, কথার সময় মাথা নোয়ানো ----
+        if (!haveHead && !clipActive && haveRoot) {
+            val amp = if (speaking) 1f else if (listening) 0.7f else 0.35f
+            val emoTilt = when (emo) {
+                Emotion.HAPPY, Emotion.LOVE, Emotion.LAUGH -> 2.0f
+                Emotion.SAD, Emotion.CRY -> -1.5f
+                else -> 0f
+            }
+            val emoNod = when (emo) {
+                Emotion.SAD, Emotion.CRY, Emotion.WORRY -> 2.5f
+                Emotion.SURPRISED -> -2f
+                else -> 0f
+            }
+            val ry = sin(t * 0.7f) * 3.0f * amp + (if (speaking) sin(t * 2.1f) * 1.5f * lvl else 0f)
+            val rx = sin(t * 0.5f + 1f) * 1.2f * amp + (if (thinking) -2.5f else 0f) + (if (speaking) -jaw * 2.5f else 0f) + emoNod
+            val rz = sin(t * 0.8f + 2f) * 1.2f * amp + emoTilt + (if (listening) 2.0f else 0f)
+            val lift = sin(t * 1.6f) * 0.004f + (if (speaking) lvl * 0.012f else 0f)
+            Matrix.setIdentityM(rot, 0)
+            Matrix.rotateM(rot, 0, ry, 0f, 1f, 0f)
+            Matrix.rotateM(rot, 0, rx, 1f, 0f, 0f)
+            Matrix.rotateM(rot, 0, rz, 0f, 0f, 1f)
+            rot[13] += lift
+            Matrix.multiplyMM(headTmp, 0, rot, 0, rootBase, 0)
+            v.engine.transformManager.setTransform(rootInst, headTmp)
         }
     }
 
