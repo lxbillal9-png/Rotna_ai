@@ -13,6 +13,7 @@ import com.google.android.filament.Renderer
 import com.google.android.filament.View as FView
 import com.google.android.filament.utils.Float3
 import com.google.android.filament.utils.Manipulator
+import com.google.android.filament.utils.Utils
 import com.google.android.filament.utils.ModelViewer
 import java.nio.ByteBuffer
 import kotlin.math.PI
@@ -124,6 +125,7 @@ class Avatar3DView(ctx: Context) : FrameLayout(ctx) {
                 .orbitHomePosition(0f, CAM_EYE_Y, CAM_DIST)
                 .viewport(1, 1)
                 .build(Manipulator.Mode.ORBIT)
+            Utils.init()   // Filament-এর native লাইব্রেরি লোড (ModelViewer-এর আগে বাধ্যতামূলক)
             val viewer = ModelViewer(surface, manipulator = manip)
             mv = viewer
 
@@ -139,7 +141,10 @@ class Avatar3DView(ctx: Context) : FrameLayout(ctx) {
                 .intensity(AMBIENT)
                 .build(viewer.engine)
 
-            viewer.loadModelGlb(ByteBuffer.wrap(buf))
+            // gltfio native কোড শুধু Direct ByteBuffer নেয় (wrap() দিলে ক্র্যাশ করত)
+            val direct = ByteBuffer.allocateDirect(buf.size).order(java.nio.ByteOrder.nativeOrder())
+            direct.put(buf); direct.rewind()
+            viewer.loadModelGlb(direct)
             viewer.transformToUnitCube(Float3(0f, 0f, 0f))
             inspect(viewer)
             loaded = true

@@ -11,8 +11,8 @@ android {
         applicationId = "com.ratna.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 11
-        versionName = "3.5"
+        versionCode = 12
+        versionName = "3.6"
         // Redmi 12C ইত্যাদি আধুনিক ফোন arm64; APK ছোট রাখতে শুধু এটি
         ndk { abiFilters += listOf("arm64-v8a") }
     }
@@ -31,7 +31,7 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     // 3D অ্যাভাটার (Filament: হালকা, GLB/morph/animation সাপোর্ট)
-    implementation("com.google.android.filament:filament-android:1.51.5")
-    implementation("com.google.android.filament:gltfio-android:1.51.5")
-    implementation("com.google.android.filament:filament-utils-android:1.51.5")
+    implementation("com.google.android.filament:filament-android:1.56.0")
+    implementation("com.google.android.filament:gltfio-android:1.56.0")
+    implementation("com.google.android.filament:filament-utils-android:1.56.0")
 }
