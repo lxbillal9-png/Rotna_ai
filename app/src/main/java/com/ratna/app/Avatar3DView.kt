@@ -134,7 +134,6 @@ class Avatar3DView(ctx: Context) : FrameLayout(ctx) {
                 .build(Manipulator.Mode.ORBIT)
             val viewer = ModelViewer(surface, manipulator = manip)
             mv = viewer
-
             // স্বচ্ছ ব্যাকগ্রাউন্ড (নিচের নিয়ন HUD দেখা যাবে)
             viewer.view.blendMode = FView.BlendMode.TRANSLUCENT
             viewer.renderer.clearOptions = Renderer.ClearOptions().apply {
@@ -337,7 +336,7 @@ class Avatar3DView(ctx: Context) : FrameLayout(ctx) {
 
         // ---- স্ট্যাটিক মডেল (Head হাড/Animation নেই): পুরো শরীরের শ্বাস, দোলা, কথার সময় মাথা নোয়ানো ----
         if (!haveHead && !clipActive && haveRoot) {
-            val amp = if (speaking) 1f else if (listening) 0.7f else 0.35f
+            val amp = if (speaking) 0.45f else if (listening) 0.6f else 0.35f   // কথা বলার সময় কম দোলা: মুখ নড়া বোঝা যাবে
             val emoTilt = when (emo) {
                 Emotion.HAPPY, Emotion.LOVE, Emotion.LAUGH -> 2.0f
                 Emotion.SAD, Emotion.CRY -> -1.5f
@@ -348,10 +347,10 @@ class Avatar3DView(ctx: Context) : FrameLayout(ctx) {
                 Emotion.SURPRISED -> -2f
                 else -> 0f
             }
-            val ry = sin(t * 0.7f) * 3.0f * amp + (if (speaking) sin(t * 2.1f) * 1.5f * lvl else 0f)
-            val rx = sin(t * 0.5f + 1f) * 1.2f * amp + (if (thinking) -2.5f else 0f) + (if (speaking) -jaw * 2.5f else 0f) + emoNod
+            val ry = sin(t * 0.7f) * 3.0f * amp
+            val rx = sin(t * 0.5f + 1f) * 1.2f * amp + (if (thinking) -2.5f else 0f) + (if (speaking) -jaw * 1.0f else 0f) + emoNod
             val rz = sin(t * 0.8f + 2f) * 1.2f * amp + emoTilt + (if (listening) 2.0f else 0f)
-            val lift = sin(t * 1.6f) * 0.004f + (if (speaking) lvl * 0.012f else 0f)
+            val lift = sin(t * 1.6f) * 0.004f
             Matrix.setIdentityM(rot, 0)
             Matrix.rotateM(rot, 0, ry, 0f, 1f, 0f)
             Matrix.rotateM(rot, 0, rx, 1f, 0f, 0f)
@@ -364,9 +363,9 @@ class Avatar3DView(ctx: Context) : FrameLayout(ctx) {
 
     companion object {
         // মডেল পেলে ফ্রেমিং এখানে টিউন করুন (ইউনিট-কিউবে মডেলের উচ্চতা ≈ -1..+1)
-        const val CAM_TARGET_Y = 0.55f
-        const val CAM_EYE_Y = 0.60f
-        const val CAM_DIST = 1.9f
+        const val CAM_TARGET_Y = 0.225f
+        const val CAM_EYE_Y = 0.23f
+        const val CAM_DIST = 2.11f
         const val AMBIENT = 30000f
     }
 }

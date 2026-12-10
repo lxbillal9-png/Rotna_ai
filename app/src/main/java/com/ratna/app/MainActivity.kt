@@ -162,11 +162,13 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
         } catch (t: Throwable) {
             android.util.Log.e("Avatar3D", "init failed", t)
         }
-        content.addView(orbHolder, Ui.lp(Ui.MATCH, 0, 1.05f).apply { topMargin = Ui.dp(this@MainActivity, 4) })
+        content.addView(orbHolder, Ui.lp(Ui.MATCH, 0, 1.3f).apply { topMargin = Ui.dp(this@MainActivity, 4) })
 
+        // ক্যাপশন এখন অ্যাভাটারের নিচের অংশের উপরে (আলাদা জায়গা নেয় না) — তাই অ্যাভাটার চ্যাট-বক্স পর্যন্ত নামে
         caption = Ui.text(this, "", 17f, Color.WHITE, false, Gravity.CENTER)
         caption.minLines = 2; caption.maxLines = 3
-        content.addView(caption, Ui.lp(Ui.MATCH, Ui.WRAP))
+        caption.setShadowLayer(12f, 0f, 2f, Color.BLACK)
+        orbHolder.addView(caption, android.widget.FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.BOTTOM))
 
         chat = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, Ui.dp(this@MainActivity, 4), 0, Ui.dp(this@MainActivity, 4)) }
         scroll = ScrollView(this).apply {
