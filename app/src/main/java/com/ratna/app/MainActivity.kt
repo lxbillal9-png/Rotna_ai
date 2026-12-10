@@ -107,7 +107,7 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
         val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         // রত্নার মুখ — অ্যাপের মূল লোগো (গোল অবতার)
         val avatar = android.widget.ImageView(this).apply {
-            setImageResource(R.drawable.ratna_avatar)
+            setImageResource(R.drawable.ratna_face)
             scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
             background = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
@@ -152,7 +152,11 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
             a3.setOnClickListener { onOrbTap() }
             a3.setOnLongClickListener { if (RatnaLiveService.instance != null) { RatnaLiveService.stop(this); true } else false }
             a3.onReady = { a3.visibility = View.VISIBLE; orb.visibility = View.INVISIBLE }
-            a3.onFail = { a3.visibility = View.GONE; orb.visibility = View.VISIBLE }
+            a3.onFail = { msg ->
+                a3.visibility = View.GONE; orb.visibility = View.VISIBLE
+                // ব্যবহারকারী যেন দেখতে পান কেন 3D আসেনি (Logcat ছাড়াই)
+                android.widget.Toast.makeText(this, "3D অ্যাভাটার লোড হয়নি: $msg", android.widget.Toast.LENGTH_LONG).show()
+            }
             orbHolder.addView(a3, android.widget.FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
             avatar3d = a3
         } catch (t: Throwable) {
