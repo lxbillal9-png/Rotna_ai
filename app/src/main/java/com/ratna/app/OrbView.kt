@@ -104,7 +104,7 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
         p.shader = null
 
         if (!mini) {
-            val ar = R * 0.66f                       // ছবির গোল ফ্রেম (আগের চেয়ে বড়)
+            val ar = R * 0.84f                       // ছবির গোল ফ্রেম (আরও বড়)
             val e = energy.coerceIn(0f, 1f)
             val talking = ph == RatnaState.Phase.SPEAKING
             val live = talking || e > 0.1f
@@ -116,7 +116,7 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
                 p.style = Paint.Style.STROKE
                 for (k in 0 until 2) {
                     val f = ((t * 0.8f + k / 2f) % 1f)
-                    val rr = ar * 1.10f + (R * 0.98f - ar * 1.10f) * f
+                    val rr = ar * 1.04f + (R * 0.98f - ar * 1.04f) * f
                     p.strokeWidth = R * 0.010f
                     p.color = RTheme.alpha(color, (1f - f) * (0.12f + 0.5f * e))
                     canvas.drawCircle(cx, cy, rr, p)
@@ -127,12 +127,12 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
             p.style = Paint.Style.FILL
             val rot = Math.toRadians((spin * 0.25f).toDouble()).toFloat()
             val rays = 12
-            val r1 = ar * 1.07f
+            val r1 = ar * 1.03f
             for (i in 0 until rays) {
                 val a = rot + i * (twoPi / rays)
                 val big = i % 2 == 0
                 val pulse = 0.5f + 0.5f * sin(t * 3.1f + i * 1.7f)
-                val ln = R * ((if (big) 0.09f else 0.045f) + (if (big) 0.17f else 0.10f) * e * (0.4f + 0.6f * pulse))
+                val ln = R * ((if (big) 0.10f else 0.055f) + (if (big) 0.075f else 0.05f) * e * (0.4f + 0.6f * pulse))
                 val rm = r1 + ln * 0.32f
                 val rt = r1 + ln
                 val w = if (big) 0.075f else 0.055f
@@ -149,7 +149,7 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
             // ৩) তরল কণ্ঠ-রিং: দুই স্তরের ঢেউ — কণ্ঠের জোরে কাঁপে, উল্টো দিকে ঘোরে
             p.style = Paint.Style.STROKE
             for (layer in 0 until 2) {
-                val base = ar * (1.12f + 0.05f * layer)
+                val base = ar * (1.05f + 0.03f * layer)
                 val amp = R * (0.008f + 0.05f * e) * (1f + layer * 0.35f)
                 val dir = if (layer == 0) 1f else -1f
                 wave.reset()
@@ -173,11 +173,11 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
             // ৪) ঘূর্ণায়মান চাপ-ফালি: বাইরেরটি এক দিকে, ভেতরেরটি উল্টো দিকে
             p.strokeCap = Paint.Cap.ROUND
             p.strokeWidth = R * 0.014f
-            val ao = ar * 1.30f
+            val ao = ar * 1.11f
             rect.set(cx - ao, cy - ao, cx + ao, cy + ao)
             p.color = RTheme.alpha(color, 0.18f + 0.5f * e)
             for (k in 0 until 3) canvas.drawArc(rect, spin * 0.9f + k * 120f, 38f + 30f * e, false, p)
-            val ao2 = ar * 1.38f
+            val ao2 = ar * 1.16f
             rect.set(cx - ao2, cy - ao2, cx + ao2, cy + ao2)
             p.color = RTheme.alpha(tint, 0.12f + 0.4f * e)
             for (k in 0 until 2) canvas.drawArc(rect, -spin * 0.6f + k * 180f + 40f, 22f + 20f * e, false, p)
@@ -186,7 +186,7 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
             p.style = Paint.Style.FILL
             for (i in 0 until 14) {
                 val inner = i % 2 == 0
-                val orbitR = ar * (if (inner) 1.22f else 1.42f)
+                val orbitR = ar * (if (inner) 1.07f else 1.16f)
                 val dirS = if (inner) 1f else -1f
                 val a = dirS * (t * (if (inner) 0.5f else 0.33f)) + i * 0.9f
                 val tw = 0.5f + 0.5f * sin(t * 4.2f + i * 2.3f)
