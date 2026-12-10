@@ -18,11 +18,19 @@ jobs:
         id: build
         continue-on-error: true
         run: gradle assembleDebug --console=plain --warning-mode=none > build.log 2>&1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
       - name: Errors (ভুলগুলো এখানে দেখুন)
         if: steps.build.outcome == 'failure'
         run: |
           echo "=========== ভুলের তালিকা ==========="
           grep -E "^e: |error:|What went wrong|Execution failed|Unresolved|Could not" -A3 build.log | head -80
+          echo "=========== লগের শেষ ৮০ লাইন ==========="
+          tail -n 80 build.log
           exit 1
       - uses: actions/upload-artifact@v4
         with:

@@ -117,6 +117,12 @@ object Prefs {
     fun chargeTalk(c: Context) = bool(c, "chargeTalk", true)
     fun setChargeTalk(c: Context, v: Boolean) = setBool(c, "chargeTalk", v)
     fun fullDuplex(c: Context) = bool(c, "fullDuplex", false)
+    /** কণ্ঠ দিয়ে অ্যাডমিন চেনা (ডিফল্ট চালু) */
+    fun voiceGate(c: Context) = bool(c, "voiceGate", true)
+    fun setVoiceGate(c: Context, v: Boolean) = setBool(c, "voiceGate", v)
+    /** অচেনা কণ্ঠে ব্যক্তিগত তথ্য/সংবেদনশীল ফোন-কাজ না করতে রত্নাকে বলা (ডিফল্ট চালু) */
+    fun voiceRestrict(c: Context) = bool(c, "voiceRestrict", true)
+    fun setVoiceRestrict(c: Context, v: Boolean) = setBool(c, "voiceRestrict", v)
     fun setFullDuplex(c: Context, v: Boolean) = setBool(c, "fullDuplex", v)
     fun webSearch(c: Context) = bool(c, "search", true)
     fun setWebSearch(c: Context, v: Boolean) = setBool(c, "search", v)

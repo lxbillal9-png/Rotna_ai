@@ -266,6 +266,7 @@ class RatnaLiveService : Service() {
             attempts.getOrNull(attemptIdx)?.let { Prefs.setLastGood(applicationContext, "${it.first}|${if (it.second) 1 else 0}") }
             RatnaState.setPhase(RatnaState.Phase.LISTENING, "শুনছি...")
             startRecorder()
+            VoiceGate.onSessionReady()
             pendingText?.let { client?.sendText(it); pendingText = null }
         }
         override fun onAudio(pcm: ByteArray) {
@@ -396,6 +397,7 @@ class RatnaLiveService : Service() {
 
     private fun startRecorder() {
         if (recordThread?.isAlive == true) return
+        VoiceGate.begin(applicationContext)
         recordThread = Thread {
             val rate = 16000
             val min = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
@@ -423,7 +425,7 @@ class RatnaLiveService : Service() {
                     val open = !muted && !gated && c != null && c.ready
                     if (open) {
                         c!!.sendAudio(buf, n)
-                        if (RatnaState.phase != RatnaState.Phase.SPEAKING) RatnaState.level = rms(buf, n)
+                        if (RatnaState.phase != RatnaState.Phase.SPEAKING) { RatnaState.level = rms(buf, n); VoiceGate.feed(buf, n) }
                     } else if (wasOpen && muted) {
                         c?.sendAudioEnd()
                     }

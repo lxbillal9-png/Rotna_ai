@@ -64,6 +64,12 @@ class SettingsActivity : AppCompatActivity() {
     private var keyStatus: String? = null
 
     private val permLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { render() }
+    private val pickVoice = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            Toast.makeText(this, "কণ্ঠ-নমুনা বিশ্লেষণ চলছে… একটু অপেক্ষা করুন", Toast.LENGTH_SHORT).show()
+            VoiceEnroll.fromFile(this, uri) { ok, msg -> Toast.makeText(this, (if (ok) "✓ " else "✗ ") + msg, Toast.LENGTH_LONG).show(); render() }
+        }
+    }
 
     private fun granted(p: String) = ContextCompat.checkSelfPermission(this, p) == PackageManager.PERMISSION_GRANTED
 
@@ -191,6 +197,35 @@ class SettingsActivity : AppCompatActivity() {
             }
             divider()
             toggle("ইন্টারনেট সার্চ", "খবর, আবহাওয়া, তাজা তথ্যের জন্য", Prefs.webSearch(this@SettingsActivity)) { Prefs.setWebSearch(this@SettingsActivity, it) }
+        }
+
+        section("অ্যাডমিন কণ্ঠ (বস বিলাল)") {
+            val custom = VoiceProfileStore.isCustom(this@SettingsActivity)
+            row("কণ্ঠ দিয়ে অ্যাডমিন চেনা", if (custom) "নিজের তৈরি নমুনা ব্যবহার হচ্ছে • সব ফোনের ভেতরে, অফলাইনে" else "অ্যাপের মূল অ্যাডমিন-নমুনা ব্যবহার হচ্ছে • সব ফোনের ভেতরে, অফলাইনে",
+                chip(Prefs.voiceGate(this@SettingsActivity), "চালু", "বন্ধ"))
+            divider()
+            toggle("কণ্ঠ শনাক্তকরণ চালু", "বন্ধ করলে রত্না সবাইকে আগের মতোই একইভাবে গ্রহণ করবে", Prefs.voiceGate(this@SettingsActivity)) { Prefs.setVoiceGate(this@SettingsActivity, it) }
+            divider()
+            toggle("অচেনা কণ্ঠে সংবেদনশীল কাজ নয়", "অচেনা কেউ হলে ব্যক্তিগত তথ্য ও কল/এসএমএস/আনইনস্টলের মতো কাজ রত্না করবে না", Prefs.voiceRestrict(this@SettingsActivity)) { Prefs.setVoiceRestrict(this@SettingsActivity, it) }
+            divider()
+            row("নতুন কণ্ঠ-নমুনা (অডিও ফাইল)", "৩০–৬০ সেকেন্ডের পরিষ্কার রেকর্ডিং বাছুন (m4a, mp3, wav…)", value("বাছুন")) {
+                GemDialog.confirm(this@SettingsActivity, "কণ্ঠ-নমুনা বদলাবেন?", "আগের অ্যাডমিন-প্রোফাইল বদলে যাবে। শুধু নিজের কণ্ঠের ফাইল দিন।", "ফাইল বাছো") { pickVoice.launch("audio/*") }
+            }
+            divider()
+            row("মাইকে ৩০ সেকেন্ড রেকর্ড করো", "শান্ত জায়গায় স্বাভাবিকভাবে কথা বলুন (রত্না বন্ধ থাকতে হবে)", value("শুরু")) {
+                GemDialog.confirm(this@SettingsActivity, "রেকর্ড শুরু?", "এখন থেকে ৩০ সেকেন্ড স্বাভাবিকভাবে কথা বলুন। আগের প্রোফাইল বদলে যাবে।", "শুরু করো") {
+                    Toast.makeText(this@SettingsActivity, "রেকর্ড চলছে… ৩০ সেকেন্ড কথা বলুন", Toast.LENGTH_LONG).show()
+                    VoiceEnroll.fromMic(this@SettingsActivity, 30) { ok, msg -> Toast.makeText(this@SettingsActivity, (if (ok) "✓ " else "✗ ") + msg, Toast.LENGTH_LONG).show(); render() }
+                }
+            }
+            if (custom) {
+                divider()
+                row("মূল নমুনায় ফিরে যাও", "নিজের তৈরি প্রোফাইল বাদ দিয়ে অ্যাপের সঙ্গে আসা অ্যাডমিন-নমুনা", value("ফেরো")) {
+                    val ok = VoiceProfileStore.resetToBundled(this@SettingsActivity)
+                    Toast.makeText(this@SettingsActivity, if (ok) "মূল অ্যাডমিন-নমুনায় ফেরা হয়েছে" else "মূল নমুনা পাওয়া যায়নি", Toast.LENGTH_LONG).show()
+                    render()
+                }
+            }
         }
 
         section("ফোন কন্ট্রোল ও অনুমতি") {
