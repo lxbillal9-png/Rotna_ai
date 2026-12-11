@@ -372,8 +372,8 @@ class SettingsActivity : AppCompatActivity() {
         RatnaAccess.userTyping = true                    // লাইভ চললেও এখন কীবোর্ড আসতে দাও
         RatnaAccess.instance?.setKeyboardHidden(false)
         GemDialog.keyEntry(this, Prefs.apiKey(this),
-            onDismiss = { RatnaAccess.userTyping = false; RatnaAccess.instance?.applyKeyboardPolicy(); keyStatus = null; render() }
-        ) { raw, report ->
+            onDismiss = { RatnaAccess.userTyping = false; RatnaAccess.instance?.applyKeyboardPolicy(); keyStatus = null; render() },
+            verify = { raw, report ->
             val k = GeminiApi.extractKey(raw)
             if (k == null) { report("✗ বক্সে Key পাইনি। Key কপি করে এখানে বসান।", false); return@keyEntry }
             val app = applicationContext
@@ -393,7 +393,7 @@ class SettingsActivity : AppCompatActivity() {
                     }
                 }
             }.start()
-        }
+        })
     }
 
     /** Key সেভ আছে; এখন Google-এ যাচাই করে, চলার মতো লাইভ-মডেলের তালিকা ক্যাশ করে। */
