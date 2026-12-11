@@ -62,6 +62,9 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
         super.onAttachedToWindow()
         pal = RTheme.current(context)
         last = System.nanoTime()
+        // রশ্মি ভিউয়ের সীমার একটু বাইরে যেতে পারে — তাই ওপরের লেআউটগুলো ছাঁটা বন্ধ
+        var v = parent
+        while (v is android.view.ViewGroup) { v.clipChildren = false; v.clipToPadding = false; v = v.parent }
         postInvalidateOnAnimation()
     }
 
@@ -73,13 +76,6 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
         RatnaState.Phase.SPEAKING -> pal.accent
         RatnaState.Phase.MUTED -> Color.parseColor("#6B6F80")
         RatnaState.Phase.ERROR -> Color.parseColor("#FF4D4D")
-    }
-
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        // রশ্মি ভিউয়ের সীমার একটু বাইরে যেতে পারে — তাই ওপরের লেআউটগুলো ছাঁটা বন্ধ
-        var v = parent
-        while (v is android.view.ViewGroup) { v.clipChildren = false; v.clipToPadding = false; v = v.parent }
     }
 
     override fun onDraw(canvas: Canvas) {
