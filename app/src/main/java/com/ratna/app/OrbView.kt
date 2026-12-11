@@ -75,6 +75,13 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
         RatnaState.Phase.ERROR -> Color.parseColor("#FF4D4D")
     }
 
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        // রশ্মি ভিউয়ের সীমার একটু বাইরে যেতে পারে — তাই ওপরের লেআউটগুলো ছাঁটা বন্ধ
+        var v = parent
+        while (v is android.view.ViewGroup) { v.clipChildren = false; v.clipToPadding = false; v = v.parent }
+    }
+
     override fun onDraw(canvas: Canvas) {
         val now = System.nanoTime()
         val dt = ((now - last) / 1e9f).coerceIn(0f, 0.05f)
@@ -101,6 +108,7 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
         val cx = width / 2f
         val cy = height / 2f
         val R = min(width, height) / 2f * 0.96f
+        val Rout = min(width, height) / 2f * 1.09f      // কথা বলার সময় রশ্মি/রিং এই সীমা পর্যন্ত যায় (ভিউয়ের একটু বাইরেও আঁকা হয়)
         if (R <= 0f) { postInvalidateOnAnimation(); return }
 
         // আভা
@@ -113,6 +121,7 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
         if (!mini) {
             val ar = R * 0.78f                       // ছবির গোল ফ্রেম (আরও বড়)
             val e = energy.coerceIn(0f, 1f)
+            val eb = (e * 1.7f).coerceIn(0f, 1f)           // স্বাভাবিক কথার জোরেই রশ্মি পুরো পথ ছোঁয়ার জন্য বাড়ানো
             val talking = ph == RatnaState.Phase.SPEAKING
             val live = talking || e > 0.1f
             val tint = RTheme.mix(color, Color.WHITE, 0.3f)
@@ -123,9 +132,9 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
                 p.style = Paint.Style.STROKE
                 for (k in 0 until 2) {
                     val f = ((t * 0.8f + k / 2f) % 1f)
-                    val rr = ar * 1.04f + (R * 0.98f - ar * 1.04f) * f
+                    val rr = ar * 1.04f + (Rout * 0.99f - ar * 1.04f) * f
                     p.strokeWidth = R * 0.010f
-                    p.color = RTheme.alpha(color, (1f - f) * (0.12f + 0.5f * e))
+                    p.color = RTheme.alpha(color, (1f - f) * (0.12f + 0.5f * eb))
                     canvas.drawCircle(cx, cy, rr, p)
                 }
             }
@@ -139,7 +148,10 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
                 val a = rot + i * (twoPi / rays)
                 val big = i % 2 == 0
                 val pulse = 0.5f + 0.5f * sin(t * 3.1f + i * 1.7f)
-                val ln = R * ((if (big) 0.10f else 0.055f) + (if (big) 0.12f else 0.075f) * e * (0.4f + 0.6f * pulse))
+                val room = Rout - r1
+                val idleLn = R * (if (big) 0.10f else 0.055f)
+                val maxLn = if (big) room else room * 0.72f
+                val ln = idleLn + (maxLn - idleLn).coerceAtLeast(0f) * eb * (0.6f + 0.4f * pulse)
                 val rm = r1 + ln * 0.32f
                 val rt = r1 + ln
                 val w = if (big) 0.075f else 0.055f
