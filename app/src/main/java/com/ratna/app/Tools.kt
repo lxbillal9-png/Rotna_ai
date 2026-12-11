@@ -63,6 +63,8 @@ object Tools {
         "remember" -> { Prefs.addMemory(c, a.optString("fact")); "মনে রাখলাম" }
         "forget" -> if (Prefs.removeMemoryLike(c, a.optString("text"))) "ভুলে গেলাম" else "এমন কিছু মনে ছিল না"
         "stop_assistant" -> { RatnaLiveService.instance?.stopSoon(3500); "বন্ধ করছি" }
+        "verify_admin_face" -> AdminTools.verifyFace(c)
+        "self_analysis" -> AdminTools.selfAnalysis(c)
         else -> MoreTools.run(c, name, a) ?: "অজানা টুল: $name"
     }
 

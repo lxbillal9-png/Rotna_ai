@@ -48,6 +48,7 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
     private val mouthX = 328f
     private val mouthY = 246f
     private var mouth = 0f
+    private var head = 0f   // মাথার স্বাভাবিক নড়াচড়ার মাত্রা (কথা বলার সময় ১, নইলে ধীরে ০)
     private val src = android.graphics.Rect()
     private val dst = RectF()
     private val clip = Path()
@@ -257,6 +258,17 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
                 dst.set(cx - arp, cy - arp, cx + arp, cy + arp)
                 clip.reset(); clip.addCircle(cx, cy, arp, Path.Direction.CW)
                 canvas.save(); canvas.clipPath(clip)
+                // কথা বলার সময় মাথা/কাঁধ সামান্য দোলে ও মৃদু নড করে; কথা শেষ হলে ধীরে স্বাভাবিক অবস্থায় ফেরে (ক্লিপ অপরিবর্তিত, তাই ফ্রেমের বাইরে যায় না)
+                head += ((if (ph == RatnaState.Phase.SPEAKING) 1f else 0f) - head) * min(1f, dt * 4f)
+                if (head > 0.01f) {
+                    val sway = (sin(t * 0.9f) * 1.1f + sin(t * 1.9f + 1f) * 0.5f) * head
+                    val nod = sin(t * 2.3f) * 0.006f * arp * head * (0.4f + e)
+                    val dxh = sin(t * 0.7f + 0.5f) * 0.006f * arp * head
+                    canvas.translate(dxh, nod)
+                    canvas.rotate(sway, cx, cy + arp * 0.9f)
+                    val zs = 1f + 0.04f * head
+                    canvas.scale(zs, zs, cx, cy + arp * 0.5f)
+                }
                 p.reset(); p.isAntiAlias = true; p.isFilterBitmap = true
                 canvas.drawBitmap(bmp, src, dst, p)
                 // শুধু কথা বলার সময়, কণ্ঠের জোর অনুযায়ী ঠোঁট/মুখ খোলে-বন্ধ হয়

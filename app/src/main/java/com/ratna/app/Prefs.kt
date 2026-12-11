@@ -57,10 +57,27 @@ object Prefs {
     fun setLastGood(c: Context, v: String) = sp(c).edit().putString("lastGood", v).apply()
     fun setLiveModels(c: Context, l: List<String>) = sp(c).edit().putString("liveModels", l.joinToString(",")).apply()
 
-    fun apiKey(c: Context) = sp(c).getString("key", "") ?: ""
+    /** API Key: Keystore দিয়ে এনক্রিপ্ট করা অবস্থায় রাখা হয়; আগের সাধারণ লেখা Key পেলে একবার এনক্রিপ্ট করে সরিয়ে দেয়। */
+    fun apiKey(c: Context): String {
+        val s = sp(c)
+        val enc = s.getString("key_enc", "") ?: ""
+        if (enc.isNotEmpty()) {
+            val d = KeyVault.decrypt(enc)
+            if (d != null) return d
+        }
+        val plain = s.getString("key", "") ?: ""
+        if (plain.isNotEmpty()) {
+            val e2 = KeyVault.encrypt(plain)
+            if (e2 != null) s.edit().putString("key_enc", e2).remove("key").apply()
+        }
+        return plain
+    }
     fun setApiKey(c: Context, v: String) {
-        if (v.trim() != apiKey(c)) sp(c).edit().remove("lastGood").remove("liveModels").remove("textModels").remove("imageModels").remove("textModel").apply()
-        sp(c).edit().putString("key", v.trim()).apply()
+        val nv = v.trim()
+        if (nv != apiKey(c)) sp(c).edit().remove("lastGood").remove("liveModels").remove("textModels").remove("imageModels").remove("textModel").apply()
+        val e = if (nv.isEmpty()) null else KeyVault.encrypt(nv)
+        if (e != null) sp(c).edit().putString("key_enc", e).remove("key").apply()
+        else sp(c).edit().putString("key", nv).remove("key_enc").apply()
     }
 
     fun model(c: Context) = sp(c).getString("model", "") ?: ""
