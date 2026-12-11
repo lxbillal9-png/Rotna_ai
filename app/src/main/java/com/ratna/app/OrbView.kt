@@ -58,6 +58,17 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
     private val ray = Path()
     private val spark = Path()
 
+    // হীরা-আকৃতির রশ্মি-ফলক: কেন্দ্র থেকে r0 দূরে শুরু, rm-এ সবচেয়ে চওড়া, rt-এ ডগা
+    private fun drawBlade(canvas: Canvas, cx: Float, cy: Float, a: Float, r0: Float, rm: Float, rt: Float, w: Float) {
+        ray.reset()
+        ray.moveTo(cx + cos(a) * r0, cy + sin(a) * r0)
+        ray.lineTo(cx + cos(a - w) * rm, cy + sin(a - w) * rm)
+        ray.lineTo(cx + cos(a) * rt, cy + sin(a) * rt)
+        ray.lineTo(cx + cos(a + w) * rm, cy + sin(a + w) * rm)
+        ray.close()
+        canvas.drawPath(ray, p)
+    }
+
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         pal = RTheme.current(context)
@@ -123,42 +134,47 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
             val tint = RTheme.mix(color, Color.WHITE, 0.3f)
             val twoPi = (2.0 * PI).toFloat()
 
-            // ১) বাইরের দিকে ছড়ানো দাব-দাব ঢেউ-রিং (কথা বলার সময়)
+            // ১) বাইরের দিকে ছড়ানো ভারী দাব-দাব ঢেউ-রিং (কথা বলার সময়) — ৩টি, শুরুতে মোটা, দূরে গিয়ে সরু ও ফিকে
             if (live) {
                 p.style = Paint.Style.STROKE
-                for (k in 0 until 2) {
-                    val f = ((t * 0.8f + k / 2f) % 1f)
+                for (k in 0 until 3) {
+                    val f = ((t * 0.8f + k / 3f) % 1f)
                     val rr = ar * 1.04f + (Rout * 0.99f - ar * 1.04f) * f
-                    p.strokeWidth = R * 0.010f
-                    p.color = RTheme.alpha(color, (1f - f) * (0.12f + 0.5f * eb))
+                    p.strokeWidth = R * (0.030f - 0.018f * f)
+                    p.color = RTheme.alpha(color, (1f - f) * (0.22f + 0.65f * eb))
                     canvas.drawCircle(cx, cy, rr, p)
                 }
             }
 
-            // ২) রত্ন-ফলক রশ্মি: ১২টি হীরা-আকৃতির রশ্মি, লম্বা-খাটো পর্যায়ক্রমে, ধীরে ঘুরছে; কণ্ঠের জোরে দৈর্ঘ্য বাড়ে
+            // ২) নতুন ভারী রশ্মি: ২৪টি ফলক (বড়-ছোট পর্যায়ক্রমে), প্রতিটি তিন স্তরে — আভা + মোটা শরীর + উজ্জ্বল কেন্দ্র; ডগায় জ্বলজ্বলে বিন্দু
             p.style = Paint.Style.FILL
             val rot = Math.toRadians((spin * 0.25f).toDouble()).toFloat()
-            val rays = 12
+            val rays = 24
             val r1 = ar * 1.03f
+            val room = Rout - r1
+            val core = RTheme.mix(color, Color.WHITE, 0.75f)
             for (i in 0 until rays) {
                 val a = rot + i * (twoPi / rays)
                 val big = i % 2 == 0
-                val pulse = 0.5f + 0.5f * sin(t * 3.1f + i * 1.7f)
-                val room = Rout - r1
-                val idleLn = R * (if (big) 0.10f else 0.055f)
-                val maxLn = if (big) room else room * 0.72f
-                val ln = idleLn + (maxLn - idleLn).coerceAtLeast(0f) * eb * (0.6f + 0.4f * pulse)
-                val rm = r1 + ln * 0.32f
+                val pulse = 0.5f + 0.5f * sin(t * 3.4f + i * 1.7f)
+                val idleLn = R * (if (big) 0.15f else 0.09f)
+                val maxLn = if (big) room else room * 0.75f
+                val ln = idleLn + (maxLn - idleLn).coerceAtLeast(0f) * eb * (0.55f + 0.45f * pulse)
+                val rm = r1 + ln * 0.30f
                 val rt = r1 + ln
-                val w = if (big) 0.075f else 0.055f
-                ray.reset()
-                ray.moveTo(cx + cos(a) * r1, cy + sin(a) * r1)
-                ray.lineTo(cx + cos(a - w) * rm, cy + sin(a - w) * rm)
-                ray.lineTo(cx + cos(a) * rt, cy + sin(a) * rt)
-                ray.lineTo(cx + cos(a + w) * rm, cy + sin(a + w) * rm)
-                ray.close()
-                p.color = RTheme.alpha(if (big) tint else color, (0.28f + 0.6f * e) * (if (big) 1f else 0.8f))
-                canvas.drawPath(ray, p)
+                val w = if (big) 0.085f else 0.052f
+                val vis = 0.50f + 0.50f * e
+                p.color = RTheme.alpha(color, 0.26f * vis)
+                drawBlade(canvas, cx, cy, a, r1, rm, rt + R * 0.02f, w * 1.9f)
+                p.color = RTheme.alpha(if (big) tint else color, (0.55f + 0.4f * e) * (if (big) 1f else 0.85f))
+                drawBlade(canvas, cx, cy, a, r1, rm, rt, w)
+                p.color = RTheme.alpha(core, 0.45f + 0.5f * e)
+                drawBlade(canvas, cx, cy, a, r1, r1 + ln * 0.22f, r1 + ln * 0.82f, w * 0.38f)
+                if (big && eb > 0.12f) {
+                    val bd = rt + R * (0.03f + 0.02f * pulse)
+                    p.color = RTheme.alpha(Color.WHITE, 0.25f + 0.65f * eb * pulse)
+                    canvas.drawCircle(cx + cos(a) * bd, cy + sin(a) * bd, R * (0.009f + 0.012f * pulse), p)
+                }
             }
 
             // ৩) তরল কণ্ঠ-রিং: দুই স্তরের ঢেউ — কণ্ঠের জোরে কাঁপে, উল্টো দিকে ঘোরে
@@ -180,14 +196,14 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
                     if (st == 0) wave.moveTo(x, y) else wave.lineTo(x, y)
                 }
                 wave.close()
-                p.strokeWidth = R * (0.010f + 0.006f * layer)
-                p.color = RTheme.alpha(if (layer == 0) color else tint, (0.25f + 0.6f * e) * (if (live) 1f else 0.5f))
+                p.strokeWidth = R * (0.018f + 0.008f * layer)
+                p.color = RTheme.alpha(if (layer == 0) color else tint, (0.40f + 0.55f * e) * (if (live) 1f else 0.55f))
                 canvas.drawPath(wave, p)
             }
 
             // ৪) ঘূর্ণায়মান চাপ-ফালি: বাইরেরটি এক দিকে, ভেতরেরটি উল্টো দিকে
             p.strokeCap = Paint.Cap.ROUND
-            p.strokeWidth = R * 0.014f
+            p.strokeWidth = R * 0.022f
             val ao = ar * 1.14f
             rect.set(cx - ao, cy - ao, cx + ao, cy + ao)
             p.color = RTheme.alpha(color, 0.18f + 0.5f * e)
