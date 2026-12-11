@@ -263,7 +263,7 @@ class FaceVerifyActivity : AppCompatActivity() {
                 } else {
                     val tok = j!!.optString("session_token")
                     if (tok.isEmpty()) { fail("সার্ভারের উত্তর ভুল"); return@runOnUiThread }
-                    AdminSession.activate(applicationContext, tok, j.optLong("expires_in", 3600))
+                    AdminSession.activate(applicationContext)
                     finished = true
                     setPrompt("সফল! অ্যাডমিন মোড চালু হয়েছে ✔")
                     main.postDelayed({ finish() }, 1300)

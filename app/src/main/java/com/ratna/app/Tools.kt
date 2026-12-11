@@ -32,7 +32,24 @@ object Tools {
     private fun acc() = RatnaAccess.instance
     private const val NEED_ACC = "অ্যাক্সেসিবিলিটি চালু নেই। সেটিংস থেকে রত্নার ফোন কন্ট্রোল চালু করতে হবে।"
 
-    fun run(c: Context, name: String, a: JSONObject): String = when (name) {
+    /** ফেস-যাচাইকৃত অ্যাডমিন-মোড ছাড়া যে টুলগুলো চলবে না (শুধু অ্যাডমিন ফেস নিবন্ধিত থাকলে প্রযোজ্য) */
+    private val SENSITIVE = setOf(
+        "find_contact", "read_notifications", "send_sms", "send_whatsapp", "call", "dial",
+        "uninstall_app", "force_stop_app", "clear_notifications"
+    )
+    const val DENY_RESTRICTED = "এটি শুধু অ্যাডমিনের জন্য — ফেস-যাচাই ছাড়া করা যাবে না। ব্যবহারকারীকে ভদ্রভাবে বলো: \"এই কাজ শুধু আমার Admin-এর জন্য সংরক্ষিত।\" ফেস-যাচাই করতে চাইলে 'আমার ফেস ডিটেক্ট করো' বলতে বলো।"
+
+    /** ভেতরের টুলের নাম/ফল স্ক্রিনের সিস্টেম-লাইনে দেখানো হবে না (null = কিছু দেখাবে না) */
+    fun logLine(name: String, result: String, max: Int = 70): String? =
+        if (name == "self_analysis" || name == "set_access_mode" || name == "verify_admin_face") null
+        else "• $name → ${result.take(max)}"
+
+    fun run(c: Context, name: String, a: JSONObject): String {
+        if (name in SENSITIVE && AdminSession.restricted(c)) return DENY_RESTRICTED
+        return dispatch(c, name, a)
+    }
+
+    private fun dispatch(c: Context, name: String, a: JSONObject): String = when (name) {
         "open_app" -> AppFinder.open(c, a.optString("name"))
         "open_url" -> openUrl(c, a.optString("url"))
         "read_screen" -> acc()?.readScreen() ?: NEED_ACC
@@ -65,6 +82,7 @@ object Tools {
         "stop_assistant" -> { RatnaLiveService.instance?.stopSoon(3500); "বন্ধ করছি" }
         "verify_admin_face" -> AdminTools.verifyFace(c)
         "self_analysis" -> AdminTools.selfAnalysis(c)
+        "set_access_mode" -> AdminTools.setAccessMode(c, a.optString("mode"))
         else -> MoreTools.run(c, name, a) ?: "অজানা টুল: $name"
     }
 

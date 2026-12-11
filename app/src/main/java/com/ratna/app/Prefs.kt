@@ -80,25 +80,6 @@ object Prefs {
         else sp(c).edit().putString("key", nv).remove("key_enc").apply()
     }
 
-
-    /** OpenRouter API Key — আলাদা এনক্রিপ্টেড ভল্টে রাখা হয় */
-    fun openRouterApiKey(c: Context): String {
-        val s = sp(c)
-        val enc = s.getString("or_key_enc", "") ?: ""
-        if (enc.isNotEmpty()) KeyVault.decrypt(enc)?.let { return it }
-        return s.getString("or_key", "") ?: ""
-    }
-    fun setOpenRouterApiKey(c: Context, v: String) {
-        val nv = v.trim()
-        val enc = if (nv.isEmpty()) null else KeyVault.encrypt(nv)
-        if (enc != null) sp(c).edit().putString("or_key_enc", enc).remove("or_key").apply()
-        else sp(c).edit().putString("or_key", nv).remove("or_key_enc").apply()
-    }
-    fun openRouterModel(c: Context): String =
-        sp(c).getString("or_model", "openai/gpt-oss-20b:free") ?: "openai/gpt-oss-20b:free"
-    fun setOpenRouterModel(c: Context, v: String) =
-        sp(c).edit().putString("or_model", v.trim()).apply()
-
     fun model(c: Context) = sp(c).getString("model", "") ?: ""
     fun setModel(c: Context, v: String) = sp(c).edit().putString("model", v.trim()).apply()
 
@@ -153,12 +134,6 @@ object Prefs {
     fun chargeTalk(c: Context) = bool(c, "chargeTalk", true)
     fun setChargeTalk(c: Context, v: Boolean) = setBool(c, "chargeTalk", v)
     fun fullDuplex(c: Context) = bool(c, "fullDuplex", false)
-    /** কণ্ঠ দিয়ে অ্যাডমিন চেনা (ডিফল্ট চালু) */
-    fun voiceGate(c: Context) = bool(c, "voiceGate", true)
-    fun setVoiceGate(c: Context, v: Boolean) = setBool(c, "voiceGate", v)
-    /** অচেনা কণ্ঠে ব্যক্তিগত তথ্য/সংবেদনশীল ফোন-কাজ না করতে রত্নাকে বলা (ডিফল্ট চালু) */
-    fun voiceRestrict(c: Context) = bool(c, "voiceRestrict", true)
-    fun setVoiceRestrict(c: Context, v: Boolean) = setBool(c, "voiceRestrict", v)
     fun setFullDuplex(c: Context, v: Boolean) = setBool(c, "fullDuplex", v)
     fun webSearch(c: Context) = bool(c, "search", true)
     fun setWebSearch(c: Context, v: Boolean) = setBool(c, "search", v)

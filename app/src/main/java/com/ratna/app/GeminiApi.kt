@@ -64,26 +64,6 @@ object GeminiApi {
         }
     }
 
-
-    /** OpenRouter Key যাচাই: /models endpoint-এ অনুমতি পরীক্ষা */
-    fun checkOpenRouter(key: String): Check = try {
-        val req = Request.Builder().url("https://openrouter.ai/api/v1/models")
-            .header("Authorization", "Bearer $key")
-            .header("HTTP-Referer", "https://ratna.ai")
-            .header("X-Title", "Ratna AI").get().build()
-        http.newCall(req).execute().use { r ->
-            val body = r.body?.string().orEmpty()
-            if (r.isSuccessful) Check(Kind.OK, "OpenRouter Key ঠিক আছে ✓", emptyList())
-            else {
-                val msg = try { JSONObject(body).optJSONObject("error")?.optString("message").orEmpty() } catch (_: Exception) { "" }
-                val bad = r.code == 401 || r.code == 403
-                Check(if (bad) Kind.BAD_KEY else Kind.NET, "OpenRouter বলছে (${r.code}): ${msg.take(100)}", emptyList())
-            }
-        }
-    } catch (e: Exception) {
-        Check(Kind.NET, "ইন্টারনেট সমস্যা: ${(e.message ?: "").take(80)}", emptyList())
-    }
-
     /** generateContent চালায় এমন মডেল থেকে: চ্যাটের টেক্সট-মডেল ও ছবির মডেল আলাদা করে সাজানো */
     private fun parseText(body: String): Pair<List<String>, List<String>> {
         val text = ArrayList<String>()

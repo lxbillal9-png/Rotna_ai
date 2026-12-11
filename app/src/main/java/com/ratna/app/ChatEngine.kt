@@ -47,7 +47,7 @@ object ChatEngine {
 
     private val TEXT_MODELS = listOf("gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash")
     private val IMAGE_MODELS = listOf("gemini-2.5-flash-image", "gemini-3.1-flash-image")
-    private val HIDE = setOf("stop_assistant", "look_at_screen", "write_in_chat")
+    private val HIDE = setOf("stop_assistant", "write_in_chat")
 
     @Volatile var busy = false
         private set
@@ -244,7 +244,14 @@ object ChatEngine {
             onDone?.let { cb -> main.post { cb("আগের উত্তর এখনো আসছে, একটু অপেক্ষা করুন") } }
             return
         }
-        if (Prefs.apiKey(app).isBlank() && Prefs.openRouterApiKey(app).isBlank()) {
+        if (!AdminSession.online(app)) {
+            // ইন্টারনেট নেই: স্থানীয় সীমিত উত্তর, নইলে পরিষ্কার বার্তা (অনর্থক রিট্রাই/ঝুলে থাকা নয়)
+            val local = OfflineBrain.answer(app, lastUserText(app))
+            if (local != null) ChatStore.add(app, "model", local, notify = true)
+            onDone?.let { cb -> main.post { cb(if (local != null) null else OfflineBrain.NO_NET) } }
+            return
+        }
+        if (Prefs.apiKey(app).isBlank()) {
             onDone?.let { cb -> main.post { cb("আগে সেটিংসে Gemini API Key দিন") } }
             return
         }
@@ -256,6 +263,11 @@ object ChatEngine {
                 friendly(e)
             } catch (e: SocketTimeoutException) {
                 "Google থেকে সময়মতো উত্তর এল না। ইন্টারনেট দেখে আবার চেষ্টা করুন।"
+            } catch (e: java.io.IOException) {
+                // DNS/সংযোগ/SSL ত্রুটি — নেটওয়ার্ক মাঝপথে গেলে
+                val local = OfflineBrain.answer(app, lastUserText(app))
+                if (local != null) { ChatStore.add(app, "model", local, notify = true); null }
+                else "ইন্টারনেটে সংযোগ হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
             } catch (e: Throwable) {
                 "সমস্যা: ${(e.message ?: e.javaClass.simpleName).take(160)}"
             } finally {
@@ -272,62 +284,36 @@ object ChatEngine {
         runAsync(app) { err -> if (err != null) RatnaState.system(err) }
     }
 
+    private fun lastUserText(c: Context): String =
+        ChatStore.recent(c, 4).lastOrNull { it.role == "user" }?.text.orEmpty()
 
-    /** Gemini সম্পূর্ণ ব্যর্থ হলে OpenRouter Chat Completions-এ সাধারণ টেক্সট উত্তর আনে। */
-    private fun openRouterFallback(c: Context, contents: JSONArray, sys: JSONObject): String {
-        val key = Prefs.openRouterApiKey(c)
-        if (key.isBlank()) throw Exception("OpenRouter Backup Key সেট করা নেই")
-        val messages = JSONArray()
-        val systemText = sys.optJSONArray("parts")?.optJSONObject(0)?.optString("text").orEmpty()
-        if (systemText.isNotBlank()) messages.put(JSONObject().put("role", "system").put("content", systemText))
-        for (i in 0 until contents.length()) {
-            val item = contents.getJSONObject(i)
-            val role = if (item.optString("role") == "model") "assistant" else "user"
-            val parts = item.optJSONArray("parts") ?: continue
-            val text = StringBuilder()
-            for (j in 0 until parts.length()) {
-                val part = parts.optJSONObject(j) ?: continue
-                if (part.has("text")) text.append(part.optString("text")).append("\n")
-            }
-            if (text.isNotBlank()) messages.put(JSONObject().put("role", role).put("content", text.toString().take(6000)))
-        }
-        val payload = JSONObject()
-            .put("model", Prefs.openRouterModel(c))
-            .put("messages", messages)
-            .put("temperature", 0.7)
-        val req = Request.Builder()
-            .url("https://openrouter.ai/api/v1/chat/completions")
-            .header("Authorization", "Bearer $key")
-            .header("HTTP-Referer", "https://ratna.ai")
-            .header("X-Title", "Ratna AI")
-            .post(payload.toString().toRequestBody("application/json".toMediaType()))
-            .build()
-        return http.newCall(req).execute().use { r ->
-            val raw = r.body?.string().orEmpty()
-            if (!r.isSuccessful) {
-                val msg = try { JSONObject(raw).optJSONObject("error")?.optString("message").orEmpty() } catch (_: Exception) { raw.take(160) }
-                throw HttpErr(r.code, "OpenRouter: ${msg.take(160)}")
-            }
-            val answer = JSONObject(raw).optJSONArray("choices")?.optJSONObject(0)
-                ?.optJSONObject("message")?.optString("content").orEmpty().trim()
-            if (answer.isBlank()) throw Exception("OpenRouter থেকে খালি উত্তর এসেছে")
-            answer
-        }
-    }
+    private fun norm(t: String) = t.lowercase().replace(Regex("[\\s\\p{Punct}।]+"), "")
+
+    private val LEAK_MARK = Regex("\\[(গোপন সিস্টেম-নির্দেশ|আত্ম-বিশ্লেষণ রিপোর্ট)[^\\]]*\\]")
+    private val INTERNAL = listOf("self_analysis", "set_access_mode", "verify_admin_face", "systemInstruction")
+
+    /** ভেতরের নির্দেশ/টুলের নাম ভুল করে উত্তরে এসে গেলে বাদ দেয় */
+    private fun clean(t: String): String =
+        t.replace(LEAK_MARK, "").lines().filterNot { l -> INTERNAL.any { l.contains(it) } }.joinToString("\n").trim()
 
     // ---------------- মূল লুপ ----------------
     private fun run(c: Context): String? {
         val contents = JSONArray()
         var lastRole = ""
-        for (m in ChatStore.recent(c, 24)) {
+        val hist = ChatStore.recent(c, 24)
+        for ((idx, m) in hist.withIndex()) {
             val role = if (m.role == "user") "user" else "model"
-            val txt = if (m.text.isBlank() && m.image != null) "[ছবি তৈরি করা হয়েছিল]" else m.text
+            var txt = if (m.text.isBlank() && m.image != null) "[ছবি তৈরি করা হয়েছিল]" else m.text
             if (txt.isBlank()) continue
             if (contents.length() == 0 && role != "user") continue
+            // আগের ব্যর্থ/অনুত্তরিত বার্তা নতুন বার্তার সঙ্গে মিশে গেলে মডেল পুরনো প্রশ্নের উত্তরই বারবার দিত — তাই চিহ্নিত করে আলাদা রাখি
+            if (role == "user" && idx < hist.lastIndex && hist.drop(idx + 1).firstOrNull()?.role == "user") {
+                txt = "[আগের বার্তা — উত্তর দেওয়া হয়নি]: " + txt
+            }
             if (role == lastRole) {
                 val prev = contents.getJSONObject(contents.length() - 1)
                 val p = prev.getJSONArray("parts").getJSONObject(0)
-                p.put("text", p.optString("text") + "\n" + txt)
+                p.put("text", p.optString("text") + "\n" + txt.take(6000))
             } else {
                 contents.put(JSONObject().put("role", role)
                     .put("parts", JSONArray().put(JSONObject().put("text", txt.take(6000)))))
@@ -339,22 +325,26 @@ object ChatEngine {
         val sys = JSONObject().put("parts", JSONArray().put(JSONObject().put("text", Persona.chatPrompt(c))))
         val tools = JSONArray().put(JSONObject().put("functionDeclarations", declarations()))
 
+        val userTexts = hist.filter { it.role == "user" }.map { norm(it.text) }
+        val lastModel = hist.lastOrNull { it.role == "model" }?.text?.let { norm(it) }.orEmpty()
+        // ব্যবহারকারী নিজে একই প্রশ্ন দুইবার করলে একই উত্তর স্বাভাবিক; নইলে হুবহু পুনরাবৃত্তি আটকাই
+        val newQuestion = userTexts.size < 2 || userTexts[userTexts.lastIndex] != userTexts[userTexts.lastIndex - 1]
+        var dupRetried = false
         var step = 0
         while (step++ < 14) {
             val body = JSONObject().put("systemInstruction", sys).put("contents", contents).put("tools", tools)
             emit("")
-            val turn = try {
-                nextTurn(c, body)
-            } catch (googleError: Exception) {
-                RatnaState.system("Google Gemini কাজ করেনি — OpenRouter Backup চেষ্টা করছি…")
-                val backup = openRouterFallback(c, contents, sys)
-                ChatStore.add(c, "model", backup, notify = true)
-                RatnaState.system("উত্তর এসেছে: OpenRouter (${Prefs.openRouterModel(c)})")
-                return null
-            }
+            val turn = nextTurn(c, body)
             if (turn.calls.isEmpty()) {
-                val t = turn.text.trim()
+                val t = clean(turn.text.trim())
                 if (t.isEmpty()) return "উত্তর আসেনি (${turn.why.ifEmpty { "অজানা কারণ" }})। আবার চেষ্টা করুন।"
+                if (!dupRetried && newQuestion && t.length > 25 && lastModel.isNotEmpty() && norm(t) == lastModel) {
+                    dupRetried = true
+                    contents.put(JSONObject().put("role", "model").put("parts", JSONArray().put(JSONObject().put("text", t))))
+                    contents.put(JSONObject().put("role", "user").put("parts", JSONArray().put(JSONObject().put("text",
+                        "[গোপন নির্দেশ — এ নিয়ে কিছু বলো না] এই উত্তরটি আগের উত্তরের হুবহু একই। ব্যবহারকারীর সবশেষ বার্তার জন্য আলাদা, সরাসরি প্রাসঙ্গিক উত্তর দাও; আগেরটা পুনরাবৃত্তি করো না।")))) 
+                    continue
+                }
                 ChatStore.add(c, "model", t, notify = true)
                 return null
             }
@@ -380,7 +370,7 @@ object ChatEngine {
                         }
                     } else Tools.run(c, name, args)
                 } catch (e: Exception) { "ত্রুটি: ${e.message}" }
-                RatnaState.system("• $name → ${result.take(70)}")
+                Tools.logLine(name, result)?.let { RatnaState.system(it) }
                 val fr = JSONObject().put("name", name).put("response", JSONObject().put("result", result))
                 if (fc.has("id")) fr.put("id", fc.optString("id"))
                 respParts.put(JSONObject().put("functionResponse", fr))

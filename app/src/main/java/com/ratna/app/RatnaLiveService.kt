@@ -71,6 +71,7 @@ class RatnaLiveService : Service() {
     @Volatile private var modelTurnDone = true
     @Volatile private var gateUntil = 0L
     @Volatile private var lastAudioAt = 0L
+    @Volatile private var setupAdminKey = ""
     private var resumeHandle: String? = null
     private var attempts: List<Pair<String, Boolean>> = emptyList()
     private var attemptIdx = 0
@@ -209,6 +210,7 @@ class RatnaLiveService : Service() {
         val (model, search) = attempts[attemptIdx.coerceIn(attempts.indices)]
         val c = LiveClient(Cb(gen))
         client = c
+        setupAdminKey = AdminSession.stateKey()   // সেটআপের সিস্টেম-প্রম্পটে এই অবস্থাই যাচ্ছে
         try {
             c.connect(Prefs.apiKey(this), Persona.buildSetup(this, model, search, resumeHandle))
         } catch (e: Exception) {
@@ -266,7 +268,7 @@ class RatnaLiveService : Service() {
             attempts.getOrNull(attemptIdx)?.let { Prefs.setLastGood(applicationContext, "${it.first}|${if (it.second) 1 else 0}") }
             RatnaState.setPhase(RatnaState.Phase.LISTENING, "শুনছি...")
             startRecorder()
-            VoiceGate.onSessionReady()
+            AdminSession.onLiveReady(setupAdminKey)
             pendingText?.let { client?.sendText(it); pendingText = null }
         }
         override fun onAudio(pcm: ByteArray) {
@@ -308,7 +310,7 @@ class RatnaLiveService : Service() {
             RatnaState.setPhase(RatnaState.Phase.THINKING, "কাজ করছি...")
             toolExec.execute {
                 val result = try { Tools.run(applicationContext, name, args) } catch (e: Exception) { "ত্রুটি: ${e.message}" }
-                RatnaState.system("• $name → ${result.take(80)}")
+                Tools.logLine(name, result, 80)?.let { RatnaState.system(it) }
                 if (cur()) client?.sendToolResponse(id, name, result)
             }
         }
@@ -397,7 +399,6 @@ class RatnaLiveService : Service() {
 
     private fun startRecorder() {
         if (recordThread?.isAlive == true) return
-        VoiceGate.begin(applicationContext)
         recordThread = Thread {
             val rate = 16000
             val min = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
@@ -425,7 +426,7 @@ class RatnaLiveService : Service() {
                     val open = !muted && !gated && c != null && c.ready
                     if (open) {
                         c!!.sendAudio(buf, n)
-                        if (RatnaState.phase != RatnaState.Phase.SPEAKING) { RatnaState.level = rms(buf, n); VoiceGate.feed(buf, n) }
+                        if (RatnaState.phase != RatnaState.Phase.SPEAKING) { RatnaState.level = rms(buf, n) }
                     } else if (wasOpen && muted) {
                         c?.sendAudioEnd()
                     }
