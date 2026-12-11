@@ -41,6 +41,13 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
     private val bmpOpen by lazy { load(R.drawable.ratna_face) }
     private val bmpHalf by lazy { load(R.drawable.ratna_face_half) }
     private val bmpClosed by lazy { load(R.drawable.ratna_face_closed) }
+    // মুখ খোলার ৪ ধাপ (৭৬৮×৭৬৮ ছবির ওপর ছোট প্যাচ; ছবি টানা/বিকৃত হয় না)
+    private val bmpMouth by lazy {
+        arrayOf(R.drawable.ratna_mouth1, R.drawable.ratna_mouth2, R.drawable.ratna_mouth3, R.drawable.ratna_mouth4).map { load(it) }
+    }
+    private val mouthX = 328f
+    private val mouthY = 246f
+    private var mouth = 0f
     private val src = android.graphics.Rect()
     private val dst = RectF()
     private val clip = Path()
@@ -104,7 +111,7 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
         p.shader = null
 
         if (!mini) {
-            val ar = R * 0.84f                       // ছবির গোল ফ্রেম (আরও বড়)
+            val ar = R * 0.78f                       // ছবির গোল ফ্রেম (আরও বড়)
             val e = energy.coerceIn(0f, 1f)
             val talking = ph == RatnaState.Phase.SPEAKING
             val live = talking || e > 0.1f
@@ -132,7 +139,7 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
                 val a = rot + i * (twoPi / rays)
                 val big = i % 2 == 0
                 val pulse = 0.5f + 0.5f * sin(t * 3.1f + i * 1.7f)
-                val ln = R * ((if (big) 0.10f else 0.055f) + (if (big) 0.075f else 0.05f) * e * (0.4f + 0.6f * pulse))
+                val ln = R * ((if (big) 0.10f else 0.055f) + (if (big) 0.12f else 0.075f) * e * (0.4f + 0.6f * pulse))
                 val rm = r1 + ln * 0.32f
                 val rt = r1 + ln
                 val w = if (big) 0.075f else 0.055f
@@ -173,11 +180,11 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
             // ৪) ঘূর্ণায়মান চাপ-ফালি: বাইরেরটি এক দিকে, ভেতরেরটি উল্টো দিকে
             p.strokeCap = Paint.Cap.ROUND
             p.strokeWidth = R * 0.014f
-            val ao = ar * 1.11f
+            val ao = ar * 1.14f
             rect.set(cx - ao, cy - ao, cx + ao, cy + ao)
             p.color = RTheme.alpha(color, 0.18f + 0.5f * e)
             for (k in 0 until 3) canvas.drawArc(rect, spin * 0.9f + k * 120f, 38f + 30f * e, false, p)
-            val ao2 = ar * 1.16f
+            val ao2 = ar * 1.20f
             rect.set(cx - ao2, cy - ao2, cx + ao2, cy + ao2)
             p.color = RTheme.alpha(tint, 0.12f + 0.4f * e)
             for (k in 0 until 2) canvas.drawArc(rect, -spin * 0.6f + k * 180f + 40f, 22f + 20f * e, false, p)
@@ -186,7 +193,7 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
             p.style = Paint.Style.FILL
             for (i in 0 until 14) {
                 val inner = i % 2 == 0
-                val orbitR = ar * (if (inner) 1.07f else 1.16f)
+                val orbitR = ar * (if (inner) 1.10f else 1.21f)
                 val dirS = if (inner) 1f else -1f
                 val a = dirS * (t * (if (inner) 0.5f else 0.33f)) + i * 0.9f
                 val tw = 0.5f + 0.5f * sin(t * 4.2f + i * 2.3f)
@@ -228,6 +235,26 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
                 canvas.save(); canvas.clipPath(clip)
                 p.reset(); p.isAntiAlias = true; p.isFilterBitmap = true
                 canvas.drawBitmap(bmp, src, dst, p)
+                // শুধু কথা বলার সময়, কণ্ঠের জোর অনুযায়ী ঠোঁট/মুখ খোলে-বন্ধ হয়
+                val mt = if (ph == RatnaState.Phase.SPEAKING && RatnaState.level > 0.035f)
+                    (RatnaState.level * 8f).coerceIn(0f, 4f) else 0f
+                mouth += (mt - mouth) * min(1f, dt * 22f)
+                if (mouth > 0.05f) {
+                    val k = (2f * arp) / side
+                    val i0 = mouth.toInt().coerceIn(0, 3)
+                    val fr = mouth - i0
+                    fun patch(idx: Int, a: Float) {
+                        val b = bmpMouth.getOrNull(idx - 1) ?: return
+                        val l = cx - arp + mouthX * k
+                        val tp = cy - arp + mouthY * k
+                        dst.set(l, tp, l + b.width * k, tp + b.height * k)
+                        p.alpha = (255 * a).toInt().coerceIn(0, 255)
+                        canvas.drawBitmap(b, null, dst, p)
+                    }
+                    if (i0 >= 1) patch(i0, 1f)
+                    if (i0 + 1 <= 4) patch(i0 + 1, if (i0 >= 1) fr else fr.coerceAtMost(1f))
+                    p.alpha = 255
+                }
                 canvas.restore()
             }
             p.reset(); p.isAntiAlias = true; p.style = Paint.Style.STROKE
