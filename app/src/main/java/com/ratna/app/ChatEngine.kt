@@ -244,7 +244,7 @@ object ChatEngine {
             onDone?.let { cb -> main.post { cb("আগের উত্তর এখনো আসছে, একটু অপেক্ষা করুন") } }
             return
         }
-        if (Prefs.apiKey(app).isBlank()) {
+        if (Prefs.apiKey(app).isBlank() && Prefs.openRouterApiKey(app).isBlank()) {
             onDone?.let { cb -> main.post { cb("আগে সেটিংসে Gemini API Key দিন") } }
             return
         }
@@ -270,6 +270,49 @@ object ChatEngine {
         val app = c.applicationContext
         ChatStore.add(app, "user", request, notify = true)
         runAsync(app) { err -> if (err != null) RatnaState.system(err) }
+    }
+
+
+    /** Gemini সম্পূর্ণ ব্যর্থ হলে OpenRouter Chat Completions-এ সাধারণ টেক্সট উত্তর আনে। */
+    private fun openRouterFallback(c: Context, contents: JSONArray, sys: JSONObject): String {
+        val key = Prefs.openRouterApiKey(c)
+        if (key.isBlank()) throw Exception("OpenRouter Backup Key সেট করা নেই")
+        val messages = JSONArray()
+        val systemText = sys.optJSONArray("parts")?.optJSONObject(0)?.optString("text").orEmpty()
+        if (systemText.isNotBlank()) messages.put(JSONObject().put("role", "system").put("content", systemText))
+        for (i in 0 until contents.length()) {
+            val item = contents.getJSONObject(i)
+            val role = if (item.optString("role") == "model") "assistant" else "user"
+            val parts = item.optJSONArray("parts") ?: continue
+            val text = StringBuilder()
+            for (j in 0 until parts.length()) {
+                val part = parts.optJSONObject(j) ?: continue
+                if (part.has("text")) text.append(part.optString("text")).append("\n")
+            }
+            if (text.isNotBlank()) messages.put(JSONObject().put("role", role).put("content", text.toString().take(6000)))
+        }
+        val payload = JSONObject()
+            .put("model", Prefs.openRouterModel(c))
+            .put("messages", messages)
+            .put("temperature", 0.7)
+        val req = Request.Builder()
+            .url("https://openrouter.ai/api/v1/chat/completions")
+            .header("Authorization", "Bearer $key")
+            .header("HTTP-Referer", "https://ratna.ai")
+            .header("X-Title", "Ratna AI")
+            .post(payload.toString().toRequestBody("application/json".toMediaType()))
+            .build()
+        return http.newCall(req).execute().use { r ->
+            val raw = r.body?.string().orEmpty()
+            if (!r.isSuccessful) {
+                val msg = try { JSONObject(raw).optJSONObject("error")?.optString("message").orEmpty() } catch (_: Exception) { raw.take(160) }
+                throw HttpErr(r.code, "OpenRouter: ${msg.take(160)}")
+            }
+            val answer = JSONObject(raw).optJSONArray("choices")?.optJSONObject(0)
+                ?.optJSONObject("message")?.optString("content").orEmpty().trim()
+            if (answer.isBlank()) throw Exception("OpenRouter থেকে খালি উত্তর এসেছে")
+            answer
+        }
     }
 
     // ---------------- মূল লুপ ----------------
@@ -300,7 +343,15 @@ object ChatEngine {
         while (step++ < 14) {
             val body = JSONObject().put("systemInstruction", sys).put("contents", contents).put("tools", tools)
             emit("")
-            val turn = nextTurn(c, body)
+            val turn = try {
+                nextTurn(c, body)
+            } catch (googleError: Exception) {
+                RatnaState.system("Google Gemini কাজ করেনি — OpenRouter Backup চেষ্টা করছি…")
+                val backup = openRouterFallback(c, contents, sys)
+                ChatStore.add(c, "model", backup, notify = true)
+                RatnaState.system("উত্তর এসেছে: OpenRouter (${Prefs.openRouterModel(c)})")
+                return null
+            }
             if (turn.calls.isEmpty()) {
                 val t = turn.text.trim()
                 if (t.isEmpty()) return "উত্তর আসেনি (${turn.why.ifEmpty { "অজানা কারণ" }})। আবার চেষ্টা করুন।"

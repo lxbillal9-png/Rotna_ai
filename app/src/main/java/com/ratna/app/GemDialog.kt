@@ -73,9 +73,9 @@ object GemDialog {
      * verify(কাঁচা-লেখা) { বার্তা, সফল-কিনা } — report মূল থ্রেড থেকে ডাকতে হবে।
      */
     fun keyEntry(ctx: Context, initial: String, onDismiss: () -> Unit,
-                 verify: (String, (String, Boolean) -> Unit) -> Unit) {
+                 verify: (String, (String, Boolean) -> Unit) -> Unit, title: String = "Gemini API Key") {
         val pal = RTheme.current(ctx)
-        val (d, box) = shell(ctx, "Gemini API Key")
+        val (d, box) = shell(ctx, title)
         box.addView(Ui.text(ctx, "Key এখানে পেস্ট করুন (বক্সে চেপে ধরে) অথবা কীবোর্ড দিয়ে টাইপ করুন। তারপর \"যাচাই করো\" চাপুন।",
             13f, RTheme.alpha(Color.WHITE, 0.7f)).apply { setPadding(0, Ui.dp(ctx, 8), 0, Ui.dp(ctx, 10)) })
 

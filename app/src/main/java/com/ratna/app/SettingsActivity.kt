@@ -160,7 +160,7 @@ class SettingsActivity : AppCompatActivity() {
         body.removeAllViews()
         val key = Prefs.apiKey(this)
 
-        section("সংযোগ (Gemini)") {
+        section("AI API Settings") {
             row("API Key", keyStatus ?: if (key.isBlank()) "এখনো দেওয়া হয়নি" else "সেট আছে: ${key.take(6)}…${key.takeLast(4)}", chip(key.isNotBlank(), "আছে", "নেই")) { enterKey() }
             divider()
             row("Key লিখুন / পেস্ট করুন", "কীবোর্ড থেকে পেস্ট বা টাইপ করে, তারপর যাচাই করুন", value("বসাও")) { enterKey() }
@@ -174,6 +174,20 @@ class SettingsActivity : AppCompatActivity() {
             divider()
             val m = Prefs.model(this@SettingsActivity)
             row("লাইভ মডেল", if (m.isBlank()) "অটো (একটা না চললে পরেরটা চেষ্টা করে)" else m, value(if (m.isBlank()) "অটো" else "কাস্টম")) { chooseModel() }
+            divider()
+            val ork = Prefs.openRouterApiKey(this@SettingsActivity)
+            row("OpenRouter Backup API", if (ork.isBlank()) "এখনো দেওয়া হয়নি" else "সেট আছে: ${ork.take(5)}…${ork.takeLast(4)}", chip(ork.isNotBlank(), "আছে", "নেই")) { enterOpenRouterKey() }
+            divider()
+            row("OpenRouter Model", Prefs.openRouterModel(this@SettingsActivity), value("বাছাই")) { chooseOpenRouterModel() }
+            if (ork.isNotBlank()) {
+                divider()
+                row("OpenRouter Key মুছে ফেলো", null, value("মুছো")) {
+                    Prefs.setOpenRouterApiKey(this@SettingsActivity, "")
+                    render()
+                }
+            }
+            divider()
+            row("Auto fallback", "Gemini ব্যর্থ হলে OpenRouter চেষ্টা করবে", chip(true, "চালু", "বন্ধ")) { }
         }
 
         section("কণ্ঠ ও ব্যক্তিত্ব") {
@@ -383,6 +397,42 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     /** Key সেভ আছে; এখন Google-এ যাচাই করে, চলার মতো লাইভ-মডেলের তালিকা ক্যাশ করে। */
+
+    private fun enterOpenRouterKey() {
+        RatnaAccess.userTyping = true
+        RatnaAccess.instance?.setKeyboardHidden(false)
+        GemDialog.keyEntry(this, Prefs.openRouterApiKey(this),
+            onDismiss = { RatnaAccess.userTyping = false; RatnaAccess.instance?.applyKeyboardPolicy(); render() },
+            verify = { raw, report ->
+                val k = raw.trim()
+                if (!k.startsWith("sk-or-") || k.length < 20) {
+                    report("✗ OpenRouter Key সঠিক ফরম্যাটের মনে হচ্ছে না।", false)
+                } else Thread {
+                    val r = GeminiApi.checkOpenRouter(k)
+                    if (r.kind == GeminiApi.Kind.OK) Prefs.setOpenRouterApiKey(applicationContext, k)
+                    runOnUiThread {
+                        report(if (r.kind == GeminiApi.Kind.OK) "✓ OpenRouter Key যাচাই ও সেভ হয়েছে।" else "✗ ${r.message}", r.kind == GeminiApi.Kind.OK)
+                    }
+                }.start()
+            },
+            title = "OpenRouter API Key"
+        )
+    }
+
+    private fun chooseOpenRouterModel() {
+        val models = listOf(
+            "openai/gpt-oss-20b:free",
+            "deepseek/deepseek-r1-0528:free",
+            "qwen/qwen3-4b:free",
+            "meta-llama/llama-3.3-70b-instruct:free"
+        )
+        val cur = Prefs.openRouterModel(this)
+        GemDialog.choose(this, "OpenRouter Model", models, models.indexOf(cur).coerceAtLeast(0)) { i ->
+            Prefs.setOpenRouterModel(this, models[i])
+            render()
+        }
+    }
+
     private fun verifyKey(k: String) {
         keyStatus = "যাচাই হচ্ছে…"
         render()
