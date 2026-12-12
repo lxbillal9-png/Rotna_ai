@@ -134,6 +134,56 @@ object Prefs {
     fun chargeTalk(c: Context) = bool(c, "chargeTalk", true)
     fun setChargeTalk(c: Context, v: Boolean) = setBool(c, "chargeTalk", v)
     fun fullDuplex(c: Context) = bool(c, "fullDuplex", false)
+    // ---------------- গান (Singer) ----------------
+    /** Singer Mode — ডিফল্ট বন্ধ; বন্ধ থাকলে রত্না কখনো গান গাইবে না */
+    fun singerEnabled(c: Context) = bool(c, "singerOn", false)
+    fun setSingerEnabled(c: Context, v: Boolean) = setBool(c, "singerOn", v)
+
+    /** Singing Engine-এর আলাদা API Key (Gemini Key থেকে সম্পূর্ণ আলাদা); Keystore দিয়ে এনক্রিপ্ট করা */
+    fun singerKey(c: Context): String {
+        val enc = sp(c).getString("singerKeyEnc", "") ?: ""
+        if (enc.isNotEmpty()) KeyVault.decrypt(enc)?.let { return it }
+        return sp(c).getString("singerKeyPlain", "") ?: ""   // Keystore না চললে শেষ ভরসা (অন্য অ্যাপ পড়তে পারে না)
+    }
+    fun setSingerKey(c: Context, v: String) {
+        val nv = v.trim()
+        val e = if (nv.isEmpty()) null else KeyVault.encrypt(nv)
+        val ed = sp(c).edit()
+        if (nv.isEmpty()) ed.remove("singerKeyEnc").remove("singerKeyPlain")
+        else if (e != null) ed.putString("singerKeyEnc", e).remove("singerKeyPlain")
+        else ed.putString("singerKeyPlain", nv).remove("singerKeyEnc")
+        ed.apply()
+    }
+
+    val SINGER_REGIONS = listOf(
+        "গ্লোবাল (api.elevenlabs.io)" to "https://api.elevenlabs.io",
+        "যুক্তরাষ্ট্র (api.us.elevenlabs.io)" to "https://api.us.elevenlabs.io",
+        "ইউরোপ (residency)" to "https://api.eu.residency.elevenlabs.io",
+        "ভারত (residency)" to "https://api.in.residency.elevenlabs.io",
+        "সিঙ্গাপুর (residency)" to "https://api.sg.residency.elevenlabs.io"
+    )
+    fun singerRegion(c: Context): Int = sp(c).getInt("singerRegion", 0).coerceIn(0, SINGER_REGIONS.lastIndex)
+    fun setSingerRegion(c: Context, v: Int) = sp(c).edit().putInt("singerRegion", v.coerceIn(0, SINGER_REGIONS.lastIndex)).apply()
+    fun singerBase(c: Context): String = SINGER_REGIONS[singerRegion(c)].second
+
+    /** স্ট্রিম এন্ডপয়েন্ট (/v1/music/stream) ব্যবহার — ডিফল্ট চালু */
+    fun singerStream(c: Context) = bool(c, "singerStream", true)
+    fun setSingerStream(c: Context, v: Boolean) = setBool(c, "singerStream", v)
+
+    val SINGER_LENGTHS = listOf("ছোট (প্রায় ৩০ সেকেন্ড)", "মাঝারি (প্রায় ১ মিনিট)", "লম্বা (প্রায় দেড় মিনিট)")
+    fun singerLength(c: Context): Int = sp(c).getInt("singerLen", 0).coerceIn(0, 2)
+    fun setSingerLength(c: Context, v: Int) = sp(c).edit().putInt("singerLen", v.coerceIn(0, 2)).apply()
+
+    val SINGER_STYLES = listOf("মিষ্টি ও কোমল", "উজ্জ্বল ও প্রাণবন্ত", "গভীর ও আবেগপূর্ণ")
+    fun singerStyle(c: Context): Int = sp(c).getInt("singerStyle", 0).coerceIn(0, 2)
+    fun setSingerStyle(c: Context, v: Int) = sp(c).edit().putInt("singerStyle", v.coerceIn(0, 2)).apply()
+
+    /** গানের ডিফল্ট ভাষা (index 0 = অনুরোধ অনুযায়ী অটো) */
+    val SINGER_LANGS = listOf("অটো (অনুরোধ অনুযায়ী)", "বাংলা", "হিন্দি", "ইংরেজি", "উর্দু", "তামিল", "আরবি", "স্প্যানিশ", "জাপানি", "কোরিয়ান")
+    val SINGER_LANG_EN = listOf("", "Bengali", "Hindi", "English", "Urdu", "Tamil", "Arabic", "Spanish", "Japanese", "Korean")
+    fun singerLang(c: Context): Int = sp(c).getInt("singerLang", 0).coerceIn(0, SINGER_LANGS.lastIndex)
+    fun setSingerLang(c: Context, v: Int) = sp(c).edit().putInt("singerLang", v.coerceIn(0, SINGER_LANGS.lastIndex)).apply()
+
     fun setFullDuplex(c: Context, v: Boolean) = setBool(c, "fullDuplex", v)
     fun webSearch(c: Context) = bool(c, "search", true)
     fun setWebSearch(c: Context, v: Boolean) = setBool(c, "search", v)

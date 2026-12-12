@@ -99,7 +99,13 @@ class SettingsActivity : AppCompatActivity() {
         setContentView(root)
     }
 
-    override fun onResume() { super.onResume(); render() }
+    override fun onResume() {
+        super.onResume()
+        SingerBrain.listener = { if (!isFinishing && !isDestroyed) render() }   // গান-অবস্থা বদলালে পাতা নিজে হালনাগাদ
+        render()
+    }
+
+    override fun onPause() { super.onPause(); SingerBrain.listener = null }
 
     // ---------------- UI সাহায্যকারী ----------------
     private fun section(title: String, build: LinearLayout.() -> Unit) {
@@ -191,6 +197,65 @@ class SettingsActivity : AppCompatActivity() {
             }
             divider()
             toggle("ইন্টারনেট সার্চ", "খবর, আবহাওয়া, তাজা তথ্যের জন্য", Prefs.webSearch(this@SettingsActivity)) { Prefs.setWebSearch(this@SettingsActivity, it) }
+        }
+
+        section("গানের সেটিংস (Singer Settings)") {
+            val me = this@SettingsActivity
+            val sOn = Prefs.singerEnabled(me)
+            toggle("Singer Mode চালু", "বন্ধ থাকলে রত্না গান গাইবে না। স্পষ্টভাবে বললেই গাইবে — নিজে থেকে কখনো নয়। চ্যাট ও লাইভ ভয়েস আগের মতোই চলবে।", sOn) {
+                Prefs.setSingerEnabled(me, it)
+                if (!it) SingerBrain.stop(me)
+                render()
+            }
+            divider()
+            val sk = Prefs.singerKey(me)
+            row("Online Singing Engine", "ElevenLabs Music — ভোকাল-সহ আসল গান তৈরি (সাধারণ TTS নয়)। সার্ভারে সুর ও কণ্ঠ তৈরি হয়", chip(sk.isNotBlank(), "Key আছে", "Key নেই")) { enterSingerKey() }
+            divider()
+            row("Singing API Key", if (sk.isBlank()) "এখনো দেওয়া হয়নি (Gemini Key থেকে আলাদা)" else "সেট আছে: ${sk.take(4)}…${sk.takeLast(3)} (ফোনে এনক্রিপ্টেড)", value(if (sk.isBlank()) "বসাও" else "বদলাও")) { enterSingerKey() }
+            if (sk.isNotBlank()) { divider(); row("Singing Key মুছে ফেলো", null, value("মুছো")) { Prefs.setSingerKey(me, ""); render() } }
+            divider()
+            row("Key কোথায় পাব?", "ElevenLabs অ্যাকাউন্ট থেকে API Key; Music API-র জন্য পেইড প্ল্যান লাগতে পারে", value("খোলো")) {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://elevenlabs.io/app/settings/api-keys")))
+            }
+            divider()
+            row("Server অঞ্চল", "অ্যাকাউন্টের অঞ্চল অনুযায়ী (সাধারণত গ্লোবাল)", value(Prefs.SINGER_REGIONS[Prefs.singerRegion(me)].first.substringBefore(" ("))) {
+                GemDialog.choose(me, "Server অঞ্চল", Prefs.SINGER_REGIONS.map { it.first }, Prefs.singerRegion(me)) { Prefs.setSingerRegion(me, it); render() }
+            }
+            divider()
+            toggle("স্ট্রিম এন্ডপয়েন্ট ব্যবহার", "অডিও খণ্ড খণ্ড করে নামে (বাজানো শুরু হয় পুরোটা নামার পর)", Prefs.singerStream(me)) { Prefs.setSingerStream(me, it) }
+
+            divider()
+            row("Singing Voice Settings", SingerBrain.voiceMatchNote(me), null)
+            divider()
+            row("কণ্ঠের স্টাইল", "মিষ্টি/কোমল নারীকণ্ঠ — সুরের মেজাজ", value(Prefs.SINGER_STYLES[Prefs.singerStyle(me)])) {
+                GemDialog.choose(me, "কণ্ঠের স্টাইল", Prefs.SINGER_STYLES, Prefs.singerStyle(me)) { Prefs.setSingerStyle(me, it); render() }
+            }
+            divider()
+            row("গানের দৈর্ঘ্য", "দীর্ঘ গানে Singing API-র ক্রেডিট বেশি লাগে", value(Prefs.SINGER_LENGTHS[Prefs.singerLength(me)].substringBefore(" ("))) {
+                GemDialog.choose(me, "গানের দৈর্ঘ্য", Prefs.SINGER_LENGTHS, Prefs.singerLength(me)) { Prefs.setSingerLength(me, it); render() }
+            }
+
+            divider()
+            row("Singing Language Support", "বাংলা, হিন্দি, ইংরেজিসহ অনেক ভাষা চাওয়া যায়। কণ্ঠের মান ভাষাভেদে আলাদা হতে পারে (বাংলা/হিন্দির মান যাচাই করা যায়নি)", null)
+            divider()
+            row("ডিফল্ট গানের ভাষা", "বললে ভাষা অনুযায়ী; না বললে এটি", value(Prefs.SINGER_LANGS[Prefs.singerLang(me)].substringBefore(" ("))) {
+                GemDialog.choose(me, "গানের ভাষা", Prefs.SINGER_LANGS, Prefs.singerLang(me)) { Prefs.setSingerLang(me, it); render() }
+            }
+
+            divider()
+            val failed = SingerBrain.status.startsWith("ব্যর্থ")
+            row("Singing Status", SingerBrain.status, chip(!failed, if (SongPlayer.isPlaying()) "বাজছে" else if (SingerBrain.busy) "চলছে" else "ঠিক", "সমস্যা"))
+            divider()
+            row("ছোট পরীক্ষা-গান", "দুই লাইনের গান বানিয়ে বাজায় (সামান্য API-ক্রেডিট খরচ হয়)", value("বাজাও")) {
+                GemDialog.confirm(me, "পরীক্ষা-গান", "Singing API-তে একটি ছোট গান তৈরি হবে এবং সামান্য ক্রেডিট খরচ হবে। চালাবেন?", "চালাও") {
+                    val err = SingerBrain.testSong(me)
+                    if (err != null) Toast.makeText(me, err, Toast.LENGTH_LONG).show() else render()
+                }
+            }
+            if (SongPlayer.isPlaying() || SingerBrain.busy) {
+                divider()
+                row("চলমান গান থামাও", null, value("থামাও")) { SingerBrain.stop(me); render() }
+            }
         }
 
         section("ফোন কন্ট্রোল ও অনুমতি") {
@@ -316,6 +381,21 @@ class SettingsActivity : AppCompatActivity() {
     override fun onStop() {
         super.onStop()
         VoiceDemo.stop()
+    }
+
+    /** Singing API Key বসানো — Keystore-এ এনক্রিপ্ট হয়ে সেভ; কোডে/লগে Key থাকে না */
+    private fun enterSingerKey() {
+        RatnaAccess.userTyping = true
+        RatnaAccess.instance?.setKeyboardHidden(false)
+        GemDialog.keyEntry(this, Prefs.singerKey(this),
+            onDismiss = { RatnaAccess.userTyping = false; RatnaAccess.instance?.applyKeyboardPolicy(); render() },
+            title = "Singing API Key (ElevenLabs)", goLabel = "সেভ করো"
+        ) { raw, report ->
+            val k = raw.filter { !it.isWhitespace() }
+            if (k.length < 20) { report("✗ Key ছোট বা ভুল মনে হচ্ছে। পুরো Key কপি করে বসান।", false); return@keyEntry }
+            Prefs.setSingerKey(applicationContext, k)
+            report("✓ সেভ হয়েছে (ফোনে এনক্রিপ্টেড)। কাজ করছে কিনা দেখতে 'ছোট পরীক্ষা-গান' চালান।", true)
+        }
     }
 
     /** Key লেখার বক্স: পেস্ট/টাইপ → "যাচাই করো" → সফল হলে সেভ, না হলে কারণসহ ব্যর্থ। */

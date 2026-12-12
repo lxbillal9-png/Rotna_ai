@@ -216,7 +216,7 @@ object ChatEngine {
         throw last ?: Exception("চলার মতো মডেল পাওয়া যায়নি")
     }
 
-    private fun friendly(e: HttpErr): String {
+    fun friendly(e: HttpErr): String {
         val m = (e.message ?: "").take(150)
         return when {
             e.code == 429 -> "Google-এর ব্যবহারের সীমা ছুঁয়েছে (বিনামূল্যের কোটা)। একটু পরে চেষ্টা করুন। ($m)"
@@ -234,6 +234,22 @@ object ChatEngine {
             if (o.optString("name") !in HIDE) out.put(o)
         }
         return out
+    }
+
+    /** টুল ছাড়া এক-দফা লেখা তৈরি (গানের লিরিক্স ইত্যাদি)। ব্যর্থ হলে HttpErr/IOException ছোঁড়ে। json=true হলে JSON উত্তর চায়। */
+    fun generate(c: Context, prompt: String, json: Boolean = false): String {
+        val body = JSONObject()
+            .put("contents", JSONArray().put(JSONObject().put("role", "user")
+                .put("parts", JSONArray().put(JSONObject().put("text", prompt)))))
+        if (json) body.put("generationConfig", JSONObject().put("responseMimeType", "application/json"))
+        val res = callText(c, body)
+        val parts = res.optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")
+        val sb = StringBuilder()
+        if (parts != null) for (i in 0 until parts.length()) {
+            val p = parts.getJSONObject(i)
+            if (p.has("text") && !p.optBoolean("thought")) sb.append(p.optString("text"))
+        }
+        return sb.toString().trim()
     }
 
     // ---------------- পাবলিক ----------------

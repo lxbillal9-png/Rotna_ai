@@ -73,9 +73,10 @@ object GemDialog {
      * verify(কাঁচা-লেখা) { বার্তা, সফল-কিনা } — report মূল থ্রেড থেকে ডাকতে হবে।
      */
     fun keyEntry(ctx: Context, initial: String, onDismiss: () -> Unit,
+                 title: String = "Gemini API Key", goLabel: String = "যাচাই করো",
                  verify: (String, (String, Boolean) -> Unit) -> Unit) {
         val pal = RTheme.current(ctx)
-        val (d, box) = shell(ctx, "Gemini API Key")
+        val (d, box) = shell(ctx, title)
         box.addView(Ui.text(ctx, "Key এখানে পেস্ট করুন (বক্সে চেপে ধরে) অথবা কীবোর্ড দিয়ে টাইপ করুন। তারপর \"যাচাই করো\" চাপুন।",
             13f, RTheme.alpha(Color.WHITE, 0.7f)).apply { setPadding(0, Ui.dp(ctx, 8), 0, Ui.dp(ctx, 10)) })
 
@@ -98,7 +99,7 @@ object GemDialog {
 
         val row = LinearLayout(ctx).apply { gravity = Gravity.END or Gravity.CENTER_VERTICAL }
         val close = Ui.text(ctx, "বন্ধ", 15f, RTheme.alpha(Color.WHITE, 0.7f)).apply { setPadding(Ui.dp(ctx, 16), Ui.dp(ctx, 14), Ui.dp(ctx, 16), Ui.dp(ctx, 12)) }
-        val go = Ui.text(ctx, "যাচাই করো", 15f, Color.WHITE, true, Gravity.CENTER).apply {
+        val go = Ui.text(ctx, goLabel, 15f, Color.WHITE, true, Gravity.CENTER).apply {
             setPadding(Ui.dp(ctx, 20), Ui.dp(ctx, 10), Ui.dp(ctx, 20), Ui.dp(ctx, 10))
             background = Ui.rounded(ctx, pal.accent, 20)
         }
