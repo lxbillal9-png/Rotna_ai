@@ -11,8 +11,18 @@ android {
         applicationId = "com.ratna.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 30
+        versionName = "5.0"
+        // Redmi 12C ইত্যাদি আধুনিক ফোন arm64; APK ছোট রাখতে শুধু এটি
+        ndk { abiFilters += listOf("arm64-v8a") }
+    }
+
+    buildTypes {
+        // Release: debuggable নয় → debug APK-এর চেয়ে দ্রুত/ঠান্ডা। ইনস্টলের জন্য debug-কী দিয়ে সাইন (নিজের ব্যবহারের APK)।
+        release {
+            signingConfig = signingConfigs.getByName("debug")
+            isMinifyEnabled = false   // Filament-এ reflection আছে, তাই R8 বন্ধ
+        }
     }
 
     compileOptions {
@@ -25,5 +35,5 @@ android {
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
-    implementation("com.google.android.material:material:1.12.0")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
 }
