@@ -191,7 +191,7 @@ class SettingsActivity : AppCompatActivity() {
             row("Gemini কণ্ঠের নমুনা তৈরি ও সংরক্ষণ", "রত্না নির্বাচিত Gemini কণ্ঠে কথা বলবে; সেই আসল PCM অডিও WAV ফাইল হিসেবে Music/RatnaVoiceSamples-এ রাখা হবে। পরে Voice Conversion পরীক্ষায় ব্যবহার করা যাবে।", value("তৈরি করো")) {
                 GemDialog.confirm(this@SettingsActivity, "কণ্ঠের নমুনা সংরক্ষণ", "রত্নার নির্বাচিত Gemini কণ্ঠে একটি ছোট কথা তৈরি ও ফোনে WAV হিসেবে সংরক্ষণ হবে। এটি কেবল আপনার Voice Conversion পরীক্ষার জন্য। চালাবেন?", "তৈরি করো") {
                     Toast.makeText(this@SettingsActivity, "Gemini কণ্ঠের নমুনা তৈরি হচ্ছে…", Toast.LENGTH_SHORT).show()
-                    VoiceDemo.play(this@SettingsActivity, Prefs.voice(this@SettingsActivity), { msg ->
+                    VoiceDemo.play(this@SettingsActivity, Prefs.voice(this@SettingsActivity), onMsg = { msg ->
                         Toast.makeText(this@SettingsActivity, msg, Toast.LENGTH_LONG).show()
                     }, saveSample = true)
                 }
