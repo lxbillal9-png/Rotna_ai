@@ -11,8 +11,8 @@ android {
         applicationId = "com.ratna.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 30
-        versionName = "5.0"
+        versionCode = 31
+        versionName = "5.1"
         // Redmi 12C ইত্যাদি আধুনিক ফোন arm64; APK ছোট রাখতে শুধু এটি
         ndk { abiFilters += listOf("arm64-v8a") }
     }

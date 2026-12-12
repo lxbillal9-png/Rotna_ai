@@ -40,7 +40,7 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
     private lateinit var banner: TextView
     private lateinit var chat: LinearLayout
     private lateinit var scroll: ScrollView
-    private lateinit var mainBtn: TextView
+    private lateinit var mainBtn: NeonLiveButton
     private lateinit var muteBtn: IconView
     private val cur = arrayOfNulls<TextView>(3)
     private lateinit var input: EditText
@@ -105,30 +105,41 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
         // উপরের সারি
         val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         // রত্নার মুখ — অ্যাপের মূল লোগো (গোল অবতার)
-        val avatar = android.widget.ImageView(this).apply {
+        val avatarImg = android.widget.ImageView(this).apply {
             setImageResource(R.drawable.ratna_face)
             scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
-            background = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.OVAL
-                setStroke(Ui.dp(this@MainActivity, 2), pal.accent)
-            }
             clipToOutline = true
-            outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+            outlineProvider = object : android.view.ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: android.graphics.Outline) {
+                    outline.setOval(0, 0, view.width, view.height)
+                }
+            }
             contentDescription = "রত্না"
         }
-        top.addView(avatar, Ui.lp(Ui.dp(this, 50), Ui.dp(this, 50)).apply { marginEnd = Ui.dp(this@MainActivity, 12) })
+        // গ্রেডিয়েন্ট নিয়ন রিং-এর ভেতরে গোল মুখ
+        val avatar = FrameLayout(this).apply {
+            background = NeonDrawable(this@MainActivity, 40f, Color.TRANSPARENT, 1.8f)
+            val pd = Ui.dp(this@MainActivity, 6)
+            setPadding(pd, pd, pd, pd)
+            addView(avatarImg, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
+        }
+        top.addView(avatar, Ui.lp(Ui.dp(this, 56), Ui.dp(this, 56)).apply { marginEnd = Ui.dp(this@MainActivity, 10) })
         val tcol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         titleTv = Ui.text(this, "রত্না", 26f, Color.WHITE, true)
         titleTv.letterSpacing = 0.12f
-        statusTv = Ui.text(this, "বন্ধ আছে", 12f, pal.accent2)
-        tcol.addView(titleTv); tcol.addView(statusTv)
+        statusTv = Ui.text(this, "বন্ধ আছে", 12f, Neon.CYAN)
+        val statusRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        statusRow.addView(statusTv)
+        statusRow.addView(MiniWaveView(this), Ui.lp(Ui.dp(this, 26), Ui.dp(this, 14)).apply { marginStart = Ui.dp(this@MainActivity, 6) })
+        tcol.addView(titleTv); tcol.addView(statusRow)
         top.addView(tcol, Ui.lp(0, Ui.WRAP, 1f))
         val gear = IconView(this).apply {
             kind = IconView.Kind.GEAR
-            background = Ui.rounded(this@MainActivity, RTheme.alpha(Color.WHITE, 0.08f), 24, RTheme.alpha(pal.accent, 0.5f))
+            background = NeonDrawable(this@MainActivity, 30f, RTheme.alpha(Color.WHITE, 0.04f), 1.6f, 1.3f)
+            tint = Color.parseColor("#A9B8FF")
             setOnClickListener { Ui.bounce(it); startActivity(Intent(this@MainActivity, SettingsActivity::class.java)) }
         }
-        top.addView(gear, Ui.lp(Ui.dp(this, 46), Ui.dp(this, 46)))
+        top.addView(gear, Ui.lp(Ui.dp(this, 52), Ui.dp(this, 52)))
         content.addView(top)
 
         banner = Ui.text(this, "", 13f, Color.WHITE, false, Gravity.CENTER).apply {
@@ -144,20 +155,35 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
         orb.setOnLongClickListener { if (RatnaLiveService.instance != null) { RatnaLiveService.stop(this); true } else false }
         orbHolder = android.widget.FrameLayout(this)
         orbHolder.addView(orb, android.widget.FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
-        content.addView(orbHolder, Ui.lp(Ui.MATCH, 0, 1.05f).apply { topMargin = Ui.dp(this@MainActivity, 4) })
+        // ঢেউ-বিকিরণ স্ক্রিনের দুই কিনারা পর্যন্ত যেতে পারে, তাই অর্ব-এলাকা পুরো প্রস্থে
+        content.addView(orbHolder, Ui.lp(Ui.MATCH, 0, 1.25f).apply {
+            topMargin = Ui.dp(this@MainActivity, 4)
+            marginStart = -Ui.dp(this@MainActivity, 18); marginEnd = -Ui.dp(this@MainActivity, 18)
+        })
 
         caption = Ui.text(this, "", 17f, Color.WHITE, false, Gravity.CENTER)
-        caption.minLines = 2; caption.maxLines = 3
+        caption.minLines = 1; caption.maxLines = 3
+        caption.visibility = View.GONE
+        caption.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
+            override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(e: android.text.Editable?) {
+                caption.visibility = if (e.isNullOrEmpty()) View.GONE else View.VISIBLE
+            }
+        })
         content.addView(caption, Ui.lp(Ui.MATCH, Ui.WRAP))
 
         chat = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, Ui.dp(this@MainActivity, 4), 0, Ui.dp(this@MainActivity, 4)) }
         scroll = ScrollView(this).apply {
             overScrollMode = View.OVER_SCROLL_NEVER
-            background = Ui.rounded(this@MainActivity, RTheme.alpha(Color.BLACK, 0.28f), 20, RTheme.alpha(pal.accent2, 0.18f))
             setPadding(Ui.dp(this@MainActivity, 10), 0, Ui.dp(this@MainActivity, 10), 0)
             addView(chat)
         }
-        content.addView(scroll, Ui.lp(Ui.MATCH, 0, 1.3f).apply { topMargin = Ui.dp(this@MainActivity, 6) })
+        // চ্যাট বক্সের চারদিকে অ্যানিমেটেড ঢেউ-বর্ডার
+        val waveFrame = WaveBorderFrame(this)
+        val wi = waveFrame.inset.toInt() + Ui.dp(this, 8)
+        waveFrame.addView(scroll, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH).apply { setMargins(wi, wi, wi, wi) })
+        content.addView(waveFrame, Ui.lp(Ui.MATCH, 0, 1.15f).apply { topMargin = Ui.dp(this@MainActivity, 2) })
 
         // দ্রুত কমান্ড
         val chips = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
@@ -170,8 +196,8 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
             "টর্চ জ্বালো" to "টর্চ জ্বালাও"
         ).forEach { (label, cmd) ->
             val chip = Ui.text(this, label, 13f, Color.WHITE).apply {
-                background = Ui.rounded(this@MainActivity, RTheme.alpha(pal.accent, 0.16f), 18, RTheme.alpha(pal.accent, 0.6f))
-                setPadding(Ui.dp(this@MainActivity, 14), Ui.dp(this@MainActivity, 8), Ui.dp(this@MainActivity, 14), Ui.dp(this@MainActivity, 8))
+                background = NeonDrawable(this@MainActivity, 20f, Color.parseColor("#CC0A0E18"), 1.1f, 0.8f)
+                setPadding(Ui.dp(this@MainActivity, 17), Ui.dp(this@MainActivity, 11), Ui.dp(this@MainActivity, 17), Ui.dp(this@MainActivity, 11))
                 setOnClickListener { Ui.bounce(it); sendCommand(cmd) }
             }
             chips.addView(chip, Ui.lp(Ui.WRAP, Ui.WRAP).apply { marginEnd = Ui.dp(this@MainActivity, 8) })
@@ -182,8 +208,8 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
         // লেখার বক্স — রত্নাকে লিখে বলুন (প্রশ্ন, কোড, ছবি বানানো, ফোনের কাজ…)
         val inRow = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            background = Ui.rounded(this@MainActivity, RTheme.alpha(Color.WHITE, 0.08f), 26, RTheme.alpha(pal.accent2, 0.5f))
-            setPadding(Ui.dp(this@MainActivity, 16), Ui.dp(this@MainActivity, 2), Ui.dp(this@MainActivity, 6), Ui.dp(this@MainActivity, 2))
+            background = NeonDrawable(this@MainActivity, 28f, Color.parseColor("#CC0A0E18"), 1.2f, 0.9f)
+            setPadding(Ui.dp(this@MainActivity, 19), Ui.dp(this@MainActivity, 5), Ui.dp(this@MainActivity, 9), Ui.dp(this@MainActivity, 5))
         }
         input = EditText(this).apply {
             hint = "রত্নাকে লিখে বলুন…"
@@ -205,7 +231,7 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
         inRow.addView(input, Ui.lp(0, Ui.WRAP, 1f))
         val sendBtn = IconView(this).apply {
             kind = IconView.Kind.SEND
-            background = Ui.rounded(this@MainActivity, pal.accent, 22)
+            tint = Neon.PINK
             setOnClickListener { Ui.bounce(it); sendTyped() }
         }
         inRow.addView(sendBtn, Ui.lp(Ui.dp(this, 44), Ui.dp(this, 44)))
@@ -215,14 +241,20 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
         val bottom = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         muteBtn = IconView(this).apply {
             kind = IconView.Kind.MIC
-            background = Ui.rounded(this@MainActivity, RTheme.alpha(Color.WHITE, 0.08f), 30, RTheme.alpha(pal.accent2, 0.6f))
+            tint = Neon.CYAN
+            background = NeonDrawable(this@MainActivity, 40f, Color.parseColor("#CC0A0E18"), 1.6f, 1.5f)
             setOnClickListener { Ui.bounce(it); RatnaLiveService.instance?.toggleMute() }
         }
-        bottom.addView(muteBtn, Ui.lp(Ui.dp(this, 58), Ui.dp(this, 58)))
-        mainBtn = Ui.text(this, "লাইভ শুরু করো", 17f, Color.WHITE, true, Gravity.CENTER).apply {
+        bottom.addView(muteBtn, Ui.lp(Ui.dp(this, 62), Ui.dp(this, 62)))
+        mainBtn = NeonLiveButton(this).apply {
+            text = "লাইভ শুরু করো"
+            textSize = 17f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
             setOnClickListener { Ui.bounce(it); toggleLive() }
         }
-        bottom.addView(mainBtn, Ui.lp(0, Ui.dp(this, 58), 1f).apply { marginStart = Ui.dp(this@MainActivity, 12) })
+        bottom.addView(mainBtn, Ui.lp(0, Ui.dp(this, 62), 1f).apply { marginStart = Ui.dp(this@MainActivity, 10) })
         content.addView(bottom, Ui.lp(Ui.MATCH, Ui.WRAP).apply { topMargin = Ui.dp(this@MainActivity, 10) })
 
         setContentView(root)
@@ -230,11 +262,7 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
     }
 
     private fun styleMainBtn(live: Boolean) {
-        val g = android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-            if (live) intArrayOf(Color.parseColor("#C62828"), Color.parseColor("#FF5252")) else intArrayOf(pal.accent, RTheme.mix(pal.accent, pal.accent2, 0.6f))
-        ).apply { cornerRadius = Ui.dpf(this@MainActivity, 29f) }
-        mainBtn.background = g
+        mainBtn.setLive(live)
         mainBtn.text = if (live) "বন্ধ করো" else "লাইভ শুরু করো"
     }
 
@@ -274,7 +302,7 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
         val live = phase != RatnaState.Phase.OFF && phase != RatnaState.Phase.ERROR
         styleMainBtn(live)
         muteBtn.kind = if (phase == RatnaState.Phase.MUTED) IconView.Kind.MIC_OFF else IconView.Kind.MIC
-        muteBtn.tint = if (phase == RatnaState.Phase.MUTED) Color.parseColor("#FF6B6B") else Color.WHITE
+        muteBtn.tint = if (phase == RatnaState.Phase.MUTED) Color.parseColor("#FF6B6B") else Neon.CYAN
         statusTv.text = when (phase) {
             RatnaState.Phase.OFF -> "বন্ধ আছে"
             RatnaState.Phase.CONNECTING -> "সংযোগ হচ্ছে..."
@@ -334,8 +362,8 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
             orientation = LinearLayout.VERTICAL
             setPadding(Ui.dp(this@MainActivity, 12), Ui.dp(this@MainActivity, 8), Ui.dp(this@MainActivity, 12), Ui.dp(this@MainActivity, 8))
             background = Ui.rounded(this@MainActivity,
-                if (mine) RTheme.alpha(pal.accent2, 0.20f) else RTheme.alpha(pal.accent, 0.22f), 16,
-                RTheme.alpha(if (mine) pal.accent2 else pal.accent, 0.5f))
+                if (mine) RTheme.alpha(Neon.PURPLE, 0.20f) else RTheme.alpha(Neon.CYAN, 0.14f), 16,
+                RTheme.alpha(if (mine) Neon.PURPLE else Neon.CYAN, 0.5f))
         }
         if (m.image != null) {
             val iv = ImageView(this).apply {
@@ -390,8 +418,8 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
             if (sys) RTheme.alpha(Color.WHITE, 0.55f) else Color.WHITE).apply {
             setPadding(Ui.dp(this@MainActivity, 12), Ui.dp(this@MainActivity, 8), Ui.dp(this@MainActivity, 12), Ui.dp(this@MainActivity, 8))
             if (!sys) background = Ui.rounded(this@MainActivity,
-                if (mine) RTheme.alpha(pal.accent2, 0.20f) else RTheme.alpha(pal.accent, 0.22f), 16,
-                RTheme.alpha(if (mine) pal.accent2 else pal.accent, 0.5f))
+                if (mine) RTheme.alpha(Neon.PURPLE, 0.20f) else RTheme.alpha(Neon.CYAN, 0.14f), 16,
+                RTheme.alpha(if (mine) Neon.PURPLE else Neon.CYAN, 0.5f))
         }
         val lp = Ui.lp(Ui.WRAP, Ui.WRAP).apply {
             topMargin = Ui.dp(this@MainActivity, 5)
