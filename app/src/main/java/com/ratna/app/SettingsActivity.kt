@@ -188,6 +188,15 @@ class SettingsActivity : AppCompatActivity() {
             divider()
             row("কণ্ঠের নমুনা শোনো", "বর্তমান কণ্ঠে একটা ছোট বার্তা", value("শোনো")) { playDemo(Prefs.voice(this@SettingsActivity)) }
             divider()
+            row("Gemini কণ্ঠের নমুনা তৈরি ও সংরক্ষণ", "রত্না নির্বাচিত Gemini কণ্ঠে কথা বলবে; সেই আসল PCM অডিও WAV ফাইল হিসেবে Music/RatnaVoiceSamples-এ রাখা হবে। পরে Voice Conversion পরীক্ষায় ব্যবহার করা যাবে।", value("তৈরি করো")) {
+                GemDialog.confirm(this@SettingsActivity, "কণ্ঠের নমুনা সংরক্ষণ", "রত্নার নির্বাচিত Gemini কণ্ঠে একটি ছোট কথা তৈরি ও ফোনে WAV হিসেবে সংরক্ষণ হবে। এটি কেবল আপনার Voice Conversion পরীক্ষার জন্য। চালাবেন?", "তৈরি করো") {
+                    Toast.makeText(this@SettingsActivity, "Gemini কণ্ঠের নমুনা তৈরি হচ্ছে…", Toast.LENGTH_SHORT).show()
+                    VoiceDemo.play(this@SettingsActivity, Prefs.voice(this@SettingsActivity), { msg ->
+                        Toast.makeText(this@SettingsActivity, msg, Toast.LENGTH_LONG).show()
+                    }, saveSample = true)
+                }
+            }
+            divider()
             row("ব্যক্তিত্ব", "কথার ধরন", value(Prefs.PERSONAS[Prefs.persona(this@SettingsActivity)].substringBefore(" ("))) {
                 GemDialog.choose(this@SettingsActivity, "ব্যক্তিত্ব", Prefs.PERSONAS, Prefs.persona(this@SettingsActivity)) { Prefs.setPersona(this@SettingsActivity, it); render() }
             }
@@ -202,14 +211,14 @@ class SettingsActivity : AppCompatActivity() {
         section("গানের সেটিংস (Singer Settings)") {
             val me = this@SettingsActivity
             val sOn = Prefs.singerEnabled(me)
-            toggle("Singer Mode চালু", "বন্ধ থাকলে রত্না গান গাইবে না। স্পষ্টভাবে বললেই গাইবে — নিজে থেকে কখনো নয়। চ্যাট ও লাইভ ভয়েস আগের মতোই চলবে।", sOn) {
+            toggle("Singer Mode চালু", "চালু থাকলে স্পষ্টভাবে বললেই Gemini Live-এর একই নির্বাচিত কণ্ঠে সরাসরি গাওয়ার চেষ্টা করবে; আলাদা গান ফাইল তৈরি করে পরে চালাবে না। নিজে থেকে কখনো গান শুরু করবে না।", sOn) {
                 Prefs.setSingerEnabled(me, it)
                 if (!it) SingerBrain.stop(me)
                 render()
             }
             divider()
             val sk = Prefs.singerKey(me)
-            row("Online Singing Engine", "ElevenLabs Music — ভোকাল-সহ আসল গান তৈরি (সাধারণ TTS নয়)। সার্ভারে সুর ও কণ্ঠ তৈরি হয়", chip(sk.isNotBlank(), "Key আছে", "Key নেই")) { enterSingerKey() }
+            row("পুরনো Online Singing Engine (ঐচ্ছিক)", "ElevenLabs Music-এর পুরনো generated-song ব্যবস্থা। সরাসরি Gemini Live গান গাওয়ার পথে এটি ব্যবহার হয় না।", chip(sk.isNotBlank(), "Key আছে", "Key নেই")) { enterSingerKey() }
             divider()
             row("Singing API Key", if (sk.isBlank()) "এখনো দেওয়া হয়নি (Gemini Key থেকে আলাদা)" else "সেট আছে: ${sk.take(4)}…${sk.takeLast(3)} (ফোনে এনক্রিপ্টেড)", value(if (sk.isBlank()) "বসাও" else "বদলাও")) { enterSingerKey() }
             if (sk.isNotBlank()) { divider(); row("Singing Key মুছে ফেলো", null, value("মুছো")) { Prefs.setSingerKey(me, ""); render() } }
@@ -246,15 +255,15 @@ class SettingsActivity : AppCompatActivity() {
             val failed = SingerBrain.status.startsWith("ব্যর্থ")
             row("Singing Status", SingerBrain.status, chip(!failed, if (SongPlayer.isPlaying()) "বাজছে" else if (SingerBrain.busy) "চলছে" else "ঠিক", "সমস্যা"))
             divider()
-            row("ছোট পরীক্ষা-গান", "দুই লাইনের গান বানিয়ে বাজায় (সামান্য API-ক্রেডিট খরচ হয়)", value("বাজাও")) {
-                GemDialog.confirm(me, "পরীক্ষা-গান", "Singing API-তে একটি ছোট গান তৈরি হবে এবং সামান্য ক্রেডিট খরচ হবে। চালাবেন?", "চালাও") {
+            row("পুরনো Engine পরীক্ষা (গান জেনারেট করে)", "এটি আলাদা গান তৈরি করে পরে বাজায়; সরাসরি Live singing পরীক্ষা নয়।", value("বাজাও")) {
+                GemDialog.confirm(me, "পুরনো Engine পরীক্ষা", "এটি Singing API-তে আলাদা গান তৈরি করে পরে বাজাবে; সরাসরি Live singing নয় এবং ক্রেডিট লাগতে পারে। চালাবেন?", "চালাও") {
                     val err = SingerBrain.testSong(me)
                     if (err != null) Toast.makeText(me, err, Toast.LENGTH_LONG).show() else render()
                 }
             }
             if (SongPlayer.isPlaying() || SingerBrain.busy) {
                 divider()
-                row("চলমান গান থামাও", null, value("থামাও")) { SingerBrain.stop(me); render() }
+                row("পুরনো Engine-এর গান থামাও", null, value("থামাও")) { SingerBrain.stop(me); render() }
             }
         }
 

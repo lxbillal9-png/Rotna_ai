@@ -1,0 +1,13 @@
+Ratna AI v31 — Direct Gemini Live Singing (Experimental)
+
+What changed:
+- When Singer Mode is enabled and the user explicitly asks for a song, the system prompt now asks Gemini Live to sing immediately through the current AUDIO response stream.
+- The selected Gemini Live voiceName is retained; no ElevenLabs-generated file is used for spoken song requests.
+- Singing generation tools were removed from the Live tool declarations so the normal voice request does not invoke the old generate-then-play pipeline.
+- The old Online Singing Engine settings/test remain labeled as legacy generated playback and are not the direct Live path.
+
+Important limitations:
+- Gemini Live is documented as a real-time conversational audio model, not a guaranteed singing/music synthesis engine. Direct melodic singing, pitch accuracy, and sustained tune are NOT guaranteed. It may speak rhythmically instead of singing.
+- Same configured Live voice is requested, but singing timbre may sound different from ordinary speech.
+- No Android SDK/Gradle build or real-device/Gemini API test was possible here. ZIP integrity only is verified.
+- Enable Singer Mode and test on device. If it only speaks lyrics, the model does not support the requested singing behavior reliably; do not treat this ZIP as a confirmed working singing feature.
