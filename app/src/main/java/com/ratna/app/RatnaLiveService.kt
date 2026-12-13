@@ -49,15 +49,9 @@ class RatnaLiveService : Service() {
         const val EXTRA_TEXT = "text"
         @Volatile var instance: RatnaLiveService? = null
         @Volatile var pendingText: String? = null
-        /** ব্যবহারকারীর সবশেষ কথা (লাইভ ট্রান্সক্রিপ্ট) — "স্পষ্ট অনুরোধ ছাড়া গান নয়" পাহারার জন্য */
+        /** ব্যবহারকারীর সবশেষ কথা (লাইভ ট্রান্সক্রিপ্ট) — অ্যাডমিন-অনুমতির "হ্যাঁ" যাচাইয়ের জন্য */
         @Volatile var lastUserUtterance: String = ""
         @Volatile var lastUserUtteranceAt: Long = 0L
-
-        /** গান শেষ/থামলে ডাকা হয়: লাইভ চললে শোনার অবস্থায় ফেরে, নইলে অর্ব বন্ধ অবস্থায় */
-        fun songFinished() {
-            val s = instance
-            if (s != null) s.onSongFinished() else RatnaState.setPhase(RatnaState.Phase.OFF, "")
-        }
 
         fun start(ctx: Context, text: String? = null) {
             pendingText = text
@@ -345,7 +339,7 @@ class RatnaLiveService : Service() {
     }
 
     private fun idleState() {
-        if (stopping || SongPlayer.isPlaying()) return   // গান বাজার সময় অবস্থা SPEAKING-ই থাকে
+        if (stopping) return
         RatnaState.setPhase(if (muted) RatnaState.Phase.MUTED else RatnaState.Phase.LISTENING, if (muted) "মাইক বন্ধ" else "শুনছি...")
     }
 
@@ -354,7 +348,6 @@ class RatnaLiveService : Service() {
     fun pushJpeg(b: ByteArray) { client?.sendJpeg(b) }
 
     fun interrupt() {
-        SongPlayer.stop()                // অর্বে ছুঁলে চলমান গানও থামে
         flushPlayback()
         modelTurnDone = true
         idleState()
@@ -382,16 +375,10 @@ class RatnaLiveService : Service() {
         }
     }
 
-    fun onSongFinished() {
-        gateUntil = SystemClock.elapsedRealtime() + 900   // স্পিকারের শেষ শব্দ মাইকে ঢুকে না পড়ুক
-        main.post { idleState() }
-    }
-
     fun stopSoon(delayMs: Long) { main.postDelayed({ shutdown() }, delayMs) }
 
     fun shutdown(keepError: Boolean = false) {
         stopping = true
-        SongPlayer.stop()
         running = false
         generation++
         try { client?.close() } catch (_: Exception) { }
@@ -514,7 +501,7 @@ class RatnaLiveService : Service() {
                     val b = playQueue.poll(120, TimeUnit.MILLISECONDS)
                     if (b == null) {
                         val now = SystemClock.elapsedRealtime()
-                        if (RatnaState.phase == RatnaState.Phase.SPEAKING && !SongPlayer.isPlaying() && (modelTurnDone || now - lastAudioAt > 1200)) {
+                        if (RatnaState.phase == RatnaState.Phase.SPEAKING && (modelTurnDone || now - lastAudioAt > 1200)) {
                             gateUntil = now + 700
                             RatnaState.level = 0f
                             main.post { idleState() }

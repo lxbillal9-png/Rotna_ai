@@ -14,7 +14,7 @@ import java.io.File
 object SettingsBackup {
     private const val KEEP = 10
 
-    private fun skip(k: String) = k == "key" || k == "key_enc" || k.startsWith("singerKey") || k.startsWith("pkey_")
+    private fun skip(k: String) = k == "key" || k == "key_enc" || k.startsWith("pkey_")
 
     private fun dir(c: Context) = File(c.filesDir, "settings_backups").apply { mkdirs() }
 

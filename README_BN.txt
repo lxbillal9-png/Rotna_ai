@@ -105,3 +105,18 @@ API Key: সেটিংস > "Key লিখুন / পেস্ট করু�
 ১০) Offline Brain: নোট, টাস্ক, স্মৃতি, অ্যাপ-খোলা, টর্চ, ফোনের অবস্থা, সময়/তারিখ/ব্যাটারি, PIN/মোড-কমান্ড। বড় এআই মডেল ফোনে চালানো হয় না (Redmi 12C)।
 ১১) তথ্য: "usesCleartextTraffic" চালু করা হয়েছে শুধু LAN-এর Local AI সার্ভারের (http) জন্য; অন্য প্রোভাইডারে শুধু https।
 ১২) ৩D অবতার: এই ZIP-এ (v29) ৩D মডেল/GLB/Filament নেই (README v21-এ লেখা: v3.9-এ মুছে ফেলা)। তাই সংরক্ষণ করার মতো কিছু ছিল না; ২D অবতার অক্ষুণ্ণ।
+
+
+---- v31 (সংস্করণ 5.1): হোম স্ক্রিনের নতুন নিয়ন সায়ান-পার্পল ডিজাইন (শুধু চেহারা) ----
+নতুন ফাইল: NeonViews.kt (Neon রং, NeonRing গ্লো-রিং, WaveRadiationView, WaveBorderView, NeonLiveButton, MiniBarsView)।
+বদলানো: MainActivity.kt (শুধু buildUi-র চেহারা), OrbView.kt (ঐচ্ছিক নিয়ন প্যালেট), HudBackgroundView.kt (ঐচ্ছিক প্যালেট)।
+অপরিবর্তিত: সব ক্লিক-লিসেনার, টেক্সট, লাইভ/ভয়েস/চ্যাট/AI লজিক, Accessibility, Settings, PIN/Admin।
+
+
+---- v32 (সংস্করণ 5.2): সিঙ্গার মোড সম্পূর্ণ সরানো ----
+সরানো ফাইল: SingerBrain.kt, SingingEngine.kt, SongPlayer.kt।
+সরানো: sing_song ও stop_singing টুল, সেটিংসের "গানের সেটিংস (Singer Settings)" অংশ ও Singing API Key বক্স, Persona-র সিঙ্গার-নির্দেশ,
+Prefs-এর সব singer* সেটিংস, ডায়াগনস্টিকের গান-লাইন, ratna_settings-এর "singer" কী, লাইভ সার্ভিসের গান-সংক্রান্ত কোড।
+আগের সংস্করণ থেকে আপডেট করলে ফোনে পড়ে থাকা সিঙ্গার-তথ্য (এনক্রিপ্টেড Singing API Key সহ) অ্যাপ চালু হলেই মুছে যায়।
+অপরিবর্তিত: ইউটিউব/মিউজিক অ্যাপে গান চালানো (youtube_play, play_music) — এটা সিঙ্গার মোড নয়, অন্য অ্যাপে চালানো।
+(উপরের পুরনো অংশে লেখা গান/Singing-সংক্রান্ত বর্ণনা এখন আর প্রযোজ্য নয়।)

@@ -82,10 +82,7 @@ object Tools {
         "read_notifications" -> RatnaNotifService.summary(a.optInt("limit", 5))
         "remember" -> { Prefs.addMemory(c, a.optString("fact")); "মনে রাখলাম" }
         "forget" -> if (Prefs.removeMemoryLike(c, a.optString("text"))) "ভুলে গেলাম" else "এমন কিছু মনে ছিল না"
-        "sing_song" -> SingerBrain.requestSong(c, a)
-        "stop_singing" -> SingerBrain.stop(c)
-        // গান চলাকালে "থামো" মানে শুধু গান থামানো — লাইভ সেশন বন্ধ নয়
-        "stop_assistant" -> if (SongPlayer.isPlaying()) SingerBrain.stop(c) else { RatnaLiveService.instance?.stopSoon(3500); "বন্ধ করছি" }
+        "stop_assistant" -> { RatnaLiveService.instance?.stopSoon(3500); "বন্ধ করছি" }
         "verify_admin_pin" -> AdminTools.verifyPin(c)
         "self_analysis" -> AdminTools.selfAnalysis(c)
         "improvement_plan" -> AdminTools.improvementPlan(c)

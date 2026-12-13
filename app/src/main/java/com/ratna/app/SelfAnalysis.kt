@@ -66,7 +66,7 @@ object AdminTools {
     }
 
     // ---------------- রত্নার সেটিংস ----------------
-    private val BOOL_KEYS = setOf("search", "charge_alert", "hide_keyboard", "confirm_send", "full_duplex", "floating_orb", "notifications", "offline_mode", "auto_route", "singer")
+    private val BOOL_KEYS = setOf("search", "charge_alert", "hide_keyboard", "confirm_send", "full_duplex", "floating_orb", "notifications", "offline_mode", "auto_route")
 
     private fun parseBool(v: String): Boolean? = when (v.trim().lowercase()) {
         "true", "on", "yes", "চালু", "হ্যাঁ", "1" -> true
@@ -79,7 +79,7 @@ object AdminTools {
         return buildString {
             append("প্রোভাইডার: ${p.label} (মডেল: ${Providers.model(c, p).ifBlank { "অটো" }}); অটো-রাউটিং: ${Prefs.autoRoute(c)}; অফলাইন মোড: ${Prefs.offlineMode(c)}; টাইমআউট: ${Prefs.providerTimeout(c)}s\n")
             append("কণ্ঠ: ${Prefs.voice(c)}; ভাষা: ${Prefs.language(c)}; ব্যক্তিত্ব: ${Prefs.PERSONAS[Prefs.persona(c)]}; থিম: ${RTheme.all.getOrNull(Prefs.theme(c))?.name}\n")
-            append("চার্জ-ঘোষণা: ${Prefs.chargeTalk(c)}; ওয়েব-সার্চ: ${Prefs.webSearch(c)}; কীবোর্ড-লুকানো: ${Prefs.hideKeyboard(c)}; পাঠানোর-আগে-নিশ্চিত: ${Prefs.confirmSend(c)}; ফুল-ডুপ্লেক্স: ${Prefs.fullDuplex(c)}; ভাসমান-অর্ব: ${Prefs.overlay(c)}; নোটিফিকেশন-জানানো: ${Prefs.readNotif(c)}; গান: ${Prefs.singerEnabled(c)}\n")
+            append("চার্জ-ঘোষণা: ${Prefs.chargeTalk(c)}; ওয়েব-সার্চ: ${Prefs.webSearch(c)}; কীবোর্ড-লুকানো: ${Prefs.hideKeyboard(c)}; পাঠানোর-আগে-নিশ্চিত: ${Prefs.confirmSend(c)}; ফুল-ডুপ্লেক্স: ${Prefs.fullDuplex(c)}; ভাসমান-অর্ব: ${Prefs.overlay(c)}; নোটিফিকেশন-জানানো: ${Prefs.readNotif(c)}\n")
             append("স্মৃতি: ${Prefs.memory(c).size}টি; চ্যাট-ইতিহাস: ${ChatStore.count(c)}টি; সেটিংস-ব্যাকআপ: ${SettingsBackup.count(c)}টি\n")
             append("API Key: Gemini ${if (Prefs.apiKey(c).isNotBlank()) "আছে" else "নেই"}; " + Providers.Id.values().filter { it != Providers.Id.GEMINI }.joinToString("; ") { "${it.label} ${if (Providers.configured(c, it)) "আছে" else "নেই"}" })
         }
@@ -176,7 +176,6 @@ object AdminTools {
                         "notifications" -> Prefs.setReadNotif(c, b)
                         "offline_mode" -> Prefs.setOfflineMode(c, b)
                         "auto_route" -> Prefs.setAutoRoute(c, b)
-                        "singer" -> Prefs.setSingerEnabled(c, b)
                     }
                     "'$key' এখন ${if (b) "চালু" else "বন্ধ"}"
                 }

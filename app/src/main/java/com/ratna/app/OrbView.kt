@@ -10,6 +10,7 @@ import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
+import android.graphics.SweepGradient
 import android.util.AttributeSet
 import android.view.View
 import kotlin.math.PI
@@ -26,6 +27,9 @@ import kotlin.math.sin
 class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = null) : View(ctx, attrs) {
 
     var mini = false
+    /** হোম স্ক্রিন নিয়ন প্যালেট দিলে রশ্মি/রিং সায়ান↔পার্পল দুই-রঙা হয়; null হলে আগের মতোই */
+    var palette: RTheme.Palette? = null
+    private val duo get() = palette != null
     private var pal = RTheme.current(ctx)
     private var t = 0f
     private var energy = 0f
@@ -56,58 +60,8 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
     private var nextBlink = 1.2f
     private var again = false
     private val wave = Path()
-    private val sideWave = Path()
-    private var ringShader: Shader? = null
-    private var ringW = 0f
-    private var ringH = 0f
     private val ray = Path()
     private val spark = Path()
-
-    /**
-     * অবতারের দুই পাশে অ্যানিমেটেড ঢেউ-বিকিরণ: ৭টি রেখা, রিং থেকে স্ক্রিনের কিনারা পর্যন্ত।
-     * কথা বলার সময় ঢেউ বড় ও দ্রুত; নিষ্ক্রিয় অবস্থায় ছোট ও শান্ত। বাঁয়ে সায়ান, ডানে পার্পলের দিকে ঝোঁক।
-     */
-    private fun drawSideWaves(canvas: Canvas, cx: Float, cy: Float, R: Float, ar: Float, e: Float) {
-        val d = resources.displayMetrics.density
-        val twoPi = (2.0 * PI).toFloat()
-        val strands = 7
-        val steps = 56
-        val amp = R * (0.10f + 0.40f * e)
-        val spd = 0.9f + 3.2f * e
-        p.style = Paint.Style.STROKE
-        p.strokeCap = Paint.Cap.ROUND
-        p.strokeJoin = Paint.Join.ROUND
-        for (side in intArrayOf(-1, 1)) {
-            val x0 = cx + side * ar * 1.10f
-            val x1 = if (side < 0) -6f * d else width + 6f * d
-            val span = abs(x1 - x0)
-            if (span < 8f * d) continue
-            for (s in 0 until strands) {
-                sideWave.reset()
-                val fr = 1.1f + 0.28f * s
-                val off = (s - (strands - 1) / 2f) / ((strands - 1) / 2f)       // -১..১
-                for (i in 0..steps) {
-                    val u = i.toFloat() / steps
-                    val env = sin(min(1f, u * 1.35f) * (PI.toFloat() / 2f)) * (1f - 0.18f * u)
-                    val ph = u * twoPi * fr * 1.5f - t * spd * side + s * 0.9f
-                    val y = cy + env * amp * (sin(ph) + 0.35f * sin(ph * 2.1f + s)) * (0.55f + 0.45f * (1f - abs(off) * 0.6f)) + off * env * R * 0.10f
-                    val x = x0 + side * u * span
-                    if (i == 0) sideWave.moveTo(x, y) else sideWave.lineTo(x, y)
-                }
-                val mixK = (if (side < 0) 0f else 0.45f) + 0.55f * s / (strands - 1f)
-                val col = RTheme.mix(Neon.CYAN, Neon.PURPLE, mixK)
-                val a = (0.38f + 0.45f * e) * (1f - 0.35f * abs(off))
-                if (s == 3) {
-                    p.strokeWidth = 5f * d
-                    p.color = RTheme.alpha(col, 0.10f + 0.12f * e)
-                    canvas.drawPath(sideWave, p)
-                }
-                p.strokeWidth = (1.1f + 0.5f * (1f - abs(off))) * d
-                p.color = RTheme.alpha(col, a)
-                canvas.drawPath(sideWave, p)
-            }
-        }
-    }
 
     // হীরা-আকৃতির রশ্মি-ফলক: কেন্দ্র থেকে r0 দূরে শুরু, rm-এ সবচেয়ে চওড়া, rt-এ ডগা
     private fun drawBlade(canvas: Canvas, cx: Float, cy: Float, a: Float, r0: Float, rm: Float, rt: Float, w: Float) {
@@ -122,7 +76,7 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        pal = RTheme.current(context)
+        pal = palette ?: RTheme.current(context)
         last = System.nanoTime()
         // রশ্মি ভিউয়ের সীমার একটু বাইরে যেতে পারে — তাই ওপরের লেআউটগুলো ছাঁটা বন্ধ
         var v = parent
@@ -131,11 +85,11 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
     }
 
     private fun target(): Int = when (RatnaState.phase) {
-        RatnaState.Phase.OFF -> RTheme.mix(Neon.VIOLET, Color.parseColor("#1A1830"), 0.45f)
+        RatnaState.Phase.OFF -> RTheme.mix(pal.accent, Color.parseColor("#3A3350"), 0.6f)
         RatnaState.Phase.CONNECTING -> pal.gold
-        RatnaState.Phase.LISTENING -> Neon.CYAN
-        RatnaState.Phase.THINKING -> Neon.PURPLE
-        RatnaState.Phase.SPEAKING -> RTheme.mix(Neon.PURPLE, Neon.CYAN, 0.25f)
+        RatnaState.Phase.LISTENING -> pal.accent2
+        RatnaState.Phase.THINKING -> Color.parseColor("#B388FF")
+        RatnaState.Phase.SPEAKING -> pal.accent
         RatnaState.Phase.MUTED -> Color.parseColor("#6B6F80")
         RatnaState.Phase.ERROR -> Color.parseColor("#FF4D4D")
     }
@@ -185,9 +139,6 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
             val tint = RTheme.mix(color, Color.WHITE, 0.3f)
             val twoPi = (2.0 * PI).toFloat()
 
-            // ০) অবতারের দুই পাশে ঢেউ-বিকিরণ (সবার পেছনে)
-            drawSideWaves(canvas, cx, cy, R, ar, e)
-
             // ১) বাইরের দিকে ছড়ানো ভারী দাব-দাব ঢেউ-রিং (কথা বলার সময়) — ৩টি, শুরুতে মোটা, দূরে গিয়ে সরু ও ফিকে
             if (live) {
                 p.style = Paint.Style.STROKE
@@ -210,6 +161,9 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
             for (i in 0 until rays) {
                 val a = rot + i * (twoPi / rays)
                 val big = i % 2 == 0
+                val bc = if (duo) RTheme.mix(RTheme.mix(pal.accent2, pal.accent, 0.5f + 0.5f * sin(a)), color, 0.3f) else color
+                val bt = if (duo) RTheme.mix(bc, Color.WHITE, 0.3f) else tint
+                val bcore = if (duo) RTheme.mix(bc, Color.WHITE, 0.75f) else core
                 val pulse = 0.5f + 0.5f * sin(t * 3.4f + i * 1.7f)
                 val idleLn = R * (if (big) 0.15f else 0.09f)
                 val maxLn = if (big) room else room * 0.75f
@@ -218,11 +172,6 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
                 val rt = r1 + ln
                 val w = if (big) 0.085f else 0.052f
                 val vis = 0.50f + 0.50f * e
-                // রশ্মির রং: ওপর-বাম সায়ান → নিচে-ডান পার্পল (ধাপে ধাপে), সঙ্গে অবস্থার রঙের হালকা ছোঁয়া
-                val gk = 0.5f + 0.5f * sin(a - 0.8f)
-                val bc = RTheme.mix(RTheme.mix(Neon.CYAN, Neon.PURPLE, gk), color, 0.18f)
-                val bt = RTheme.mix(bc, Color.WHITE, 0.32f)
-                val bcore = RTheme.mix(bc, Color.WHITE, 0.78f)
                 p.color = RTheme.alpha(bc, 0.26f * vis)
                 drawBlade(canvas, cx, cy, a, r1, rm, rt + R * 0.02f, w * 1.9f)
                 p.color = RTheme.alpha(if (big) bt else bc, (0.55f + 0.4f * e) * (if (big) 1f else 0.85f))
@@ -238,10 +187,10 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
 
             // ৩) তরল কণ্ঠ-রিং: দুই স্তরের ঢেউ — কণ্ঠের জোরে কাঁপে, উল্টো দিকে ঘোরে
             p.style = Paint.Style.STROKE
-            for (layer in 0 until 4) {
-                val base = ar * (1.05f + 0.026f * layer)
-                val amp = R * (0.008f + 0.05f * e) * (1f + layer * 0.30f)
-                val dir = if (layer % 2 == 0) 1f else -1f
+            for (layer in 0 until 2) {
+                val base = ar * (1.05f + 0.03f * layer)
+                val amp = R * (0.008f + 0.05f * e) * (1f + layer * 0.35f)
+                val dir = if (layer == 0) 1f else -1f
                 wave.reset()
                 val steps = 96
                 for (st in 0..steps) {
@@ -255,9 +204,8 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
                     if (st == 0) wave.moveTo(x, y) else wave.lineTo(x, y)
                 }
                 wave.close()
-                p.strokeWidth = R * (0.014f - 0.002f * layer)
-                val lc = RTheme.mix(Neon.CYAN, Neon.PURPLE, layer / 3f)
-                p.color = RTheme.alpha(lc, (0.40f + 0.55f * e) * (if (live) 1f else 0.60f) * (1f - 0.12f * layer))
+                p.strokeWidth = R * (0.018f + 0.008f * layer)
+                p.color = RTheme.alpha(if (layer == 0) color else tint, (0.40f + 0.55f * e) * (if (live) 1f else 0.55f))
                 canvas.drawPath(wave, p)
             }
 
@@ -352,22 +300,22 @@ class OrbView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nul
                 }
                 canvas.restore()
             }
-            if (ringShader == null || ringW != width.toFloat() || ringH != height.toFloat()) {
-                ringW = width.toFloat(); ringH = height.toFloat()
-                ringShader = android.graphics.LinearGradient(cx - ar, cy - ar, cx + ar, cy + ar,
-                    intArrayOf(Neon.CYAN, Neon.VIOLET, Neon.PURPLE), null, Shader.TileMode.CLAMP)
-            }
             p.reset(); p.isAntiAlias = true; p.style = Paint.Style.STROKE
-            p.shader = ringShader
-            for (gi in 3 downTo 1) {
-                p.strokeWidth = R * (0.022f + 0.016f * e) + gi * R * 0.024f
-                p.alpha = (26 + 40 * e).toInt() / gi + 8
+            if (duo) {
+                // সায়ান↔পার্পল ঘূর্ণায়মান নিয়ন-রিং (আভাসহ)
+                p.shader = SweepGradient(cx, cy, intArrayOf(pal.accent2, pal.accent, pal.accent2), null)
+                canvas.save(); canvas.rotate(spin * 0.3f, cx, cy)
+                p.strokeWidth = R * (0.07f + 0.02f * e); p.alpha = 40
+                canvas.drawCircle(cx, cy, arp, p)
+                p.strokeWidth = R * (0.026f + 0.016f * e); p.alpha = 255
+                canvas.drawCircle(cx, cy, arp, p)
+                canvas.restore()
+                p.shader = null
+            } else {
+                p.strokeWidth = R * (0.018f + 0.016f * e)
+                p.color = RTheme.alpha(color, 0.95f)
                 canvas.drawCircle(cx, cy, arp, p)
             }
-            p.strokeWidth = R * (0.024f + 0.016f * e)
-            p.alpha = 255
-            canvas.drawCircle(cx, cy, arp, p)
-            p.shader = null
         } else {
             p.style = Paint.Style.STROKE
             p.strokeWidth = R * 0.07f

@@ -236,7 +236,7 @@ object ChatEngine {
         return out
     }
 
-    /** টুল ছাড়া এক-দফা লেখা তৈরি (গানের লিরিক্স ইত্যাদি)। ব্যর্থ হলে HttpErr/IOException ছোঁড়ে। json=true হলে JSON উত্তর চায়। */
+    /** টুল ছাড়া এক-দফা লেখা তৈরি (সংক্ষিপ্ত লেখা)। ব্যর্থ হলে HttpErr/IOException ছোঁড়ে। json=true হলে JSON উত্তর চায়। */
     fun generate(c: Context, prompt: String, json: Boolean = false): String {
         val body = JSONObject()
             .put("contents", JSONArray().put(JSONObject().put("role", "user")
