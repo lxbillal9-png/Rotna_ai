@@ -194,8 +194,7 @@ object Diagnostics {
 
         sb.append("১৫. ফ্রি ও পেইড সেবার পার্থক্য\n")
         Providers.Id.values().forEach { sb.append("- ${it.label}: ${it.costNote}\n") }
-        sb.append("
-")
+        sb.append('\n')
 
         sb.append("১৬. ভবিষ্যৎ রোডম্যাপ (প্রস্তাব)\n")
         sb.append("- ছবি-সংযুক্তি (Image Understanding)\n- OpenAI/Claude-তে টুল-কলিং\n- ফোনে বাস্তব পরীক্ষা-ফল সংগ্রহ (Tested তালিকা বাড়ানো)\n- ছোট ৩D অবতার (Redmi 12C-র জন্য)\n- স্ট্রিমিং রেসপন্স অন্য প্রোভাইডারে\n")
