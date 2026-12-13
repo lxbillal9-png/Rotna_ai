@@ -92,12 +92,15 @@ class RatnaLiveService : Service() {
 
     private val userBuf = StringBuilder()
     private val modelBuf = StringBuilder()
+    /** এই লাইভ সেশনে ব্যবহারকারী যা বলেছেন (স্মৃতি বাছাইয়ের জন্য; সেশন শেষে খালি হয়) */
+    private val sessionUserTexts = ArrayList<String>()
 
     private fun flushUser() {
         val t = userBuf.toString().trim()
         userBuf.setLength(0)
         if (t.isNotEmpty()) {
-            ChatStore.add(applicationContext, "user", t, notify = false)
+            ChatStore.add(applicationContext, "user", t, notify = false, live = true)
+            synchronized(sessionUserTexts) { sessionUserTexts.add(t); while (sessionUserTexts.size > 40) sessionUserTexts.removeAt(0) }
             // মডেল টুল না ডাকলেও "PIN Verify করো" স্থানীয়ভাবে ধরা হয়
             try { AdminCommands.onLiveUserText(applicationContext, t) } catch (_: Exception) { }
         }
@@ -107,7 +110,7 @@ class RatnaLiveService : Service() {
     private fun flushModel() {
         val t = modelBuf.toString().trim()
         modelBuf.setLength(0)
-        if (t.isNotEmpty()) ChatStore.add(applicationContext, "model", t, notify = false)
+        if (t.isNotEmpty()) ChatStore.add(applicationContext, "model", t, notify = false, live = true)
         RatnaState.commit(1)
     }
     private var lastNotifPush = 0L
@@ -377,6 +380,16 @@ class RatnaLiveService : Service() {
 
     fun stopSoon(delayMs: Long) { main.postDelayed({ shutdown() }, delayMs) }
 
+    /** লাইভ শেষ: স্থায়ী স্মৃতির জন্য বাছাই, তারপর (সেটিং অনুযায়ী) লাইভ কথা স্ক্রিন থেকে মোছা। স্থায়ী স্মৃতি ও চ্যাট-ইতিহাস অক্ষত। */
+    private fun finishLiveSession() {
+        try {
+            val app = applicationContext
+            val texts = synchronized(sessionUserTexts) { val l = sessionUserTexts.toList(); sessionUserTexts.clear(); l }
+            if (texts.isNotEmpty()) MemoryStore.aiExtractAsync(app, texts, true)
+            if (AgentPrefs.clearLive(app)) ChatStore.clearLive(app)
+        } catch (_: Throwable) { }
+    }
+
     fun shutdown(keepError: Boolean = false) {
         stopping = true
         running = false
@@ -395,6 +408,7 @@ class RatnaLiveService : Service() {
         } catch (_: Exception) { }
         RatnaAccess.instance?.setKeyboardHidden(false)
         RatnaState.level = 0f
+        finishLiveSession()
         if (!keepError) RatnaState.setPhase(RatnaState.Phase.OFF, "রত্না বন্ধ")
         instance = null
         RatnaWakeService.resume()

@@ -149,36 +149,17 @@ object Prefs {
     fun onboarded(c: Context) = bool(c, "onboarded", false)
     fun setOnboarded(c: Context) = setBool(c, "onboarded", true)
 
-    // স্মৃতি
-    fun memory(c: Context): List<String> {
-        val s = sp(c).getString("memory", "[]") ?: "[]"
-        return try {
-            val a = JSONArray(s)
-            (0 until a.length()).map { a.getString(it) }
-        } catch (_: Exception) { emptyList() }
-    }
-    private fun saveMemory(c: Context, l: List<String>) {
-        val a = JSONArray(); l.forEach { a.put(it) }
-        sp(c).edit().putString("memory", a.toString()).apply()
-    }
-    fun addMemory(c: Context, fact: String) {
-        val f = fact.trim(); if (f.isEmpty()) return
-        val l = memory(c).toMutableList()
-        if (!l.contains(f)) l.add(f)
-        saveMemory(c, l.takeLast(60))
-    }
+    // স্মৃতি — এখন স্থায়ী ডাটাবেসে (MemoryStore)। পুরোনো কল-সাইট একই নামে কাজ করে।
+    fun memory(c: Context): List<String> = try { MemoryStore.texts(c) } catch (_: Throwable) { emptyList() }
+    fun addMemory(c: Context, fact: String) { MemoryStore.add(c, fact, source = "tool", actor = MemoryStore.Actor.AI) }
+    /** index = MemoryStore.all() ক্রমে। সুরক্ষিত স্মৃতি মোছে না */
     fun removeMemory(c: Context, index: Int) {
-        val l = memory(c).toMutableList()
-        if (index in l.indices) { l.removeAt(index); saveMemory(c, l) }
+        val l = MemoryStore.all(c)
+        if (index in l.indices) MemoryStore.remove(c, l[index].id, MemoryStore.Actor.AI)
     }
-    fun removeMemoryLike(c: Context, text: String): Boolean {
-        val l = memory(c).toMutableList()
-        val before = l.size
-        l.removeAll { it.contains(text, ignoreCase = true) }
-        saveMemory(c, l)
-        return l.size < before
-    }
-    fun clearMemory(c: Context) = saveMemory(c, emptyList())
+    fun removeMemoryLike(c: Context, text: String): Boolean = MemoryStore.removeLike(c, text, MemoryStore.Actor.AI).first > 0
+    /** সুরক্ষিত স্মৃতি বাদে সব মোছে */
+    fun clearMemory(c: Context) { MemoryStore.clearUnprotected(c) }
 
     // ---------------- মাল্টি-প্রোভাইডার (চ্যাট) ----------------
     /** নির্বাচিত চ্যাট-প্রোভাইডারের কী-নাম (Providers.Id.key); ডিফল্ট gemini */

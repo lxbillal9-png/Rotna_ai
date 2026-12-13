@@ -160,6 +160,13 @@ class SettingsActivity : AppCompatActivity() {
         body.removeAllViews()
         val key = Prefs.apiKey(this)
 
+        section("AI Agent") {
+            row("AI Agent Settings", "স্মৃতি, চ্যাট-ইতিহাস, রিমাইন্ডার, অটোমেশন, ওয়েব, অনুমতি ও অ্যাক্টিভিটি — সব এক জায়গায়",
+                chip(AgentPrefs.enabled(this@SettingsActivity), "চালু", "বন্ধ")) {
+                startActivity(Intent(this@SettingsActivity, AgentCenterActivity::class.java))
+            }
+        }
+
         section("সংযোগ (Gemini)") {
             row("API Key", keyStatus ?: if (key.isBlank()) "এখনো দেওয়া হয়নি" else "সেট আছে: ${key.take(6)}…${key.takeLast(4)}", chip(key.isNotBlank(), "আছে", "নেই")) { enterKey() }
             divider()
@@ -287,8 +294,6 @@ class SettingsActivity : AppCompatActivity() {
             row("আমাকে ডাকবে", "রত্না আপনাকে যে নামে ডাকবে", value(Prefs.CALL_NAMES[Prefs.callName(this@SettingsActivity)])) {
                 GemDialog.choose(this@SettingsActivity, "ডাকনাম", Prefs.CALL_NAMES, Prefs.callName(this@SettingsActivity)) { Prefs.setCallName(this@SettingsActivity, it); render() }
             }
-            divider()
-            toggle("ইন্টারনেট সার্চ", "খবর, আবহাওয়া, তাজা তথ্যের জন্য", Prefs.webSearch(this@SettingsActivity)) { Prefs.setWebSearch(this@SettingsActivity, it) }
         }
 
         section("ফোন কন্ট্রোল ও অনুমতি") {
@@ -334,7 +339,7 @@ class SettingsActivity : AppCompatActivity() {
             divider()
             toggle("কীবোর্ড পপআপ বন্ধ", "রত্না চলার সময় Gboard/কীবোর্ড কোথাও আসবে না", Prefs.hideKeyboard(this@SettingsActivity)) { Prefs.setHideKeyboard(this@SettingsActivity, it) }
             divider()
-            toggle("পাঠানোর আগে নিশ্চিত করো", "মেসেজ/কলের আগে একবার জিজ্ঞেস করবে", Prefs.confirmSend(this@SettingsActivity)) { Prefs.setConfirmSend(this@SettingsActivity, it) }
+            toggle("পাঠানোর আগে নিশ্চিত করো", "মেসেজ/কলের আগে মুখে জিজ্ঞেস করবে (অ্যাপ নিজেও কোডে 'হ্যাঁ' যাচাই করে — সবসময়)", Prefs.confirmSend(this@SettingsActivity)) { Prefs.setConfirmSend(this@SettingsActivity, it) }
             divider()
             toggle("ফুল-ডুপ্লেক্স (হেডফোনে ভালো)", "রত্না বলার মাঝেও আপনি থামাতে পারবেন। স্পিকারে ইকো হলে বন্ধ রাখুন", Prefs.fullDuplex(this@SettingsActivity)) { Prefs.setFullDuplex(this@SettingsActivity, it) }
             divider()
@@ -343,28 +348,6 @@ class SettingsActivity : AppCompatActivity() {
             toggle("নোটিফিকেশন জানাও", "লাইভ চলার সময় নতুন নোটিফিকেশন বলবে", Prefs.readNotif(this@SettingsActivity)) { Prefs.setReadNotif(this@SettingsActivity, it) }
             divider()
             toggle("চার্জ/ব্যাটারি MP3 ঘোষণা", "আপনার ৯টি রেকর্ড করা কণ্ঠ", Prefs.chargeTalk(this@SettingsActivity)) { Prefs.setChargeTalk(this@SettingsActivity, it) }
-        }
-
-        section("স্মৃতি — রত্না যা জানে") {
-            val mem = Prefs.memory(this@SettingsActivity)
-            if (mem.isEmpty()) row("এখনো কিছু নেই", "কথায় বলুন: \"মনে রাখো, আমার নাম …\"")
-            mem.forEachIndexed { i, f ->
-                if (i > 0) divider()
-                row(f, null, Ui.text(this@SettingsActivity, "✕", 15f, RTheme.alpha(Color.WHITE, 0.5f))) {
-                    GemDialog.confirm(this@SettingsActivity, "ভুলে যাব?", f, "ভুলে যাও") { Prefs.removeMemory(this@SettingsActivity, i); render() }
-                }
-            }
-            if (mem.isNotEmpty()) { divider(); row("সব স্মৃতি মুছো", null, value("মুছো")) {
-                GemDialog.confirm(this@SettingsActivity, "সব মুছবেন?", "রত্না আপনার সব তথ্য ভুলে যাবে।", "মুছো") { Prefs.clearMemory(this@SettingsActivity); render() }
-            } }
-        }
-
-        section("কথোপকথনের ইতিহাস") {
-            val n = ChatStore.count(this@SettingsActivity)
-            row("সংরক্ষিত কথা: $n টি", "ভয়েস ও চ্যাট — সব এক জায়গায় জমা থাকে, রত্না আগের কথা মনে রাখে", chip(n > 0, "আছে", "খালি"))
-            if (n > 0) { divider(); row("চ্যাট ইতিহাস মুছো", "ছবিসহ সব কথোপকথন মুছে যাবে (গ্যালারির ছবি থাকবে)", value("মুছো")) {
-                GemDialog.confirm(this@SettingsActivity, "ইতিহাস মুছবেন?", "সব চ্যাট ও ভয়েসের কথা মুছে যাবে।", "মুছো") { ChatStore.clear(this@SettingsActivity); render() }
-            } }
         }
 
         section("থিম") {

@@ -53,6 +53,8 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
             if (ChatEngine.busy) showThinking()
             scrollDown()
         }
+        /** লাইভ কথা মোছা/নতুন কথোপকথন — স্ক্রিন নতুন করে আঁকা */
+        override fun onReset() { reloadHistory() }
     }
 
     private val perms = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -335,6 +337,16 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
             addBubble(0, t)
             ChatStore.add(this, "user", t, notify = false)
             ChatStore.add(this, "model", localCmd, notify = true)
+            scrollDown()
+            return
+        }
+        // রিমাইন্ডার ("১০ মিনিট পর মনে করিয়ে দাও") — স্থানীয়ভাবে, ইন্টারনেট ছাড়াই
+        val remReply = AgentLocal.handle(this, t)
+        if (remReply != null) {
+            input.setText("")
+            addBubble(0, t)
+            ChatStore.add(this, "user", t, notify = false)
+            ChatStore.add(this, "model", remReply, notify = true)
             scrollDown()
             return
         }

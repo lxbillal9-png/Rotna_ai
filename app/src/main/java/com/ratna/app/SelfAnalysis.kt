@@ -98,12 +98,13 @@ object AdminTools {
                 SettingsBackup.rollback(c)
             }
             "clear_chat" -> {
-                AdminConfirm.gate(c, "clear_chat", "সব চ্যাট ও ভয়েসের ইতিহাস মুছে ফেলব? (ফেরানো যাবে না)")?.let { return it }
-                ChatStore.clear(c); "চ্যাট-ইতিহাস মুছে ফেলা হয়েছে।"
+                AdminConfirm.gate(c, "clear_chat", "বর্তমান চ্যাট-স্ক্রিন পরিষ্কার করব? (সংরক্ষিত স্থায়ী ইতিহাস মুছবে না)")?.let { return it }
+                ChatStore.clearWorking(c); "বর্তমান চ্যাট-স্ক্রিন পরিষ্কার হয়েছে। স্থায়ী চ্যাট-ইতিহাস মুছিনি — সেটা মুছতে হলে মালিককে AI Agent Settings > Permanent Chat History থেকে নিজে মুছতে হবে।"
             }
             "clear_memory" -> {
-                AdminConfirm.gate(c, "clear_memory", "রত্নার সব স্মৃতি (তোমার সম্পর্কে জানা তথ্য) মুছে ফেলব?")?.let { return it }
-                SettingsBackup.snapshot(c, "before-clear-memory"); Prefs.clearMemory(c); "স্মৃতি মুছে ফেলা হয়েছে (রোলব্যাক করলে ফেরে)।"
+                AdminConfirm.gate(c, "clear_memory", "সুরক্ষিত বাদে রত্নার বাকি সব স্মৃতি মুছে ফেলব?")?.let { return it }
+                SettingsBackup.snapshot(c, "before-clear-memory"); val n = MemoryStore.clearUnprotected(c)
+                "$n টি স্মৃতি মুছেছি (সুরক্ষিতগুলো থেকে গেছে; মোছার আগে ব্যাকআপ রাখা হয়েছে)।"
             }
             "open_permissions" -> {
                 if (Tools.launchIntent(c, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${c.packageName}")))) "রত্নার অনুমতির পাতা খোলা হয়েছে — অনুমতি ব্যবহারকারীকে নিজে দিতে হবে।" else "পাতা খোলা যায়নি"

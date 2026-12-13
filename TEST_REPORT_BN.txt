@@ -86,3 +86,10 @@ v32 (সংস্করণ 5.2) — সিঙ্গার মোড সরান
 ==============================
 যাচাই (এখানে): সব Kotlin ফাইলে বন্ধনী/স্ট্রিং ভারসাম্য ০ ত্রুটি; singer/SongPlayer/ElevenLabs/sing_song-এর কোনো রেফারেন্স কোডে নেই (Prefs-এর পুরনো-তথ্য-মোছা লাইন ছাড়া); Prefs-এর ব্যবহৃত সব সদস্য সংজ্ঞায়িত।
 করা যায়নি: Gradle কম্পাইল/APK এবং ফোনে পরীক্ষা — Not Tested।
+
+---- v33 (v5.3): AI Agent Control Center ----
+নতুন ফাইল: AgentDb, AgentPrefs, MemoryStore, ChatArchive, AgentLog, Reminders (Notifier/ReminderParser/AgentLocal সহ), ReminderReceiver, AgentWorker, AgentTools (AgentGuard সহ), AgentCenterActivity।
+বদলানো ফাইল: ChatStore (live ফ্ল্যাগ, আর্কাইভ-হুক), Prefs (স্মৃতি-API এখন MemoryStore-এ), Tools, Persona, ChatEngine (সূত্র-লিংক), RatnaLiveService, RatnaApp, BootReceiver, MainActivity, SettingsActivity (একটিই নতুন এন্ট্রি; স্মৃতি/ইতিহাস/ওয়েব-সার্চ সুইচ Control Center-এ সরানো), SelfAnalysis, GemDialog, AndroidManifest, build.gradle.kts (WorkManager 2.9.1, versionCode 33)।
+পরীক্ষা: সব Kotlin ফাইলে বন্ধনী-ভারসাম্য ০ ত্রুটি; ব্যবহৃত সিম্বল grep-এ আছে।
+করা যায়নি (সৎভাবে): Gradle/Kotlin কম্পাইল, APK, ফোনে চালানো — এই পরিবেশে কম্পাইলার/Android SDK/নেটওয়ার্ক নেই। GitHub Actions-এ বিল্ড চালিয়ে "e:" লাইনগুলো পাঠান।
+Tested নয়: রিমাইন্ডার বাজা (Redmi-তে Autostart দরকার), স্ক্রিন-লক দিয়ে আনলক, ব্যাকআপ ফাইল সেভ/ফেরান, Gemini স্মৃতি-বাছাই, লাইভ সেশন শেষে মোছা।

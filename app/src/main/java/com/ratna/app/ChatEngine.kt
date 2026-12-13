@@ -438,8 +438,10 @@ object ChatEngine {
             if (chunks != null && chunks.length() > 0) {
                 sb.append("\nসূত্র: ")
                 for (i in 0 until minOf(3, chunks.length())) {
-                    val t = chunks.getJSONObject(i).optJSONObject("web")?.optString("title").orEmpty()
-                    if (t.isNotEmpty()) sb.append(t).append("; ")
+                    val w = chunks.getJSONObject(i).optJSONObject("web")
+                    val t = w?.optString("title").orEmpty()
+                    val u = w?.optString("uri").orEmpty()
+                    if (t.isNotEmpty() || u.isNotEmpty()) sb.append(t).append(if (u.isNotEmpty()) " ($u)" else "").append("; ")
                 }
             }
             sb.toString().trim().take(3500).ifEmpty { "কিছু পাইনি" }

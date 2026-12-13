@@ -120,3 +120,10 @@ Prefs-এর সব singer* সেটিংস, ডায়াগনস্ট�
 আগের সংস্করণ থেকে আপডেট করলে ফোনে পড়ে থাকা সিঙ্গার-তথ্য (এনক্রিপ্টেড Singing API Key সহ) অ্যাপ চালু হলেই মুছে যায়।
 অপরিবর্তিত: ইউটিউব/মিউজিক অ্যাপে গান চালানো (youtube_play, play_music) — এটা সিঙ্গার মোড নয়, অন্য অ্যাপে চালানো।
 (উপরের পুরনো অংশে লেখা গান/Singing-সংক্রান্ত বর্ণনা এখন আর প্রযোজ্য নয়।)
+
+==== v5.3 — AI Agent Settings ====
+সেটিংস > "AI Agent Settings" থেকে Control Center খোলে: Advanced Agent, Smart Memory, Protected Memory Lock, Permanent Chat History, Smart Reminder, Smart Automation, Web Intelligence, Background Agent, Required Permissions, Agent Activity।
+- স্মৃতি SQLite-এ (রিস্টার্টেও থাকে); সুরক্ষিত স্মৃতি AI মুছতে পারে না, মালিক ফোনের স্ক্রিন-লক দিয়ে আনলক করে।
+- লাইভ ভয়েসের কথা শেষে মোছে (সেটিং); সাধারণ চ্যাট স্থায়ী ইতিহাসে জমে।
+- এসএমএস/হোয়াটসঅ্যাপ/কলের আগে কোডে "হ্যাঁ" যাচাই।
+- সীমা: ডিভাইস হারানো/ডেটা মুছা/ফ্যাক্টরি রিসেট থেকে কোনো লোকাল স্টোরেজ বাঁচায় না — ব্যাকআপ-ফাইল বাইরে রাখুন।

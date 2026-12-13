@@ -49,7 +49,10 @@ object Tools {
 
     fun run(c: Context, name: String, a: JSONObject): String {
         if (name in SENSITIVE && AdminSession.restricted(c)) return DENY_RESTRICTED
-        return dispatch(c, name, a)
+        AgentGuard.pre(c, name, a)?.let { return it }
+        val result = dispatch(c, name, a)
+        try { AgentGuard.post(c, name, result) } catch (_: Throwable) { }
+        return result
     }
 
     private fun dispatch(c: Context, name: String, a: JSONObject): String = when (name) {
@@ -80,8 +83,8 @@ object Tools {
         "open_settings" -> openSettings(c, a.optString("page"))
         "phone_status" -> status(c)
         "read_notifications" -> RatnaNotifService.summary(a.optInt("limit", 5))
-        "remember" -> { Prefs.addMemory(c, a.optString("fact")); "মনে রাখলাম" }
-        "forget" -> if (Prefs.removeMemoryLike(c, a.optString("text"))) "ভুলে গেলাম" else "এমন কিছু মনে ছিল না"
+        "remember" -> AgentTools.remember(c, a)
+        "forget" -> AgentTools.forget(c, a)
         "stop_assistant" -> { RatnaLiveService.instance?.stopSoon(3500); "বন্ধ করছি" }
         "verify_admin_pin" -> AdminTools.verifyPin(c)
         "self_analysis" -> AdminTools.selfAnalysis(c)
@@ -92,7 +95,7 @@ object Tools {
         "bluetooth_control" -> AdminTools.bluetooth(c, a.optString("action", "status"))
         "note" -> AdminTools.note(c, a)
         "task" -> AdminTools.task(c, a)
-        else -> MoreTools.run(c, name, a) ?: "অজানা টুল: $name"
+        else -> AgentTools.run(c, name, a) ?: MoreTools.run(c, name, a) ?: "অজানা টুল: $name"
     }
 
     // ---------- অ্যাপ ও লিংক ----------

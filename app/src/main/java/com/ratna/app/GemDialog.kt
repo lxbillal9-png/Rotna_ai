@@ -74,15 +74,17 @@ object GemDialog {
      */
     fun keyEntry(ctx: Context, initial: String, onDismiss: () -> Unit,
                  title: String = "Gemini API Key", goLabel: String = "যাচাই করো",
+                 help: String = "Key এখানে পেস্ট করুন (বক্সে চেপে ধরে) অথবা কীবোর্ড দিয়ে টাইপ করুন। তারপর \"যাচাই করো\" চাপুন।",
+                 hint: String = "এখানে Key বসান",
                  verify: (String, (String, Boolean) -> Unit) -> Unit) {
         val pal = RTheme.current(ctx)
         val (d, box) = shell(ctx, title)
-        box.addView(Ui.text(ctx, "Key এখানে পেস্ট করুন (বক্সে চেপে ধরে) অথবা কীবোর্ড দিয়ে টাইপ করুন। তারপর \"যাচাই করো\" চাপুন।",
+        box.addView(Ui.text(ctx, help,
             13f, RTheme.alpha(Color.WHITE, 0.7f)).apply { setPadding(0, Ui.dp(ctx, 8), 0, Ui.dp(ctx, 10)) })
 
         val et = EditText(ctx).apply {
             setText(initial)
-            hint = "এখানে Key বসান"
+            this.hint = hint
             setHintTextColor(RTheme.alpha(Color.WHITE, 0.35f))
             setTextColor(Color.WHITE)
             textSize = 15f
