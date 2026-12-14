@@ -105,6 +105,32 @@ object Prefs {
     }
     fun setPersona(c: Context, v: Int) = sp(c).edit().putInt("persona", v.coerceIn(0, 4)).putInt("personaSchema", 2).apply()
 
+    // বন্ধুত্বের মিষ্টি ভাষা (Best Friend Mode): আলাদা সুইচ, ডিফল্ট বন্ধ। ব্যক্তিত্ব-ইনডেক্স (persona) অক্ষত — বন্ধ করলে আগেরটাই ফেরে।
+    fun friendMode(c: Context) = sp(c).getBoolean("friendMode", false)
+    fun setFriendMode(c: Context, v: Boolean) = sp(c).edit().putBoolean("friendMode", v).apply()
+    // Best Friend Mode-এর পৃথক নিয়ন্ত্রণ; প্রথমবার চালু হলে সব সহায়ক অপশন ON।
+    private fun friendOpt(c: Context, key: String) = sp(c).getBoolean("bf_$key", true)
+    private fun setFriendOpt(c: Context, key: String, v: Boolean) = sp(c).edit().putBoolean("bf_$key", v).apply()
+    fun friendChat(c: Context) = friendOpt(c, "chat")
+    fun setFriendChat(c: Context, v: Boolean) = setFriendOpt(c, "chat", v)
+    fun friendLive(c: Context) = friendOpt(c, "live")
+    fun setFriendLive(c: Context, v: Boolean) = setFriendOpt(c, "live", v)
+    fun friendBanglish(c: Context) = friendOpt(c, "banglish")
+    fun setFriendBanglish(c: Context, v: Boolean) = setFriendOpt(c, "banglish", v)
+    fun friendRegional(c: Context) = friendOpt(c, "regional")
+    fun setFriendRegional(c: Context, v: Boolean) = setFriendOpt(c, "regional", v)
+    fun friendTeasing(c: Context) = friendOpt(c, "teasing")
+    fun setFriendTeasing(c: Context, v: Boolean) = setFriendOpt(c, "teasing", v)
+    fun friendSupport(c: Context) = friendOpt(c, "support")
+    fun setFriendSupport(c: Context, v: Boolean) = setFriendOpt(c, "support", v)
+    fun friendInitiative(c: Context) = friendOpt(c, "initiative")
+    fun setFriendInitiative(c: Context, v: Boolean) = setFriendOpt(c, "initiative", v)
+    fun friendIntensity(c: Context) = sp(c).getInt("bf_intensity", 2).coerceIn(1, 3)
+    fun setFriendIntensity(c: Context, v: Int) = sp(c).edit().putInt("bf_intensity", v.coerceIn(1, 3)).apply()
+    private val FRIEND_VOICES = MALE_VOICES
+    /** লাইভ সেশনে ছেলের কণ্ঠ; সংরক্ষিত কণ্ঠ অপরিবর্তিত থাকে। */
+    fun liveVoice(c: Context): String { val v = voice(c); return if (!friendMode(c) || !friendLive(c) || v in FRIEND_VOICES) v else "Puck" }
+
     fun callName(c: Context): Int {
         val p = sp(c)
         if (p.getInt("callNameSchema", 0) < 2) {

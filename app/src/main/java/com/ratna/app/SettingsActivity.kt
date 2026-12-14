@@ -291,9 +291,45 @@ class SettingsActivity : AppCompatActivity() {
                 GemDialog.choose(this@SettingsActivity, "ব্যক্তিত্ব", Prefs.PERSONAS, Prefs.persona(this@SettingsActivity)) { Prefs.setPersona(this@SettingsActivity, it); render() }
             }
             divider()
+            divider()
             row("আমাকে ডাকবে", "রত্না আপনাকে যে নামে ডাকবে", value(Prefs.CALL_NAMES[Prefs.callName(this@SettingsActivity)])) {
                 GemDialog.choose(this@SettingsActivity, "ডাকনাম", Prefs.CALL_NAMES, Prefs.callName(this@SettingsActivity)) { Prefs.setCallName(this@SettingsActivity, it); render() }
             }
+        }
+
+        section("Best Friend Mode · বন্ধুত্বের মিষ্টি ভাষা ❤️") {
+            toggle("মূল সুইচ", "চালু করলে নিচের বাছাই করা বন্ধুসুলভ আচরণ কার্যকর হবে। বন্ধ করলে আগের ব্যক্তিত্ব ও কণ্ঠের পছন্দ অক্ষত থাকবে।", Prefs.friendMode(this@SettingsActivity)) { on ->
+                if (on) {
+                    GemDialog.confirm(this@SettingsActivity, "Best Friend Mode চালু করবেন?", "বন্ধুর মতো অনানুষ্ঠানিক ভাষা ও বাছাই করা আচরণ চালু হবে। যেকোনো সময় বন্ধ করতে পারবেন।", "চালু করুন") {
+                        Prefs.setFriendMode(this@SettingsActivity, true); render()
+                    }
+                    render()
+                } else { Prefs.setFriendMode(this@SettingsActivity, false); render() }
+            }
+            val active = Prefs.friendMode(this@SettingsActivity)
+            divider()
+            toggle("চ্যাটে বন্ধুর মতো কথা", "চ্যাটে তুই/তোর সম্বোধন ও ঘনিষ্ঠ বন্ধুর সুর", Prefs.friendChat(this@SettingsActivity)) { Prefs.setFriendChat(this@SettingsActivity, it); render() }
+            divider()
+            toggle("Live Voice-এ বন্ধুর স্টাইল", "নতুন Live Voice সেশন থেকে প্রযোজ্য; ছেলের কণ্ঠ বেছে নেবে", Prefs.friendLive(this@SettingsActivity)) { Prefs.setFriendLive(this@SettingsActivity, it); render() }
+            divider()
+            toggle("Banglish বুঝবে", "ইংরেজি অক্ষরে বাংলা লেখা ও কথ্য বানান বুঝবে", Prefs.friendBanglish(this@SettingsActivity)) { Prefs.setFriendBanglish(this@SettingsActivity, it); render() }
+            divider()
+            toggle("আঞ্চলিক ভাষা ও স্ল্যাং", "ঢাকাইয়া, চাটগাঁইয়া, সিলেটি, নোয়াখাইল্যা, বরিশালি ইত্যাদি কথ্য ভাষা বুঝবে", Prefs.friendRegional(this@SettingsActivity)) { Prefs.setFriendRegional(this@SettingsActivity, it); render() }
+            divider()
+            toggle("মজা, খুনসুটি ও হালকা গালি", "শুধু পারস্পরিক বন্ধুত্বের ঠাট্টা; সিরিয়াস বা অস্বস্তির সময় বন্ধ থাকবে", Prefs.friendTeasing(this@SettingsActivity)) { Prefs.setFriendTeasing(this@SettingsActivity, it); render() }
+            divider()
+            toggle("মন খারাপ হলে সাপোর্ট", "দুঃখ, অসুস্থতা বা জরুরি কথায় মজা বাদ দিয়ে কোমলভাবে সাহায্য করবে", Prefs.friendSupport(this@SettingsActivity)) { Prefs.setFriendSupport(this@SettingsActivity, it); render() }
+            divider()
+            toggle("নিজে থেকে আলাপ এগোবে", "প্রাসঙ্গিক হলে পাল্টা কথা, মজার প্রশ্ন ও আলাপের সূত্র ধরবে", Prefs.friendInitiative(this@SettingsActivity)) { Prefs.setFriendInitiative(this@SettingsActivity, it); render() }
+            divider()
+            row("মজার ভাষার মাত্রা", "হালকা / মাঝারি / বেশি", value(listOf("হালকা", "মাঝারি", "বেশি")[Prefs.friendIntensity(this@SettingsActivity)-1])) {
+                GemDialog.choose(this@SettingsActivity, "মজার ভাষার মাত্রা", listOf("হালকা", "মাঝারি", "বেশি"), Prefs.friendIntensity(this@SettingsActivity)-1) {
+                    Prefs.setFriendIntensity(this@SettingsActivity, it+1); render()
+                }
+            }
+            divider()
+            row("ছেলের কণ্ঠের নমুনা", "Puck কণ্ঠে নমুনা শুনুন", value("শুনুন")) { playDemo("Puck") }
+            if (!active) row("নোট", "মূল সুইচ বন্ধ আছে—উপরের পছন্দগুলো সংরক্ষিত থাকবে, কিন্তু কার্যকর হবে না。")
         }
 
         section("ফোন কন্ট্রোল ও অনুমতি") {
