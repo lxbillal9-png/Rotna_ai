@@ -23,7 +23,7 @@ object TaskRouter {
     private val VISION_W = listOf("স্ক্রিনে কী", "স্ক্রিন দেখ", "ছবি দেখে", "ছবিটা দেখ", "look at", "image", "ছবিতে কী")
 
     fun classify(text: String): Task {
-        val t = text.lowercase()
+        val t = text.lowercase() + " " + BanglishEngine.bengaliOf(text).lowercase()
         return when {
             VISION_W.any { t.contains(it) } -> Task.VISION
             PHONE_W.any { t.contains(it) } -> Task.PHONE

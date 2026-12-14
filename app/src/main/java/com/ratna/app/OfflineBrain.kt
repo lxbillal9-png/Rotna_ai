@@ -38,7 +38,9 @@ object OfflineBrain {
         val raw = question.trim()
         val t = raw.lowercase()
         if (t.isEmpty()) return null
-        fun has(vararg k: String) = k.any { t.contains(it) }
+        // Banglish/মিশ্র লেখার স্বাভাবিক বাংলা রূপও মিলিয়ে দেখি (নাম/অ্যাপ/সংখ্যা অক্ষত থাকে)
+        val tn = BanglishEngine.bengaliOf(raw).lowercase()
+        fun has(vararg k: String) = k.any { t.contains(it) || (tn.isNotEmpty() && tn.contains(it)) }
 
         // অ্যাডমিন PIN / মোড (অফলাইনেই)
         AdminCommands.handle(c, raw)?.let { return it }
@@ -57,13 +59,14 @@ object OfflineBrain {
 
         // অনুমোদিত ফোন-কন্ট্রোল (অফলাইনে চলে)
         if (has("টর্চ", "ফ্ল্যাশলাইট", "flashlight")) {
-            val off = has("নেভাও", "বন্ধ", " off", "off ")
+            val off = has("নেভাও", "নিভাও", "বন্ধ", " off", "off ")
             return Tools.run(c, "flashlight", JSONObject().put("on", !off))
         }
         if (has("ফোনের অবস্থা", "phone status")) return Tools.run(c, "phone_status", JSONObject())
         if (has("র‍্যাম", "র্যাম", "ram ", "স্টোরেজ", "storage"))
             return AdminTools.deviceInfo(c, if (has("স্টোরেজ", "storage")) "storage" else "ram", "").let { if (it == AdminTools.DENY) "এই তথ্য শুধু আমার Admin-এর জন্য সংরক্ষিত।" else it }
         val app = OPEN_EN.find(raw)?.groupValues?.get(1) ?: OPEN_BN.find(raw)?.groupValues?.get(1)
+            ?: (if (tn.isNotEmpty()) OPEN_BN.find(tn)?.groupValues?.get(1) else null)
         if (app != null && app.length < 40) return AppFinder.open(c, app)
 
         return when {

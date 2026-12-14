@@ -14,9 +14,11 @@ object AdminConfirm {
     @Volatile private var pending: Pending? = null
     private const val TTL_MS = 90_000L
 
-    private val YES_TOKENS = setOf("হ্যাঁ", "হ্যা", "হাঁ", "হা", "জি", "yes", "yeah", "yep", "ok", "okay", "confirm", "confirmed", "নিশ্চিত", "করুন", "করো", "proceed")
-    private val YES_PHRASES = listOf("ঠিক আছে", "অনুমতি দিলাম", "go ahead", "do it")
-    private val NO_TOKENS = setOf("না", "নাহ", "no", "nope", "cancel", "বাতিল", "থামো", "stop", "don't", "dont", "নয়")
+    private val YES_TOKENS = setOf("হ্যাঁ", "হ্যা", "হাঁ", "হা", "জি", "yes", "yeah", "yep", "ok", "okay", "confirm", "confirmed", "নিশ্চিত", "করুন", "করো", "proceed",
+        "ha", "haa", "hya", "hyan", "han", "ji", "jii", "thik", "theek", "korun", "koro")
+    private val YES_PHRASES = listOf("ঠিক আছে", "অনুমতি দিলাম", "go ahead", "do it", "thik ache", "thik ase", "theek ache")
+    private val NO_TOKENS = setOf("না", "নাহ", "no", "nope", "cancel", "বাতিল", "থামো", "stop", "don't", "dont", "নয়",
+        "na", "naa", "nah", "nai", "noy", "batil", "thamo", "thamun")
 
     fun clear() { pending = null }
 

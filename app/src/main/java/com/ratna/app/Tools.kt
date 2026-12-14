@@ -34,7 +34,7 @@ object Tools {
 
     /** PIN-যাচাইকৃত অ্যাডমিন-মোড ছাড়া যে টুলগুলো চলবে না */
     private val SENSITIVE = setOf(
-        "find_contact", "read_notifications", "send_sms", "send_whatsapp", "call", "dial",
+        "find_contact", "read_notifications", "send_sms", "send_whatsapp", "call", "dial", "whatsapp_call", "whatsapp_open_chat",
         "uninstall_app", "force_stop_app", "clear_notifications",
         "brightness", "quick_toggle", "do_not_disturb"
     )
@@ -73,6 +73,8 @@ object Tools {
         "send_sms" -> sendSms(c, a.optString("to"), a.optString("message"))
         "send_whatsapp" -> sendWhatsapp(c, a.optString("to"), a.optString("message"))
         "call" -> call(c, a.optString("to"))
+        "whatsapp_call" -> WhatsAppActions.call(c, a.optString("to"), a.optBoolean("video"))
+        "whatsapp_open_chat" -> WhatsAppActions.openChat(c, a.optString("to"))
         "call_control" -> callControl(c, a.optString("action"))
         "find_contact" -> findContact(c, a.optString("name"))
         "set_alarm" -> setAlarm(c, a.optInt("hour"), a.optInt("minute"), a.optString("label", "রত্না"))
@@ -165,7 +167,7 @@ object Tools {
     }
 
     /** নাম বা নম্বর থেকে নম্বর বের করে; না পেলে null। */
-    private fun resolve(c: Context, to: String): Pair<String?, String> {
+    internal fun resolve(c: Context, to: String): Pair<String?, String> {
         val digits = to.filter { it.isDigit() || it == '+' }
         if (digits.length >= 7 && digits.length >= to.trim().length - 3) return normalize(c, digits) to to
         if (!has(c, Manifest.permission.READ_CONTACTS)) return null to "কন্টাক্ট পড়ার অনুমতি নেই"

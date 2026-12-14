@@ -21,7 +21,8 @@ object AgentGuard {
         "open_app" to "অ্যাপ খোলা", "open_url" to "লিংক খোলা", "send_sms" to "এসএমএস", "send_whatsapp" to "হোয়াটসঅ্যাপ মেসেজ",
         "call" to "ফোন কল", "set_alarm" to "অ্যালার্ম", "set_timer" to "টাইমার", "youtube_play" to "ইউটিউব চালানো", "navigate" to "নেভিগেশন",
         "web_search" to "ওয়েব সার্চ", "generate_image" to "ছবি তৈরি", "compose_email" to "ইমেইল খসড়া", "add_calendar_event" to "ক্যালেন্ডার ইভেন্ট",
-        "take_photo" to "ছবি তোলা", "play_music" to "গান চালানো", "create_reminder" to "রিমাইন্ডার"
+        "take_photo" to "ছবি তোলা", "play_music" to "গান চালানো", "create_reminder" to "রিমাইন্ডার",
+        "whatsapp_call" to "হোয়াটসঅ্যাপ কল", "whatsapp_open_chat" to "হোয়াটসঅ্যাপ চ্যাট খোলা"
     )
 
     private val FAIL_WORDS = listOf("ব্যর্থ", "পাইনি", "পারিনি", "চালু নেই", "ত্রুটি", "যায়নি", "অনুমতি", "বন্ধ আছে")
@@ -45,6 +46,12 @@ object AgentGuard {
                 val label = if (name == "send_sms") "এসএমএস" else "হোয়াটসঅ্যাপ মেসেজ"
                 val r = AdminConfirm.gate(c, "$name:${to.trim().lowercase()}:${msg.hashCode()}", "$to-কে $label পাঠাব? বার্তা: \"${msg.take(100)}\"")
                 if (r != null) AgentLog.add(c, "automation", "$label পাঠানোর অনুমতি চাওয়া হয়েছে", "", "PENDING")
+                return r
+            }
+            "whatsapp_call" -> {
+                val to = a.optString("to"); val video = a.optBoolean("video")
+                val r = AdminConfirm.gate(c, "wacall:${to.trim().lowercase()}:$video", "$to-কে WhatsApp-এ ${if (video) "ভিডিও " else ""}কল করব?")
+                if (r != null) AgentLog.add(c, "automation", "WhatsApp কলের অনুমতি চাওয়া হয়েছে", "", "PENDING")
                 return r
             }
             "call" -> {

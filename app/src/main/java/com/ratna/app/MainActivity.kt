@@ -350,15 +350,25 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
             scrollDown()
             return
         }
-        if (ChatEngine.busy) { Toast.makeText(this, "আগের উত্তর এখনো আসছে…", Toast.LENGTH_SHORT).show(); return }
+        if (ChatEngine.busy || BanglishEngine.busy) { Toast.makeText(this, "আগের উত্তর এখনো আসছে…", Toast.LENGTH_SHORT).show(); return }
         input.setText("")
         addBubble(0, t)
         ChatStore.add(this, "user", t, notify = false)
         showThinking()
         scrollDown()
-        ChatEngine.runAsync(this) { err ->
-            removeThinking()
-            if (err != null) { addBubble(2, err); scrollDown() }
+        // Banglish/মিশ্র ভাষা: আগে স্থানীয় ইঞ্জিন (অফলাইনেও চলে); নিশ্চিত না হলে null → আগের মতো AI পথে
+        val offline = Prefs.offlineMode(this) || !AdminSession.online(this)
+        BanglishEngine.process(this, t, offline) { reply ->
+            if (reply != null) {
+                removeThinking()
+                ChatStore.add(this, "model", reply, notify = true)
+                scrollDown()
+            } else {
+                ChatEngine.runAsync(this) { err ->
+                    removeThinking()
+                    if (err != null) { addBubble(2, err); scrollDown() }
+                }
+            }
         }
     }
 
