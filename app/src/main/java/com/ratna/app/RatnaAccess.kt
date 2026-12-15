@@ -43,7 +43,7 @@ class RatnaAccess : AccessibilityService() {
     }
 
     private val main = Handler(Looper.getMainLooper())
-    private val els = ArrayList<El>()
+    @Volatile private var els: List<El> = emptyList()
     private var wm: WindowManager? = null
     private var orb: OrbView? = null
     private var orbLp: WindowManager.LayoutParams? = null
@@ -177,7 +177,7 @@ class RatnaAccess : AccessibilityService() {
         val end = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < end) {
             if (currentPackage().startsWith(prefix)) return true
-            Thread.sleep(250)
+            Thread.sleep(120)
         }
         return false
     }
@@ -198,14 +198,14 @@ class RatnaAccess : AccessibilityService() {
     // ---------------- জেসচার ----------------
     private fun dispatchSync(g: GestureDescription): Boolean {
         val latch = CountDownLatch(1)
-        var ok = false
+        val ok = java.util.concurrent.atomic.AtomicBoolean(false)
         val sent = dispatchGesture(g, object : GestureResultCallback() {
-            override fun onCompleted(d: GestureDescription?) { ok = true; latch.countDown() }
+            override fun onCompleted(d: GestureDescription?) { ok.set(true); latch.countDown() }
             override fun onCancelled(d: GestureDescription?) { latch.countDown() }
         }, null)
         if (!sent) return false
         latch.await(4, TimeUnit.SECONDS)
-        return ok
+        return ok.get()
     }
 
     fun tapXY(x: Float, y: Float, long: Boolean = false): Boolean {
@@ -225,7 +225,8 @@ class RatnaAccess : AccessibilityService() {
         val dm = resources.displayMetrics
         val w = dm.widthPixels.toFloat(); val h = dm.heightPixels.toFloat()
         var ok = false
-        repeat(times.coerceIn(1, 8)) {
+        val n = times.coerceIn(1, 8)
+        repeat(n) { idx ->
             ok = when (direction.lowercase()) {
                 "down" -> swipe(w / 2, h * 0.72f, w / 2, h * 0.28f)
                 "up" -> swipe(w / 2, h * 0.28f, w / 2, h * 0.72f)
@@ -233,7 +234,7 @@ class RatnaAccess : AccessibilityService() {
                 "right" -> swipe(w * 0.2f, h / 2, w * 0.8f, h / 2)
                 else -> false
             }
-            Thread.sleep(250)
+            if (idx < n - 1) Thread.sleep(250)
         }
         return ok
     }
@@ -294,8 +295,7 @@ class RatnaAccess : AccessibilityService() {
     }
 
     private fun fillEls(list: List<Cand>) {
-        els.clear()
-        list.forEach { els.add(El(it.node, it.rect.centerX(), it.rect.centerY(), it.rect)) }
+        els = list.map { El(it.node, it.rect.centerX(), it.rect.centerY(), it.rect) }
     }
 
     private fun legend(root: AccessibilityNodeInfo, list: List<Cand>): String {
@@ -310,12 +310,134 @@ class RatnaAccess : AccessibilityService() {
         return sb.toString().take(7000)
     }
 
+    /** সক্রিয় উইন্ডোর রুট। অ্যাপ বদলের মুহূর্তে null আসতে পারে — তাই ছোট পোলিং, তারপর অ্যাপ-উইন্ডোর রুট। */
+    fun rootNow(timeoutMs: Long = 1500): AccessibilityNodeInfo? {
+        val end = System.currentTimeMillis() + timeoutMs
+        while (true) {
+            val r = try { rootInActiveWindow } catch (_: Exception) { null }
+            if (r != null) return r
+            try {
+                var best: AccessibilityNodeInfo? = null
+                for (w in windows) {
+                    if (w.type != AccessibilityWindowInfo.TYPE_APPLICATION) continue
+                    val rt = w.root ?: continue
+                    if (w.isActive) { best = rt; break }
+                    if (best == null) best = rt
+                }
+                if (best != null) return best
+            } catch (_: Exception) { }
+            if (System.currentTimeMillis() >= end) return null
+            Thread.sleep(120)
+        }
+    }
+
+    /** স্ক্রিনের লেখার ছোট ছাপ — আগে/পরে মিলিয়ে দেখা যায় স্ক্রিন সত্যিই বদলেছে কিনা */
+    fun screenSig(): String {
+        val root = try { rootInActiveWindow } catch (_: Exception) { null } ?: return "none"
+        val sb = StringBuilder(root.packageName?.toString().orEmpty()).append('|')
+        var n = 0
+        fun v(x: AccessibilityNodeInfo?, d: Int) {
+            if (x == null || n >= 60 || d > 22) return
+            if (x.isVisibleToUser) {
+                val t = x.text?.toString().orEmpty().ifEmpty { x.contentDescription?.toString().orEmpty() }
+                if (t.isNotEmpty()) { sb.append(t.take(24)).append(';'); n++ }
+            }
+            for (i in 0 until x.childCount) v(x.getChild(i), d + 1)
+        }
+        v(root, 0)
+        return sb.toString()
+    }
+
+    fun waitScreenChange(before: String, maxMs: Long): Boolean {
+        val end = System.currentTimeMillis() + maxMs
+        while (System.currentTimeMillis() < end) {
+            Thread.sleep(150)
+            if (screenSig() != before) return true
+        }
+        return false
+    }
+
+    /** ট্যাপ চালিয়ে স্ক্রিন বদলেছে কিনা যাচাই করে ফল-বার্তা দেয়। null = ট্যাপ নিজেই ব্যর্থ। */
+    fun tapChecked(action: () -> Boolean): String? {
+        val before = screenSig()
+        if (!action()) return null
+        val changed = waitScreenChange(before, 1600)
+        if (changed) Thread.sleep(150)
+        return (if (changed) "ট্যাপ করা হয়েছে, স্ক্রিন বদলেছে। "
+        else "ট্যাপ করা হয়েছে কিন্তু স্ক্রিন বদলায়নি — কাজ হয়েছে কিনা নিশ্চিত নই, ফল যাচাই করো। ") + screenBrief()
+    }
+
+    fun scrollChecked(direction: String, times: Int): String {
+        val before = screenSig()
+        if (!scroll(direction, times)) return "স্ক্রল ব্যর্থ — জেসচার চলেনি"
+        return if (waitScreenChange(before, 900)) "স্ক্রল হয়েছে, স্ক্রিনের লেখা বদলেছে"
+        else "স্ক্রল চলেছে কিন্তু স্ক্রিন বদলায়নি — শেষ প্রান্তে বা স্ক্রলযোগ্য কিছু নেই; হয়েছে বলে নিশ্চিত নই"
+    }
+
+    fun pressChecked(button: String): String {
+        val before = screenSig()
+        if (!press(button)) return "বোতাম কাজ করেনি ($button) — ব্যর্থ"
+        return if (waitScreenChange(before, 1200)) "$button চাপা হয়েছে, স্ক্রিন বদলেছে"
+        else "$button চাপা হয়েছে কিন্তু স্ক্রিন বদলায়নি — আগে থেকেই ওই স্ক্রিনে থাকতে পারে; কাজ হয়েছে নিশ্চিত নই"
+    }
+
+    private fun setTextOn(t: AccessibilityNodeInfo, s: String): Boolean {
+        val b = Bundle()
+        b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, s)
+        return t.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, b)
+    }
+
+    /** লিখে ঘরে লেখাটা সত্যিই বসেছে কিনা মিলিয়ে দেখে বার্তা দেয় */
+    fun typeChecked(text: String, submit: Boolean, append: Boolean): String {
+        val root = rootNow(1200) ?: return "লেখা যায়নি — স্ক্রিন পড়া যাচ্ছে না"
+        val target = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: findEditable(root)
+            ?: return "লেখার ঘর পাইনি — আগে ঘরটিতে ট্যাপ করো"
+        try { target.performAction(AccessibilityNodeInfo.ACTION_FOCUS) } catch (_: Exception) { }
+        val want = (if (append) (target.text?.toString() ?: "") else "") + text
+        var ok = setTextOn(target, want)
+        if (!ok) {
+            // বিকল্প: ক্লিপবোর্ড-পেস্ট
+            try {
+                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("ratna", text))
+                if (!append) editText("select_all")
+                ok = target.performAction(AccessibilityNodeInfo.ACTION_PASTE)
+            } catch (_: Exception) { ok = false }
+        }
+        if (!ok) return "লেখা যায়নি — ঘরটি লেখা নিচ্ছে না"
+        Thread.sleep(150)
+        try { target.refresh() } catch (_: Exception) { }
+        val now = target.text?.toString().orEmpty()
+        val verified = now == want || now.endsWith(text)
+        var note = if (verified) "লেখা হয়েছে (ঘরে যাচাই করা)" else "লেখা পাঠানো হয়েছে কিন্তু ঘরে মিলল না — যাচাই হয়নি"
+        if (submit) {
+            Thread.sleep(250)
+            val sent = Build.VERSION.SDK_INT >= 30 &&
+                target.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)
+            note += if (sent) "। Enter চাপা হয়েছে (ফল যাচাই হয়নি)" else "। Enter চাপা যায়নি"
+        }
+        dismissKeyboardIfShown()
+        return note
+    }
+
     fun readScreen(): String {
-        val root = rootInActiveWindow ?: return "স্ক্রিন পড়া যাচ্ছে না (নিরাপদ স্ক্রিন হতে পারে)। look_at_screen চেষ্টা করো।"
-        val list = collect(root)
-        fillEls(list)
-        if (list.isEmpty()) return "অ্যাপ: ${root.packageName}\n(কোনো পাঠযোগ্য উপাদান নেই — look_at_screen চেষ্টা করো)"
-        return legend(root, list)
+        var last = "স্ক্রিন পড়া যায়নি — অ্যাক্সেসিবিলিটি স্ক্রিনের তথ্য দিচ্ছে না (নিরাপদ স্ক্রিন বা লোড হয়নি)। look_at_screen চেষ্টা করো; স্ক্রিন পড়েছি বলবে না।"
+        repeat(4) { attempt ->
+            val root = rootNow(if (attempt == 0) 1500 else 600)
+            if (root != null) {
+                val list = collect(root)
+                if (list.isNotEmpty()) {
+                    fillEls(list)
+                    val withText = list.count { it.label.isNotEmpty() && !it.label.startsWith("id=") }
+                    val body = legend(root, list)
+                    return if (withText > 0) body
+                    else "[সতর্কতা: কোনো লেখা পাওয়া যায়নি, শুধু নামহীন বোতাম — look_at_screen দিয়ে নিশ্চিত হও]\n$body"
+                }
+                last = "স্ক্রিন পড়া যায়নি: অ্যাপ ${root.packageName} — পাঠযোগ্য কোনো উপাদান পাওয়া যায়নি (খালি বা লোড হচ্ছে)। look_at_screen চেষ্টা করো; স্ক্রিনের তথ্য পেয়েছি বলবে না।"
+            }
+            Thread.sleep(400)
+        }
+        return last
     }
 
     /** ট্যাপের পর স্ক্রিনে এখন কী দেখা যাচ্ছে — কাজ হলো কিনা যাচাইয়ের জন্য */

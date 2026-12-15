@@ -30,3 +30,9 @@ Ratna AI — Best Friend Mode Update
 - app/src/main/java/com/ratna/app/FriendStyle.kt (নতুন): শেষ বার্তার পরিস্থিতি চেনা (জরুরি/সিরিয়াস/দুঃখ/রাগ/খুশি/কাজ/আড্ডা) এবং সাম্প্রতিক উত্তরে ব্যবহৃত গালি ধরে সেগুলো এড়ানোর হিন্ট।
 অপরিবর্তিত: Main Voice, সংরক্ষিত Live Voice নির্বাচন, Settings UI, AI Chat, Accessibility, Phone Control, টুল।
 নোট: এই পরিবেশে Android SDK/Gradle নেই, তাই কম্পাইল চালানো যায়নি — GitHub Actions-এ Debug APK build করে যাচাই করুন।
+
+
+=== Phone Control Reliability (V35) ===
+মূল কারণ: (১) একই কল দুইবার চলা ঠেকানোর ব্যবস্থা ছিল না (Live-এ একই টুল-কল আইডি/হুবহু একই কল আবার এলে আবার চলত); (২) স্ক্রল/প্রেস/টাইপ/ট্যাপ শুধু "অ্যাকশন পাঠানো গেছে" দেখেই "হয়েছে" বলত, ফল যাচাই হতো না; (৩) open_app/open_url শুধু startActivity সফল হলেই "খোলা হয়েছে" বলত; (৪) read_screen রুট null হলে বা ফাঁকা হলে একবারেই হাল ছাড়ত; (৫) BanglishEngine.friendly() ব্যর্থ ফলেও ডিফল্ট সফলতার বার্তা দেখাতে পারত; (৬) সরল কমান্ডেও AI-র লম্বা পথ।
+পরিবর্তিত/নতুন ফাইল: CmdGuard.kt (নতুন), PhoneCmd.kt (নতুন), RatnaAccess.kt, Tools.kt, AppFinder.kt, AgentTools.kt, BanglishEngine.kt, RatnaLiveService.kt, Persona.kt।
+নোট: Android SDK/Gradle না থাকায় এই পরিবেশে কম্পাইল ও APK বিল্ড চালানো যায়নি — GitHub Actions-এ Debug APK বিল্ড করে ফোনে যাচাই করুন।

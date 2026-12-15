@@ -65,6 +65,9 @@ class RatnaLiveService : Service() {
 
     private val main = Handler(Looper.getMainLooper())
     private val toolExec = Executors.newSingleThreadExecutor()
+    /** একই টুল-কল আইডি দ্বিতীয়বার এলে আবার না চালিয়ে আগের ফলই পাঠানো হয় (ডুপ্লিকেট ঠেকাতে) */
+    private val doneCalls = LinkedHashMap<String, String>()
+    private val inflightCalls: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private val playQueue = LinkedBlockingQueue<ByteArray>()
 
     @Volatile private var client: LiveClient? = null
@@ -321,10 +324,22 @@ class RatnaLiveService : Service() {
         }
         override fun onToolCall(id: String, name: String, args: JSONObject) {
             if (!cur()) return
+            if (id.isNotEmpty()) {
+                val cached = synchronized(doneCalls) { doneCalls[id] }
+                if (cached != null) { client?.sendToolResponse(id, name, cached); return }
+                if (!inflightCalls.add(id)) return
+            }
             RatnaState.setPhase(RatnaState.Phase.THINKING, "কাজ করছি...")
             toolExec.execute {
-                val result = try { Tools.run(applicationContext, name, args) } catch (e: Exception) { "ত্রুটি: ${e.message}" }
-                Tools.logLine(name, result, 80)?.let { RatnaState.system(it) }
+                val result = try { Tools.run(applicationContext, name, args) } catch (e: Throwable) { "ত্রুটি: ${e.message}" }
+                if (!result.startsWith(CmdGuard.DUP_PREFIX)) Tools.logLine(name, result, 80)?.let { RatnaState.system(it) }
+                if (id.isNotEmpty()) {
+                    synchronized(doneCalls) {
+                        doneCalls[id] = result
+                        while (doneCalls.size > 40) doneCalls.remove(doneCalls.keys.first())
+                    }
+                    inflightCalls.remove(id)
+                }
                 if (cur()) client?.sendToolResponse(id, name, result)
             }
         }

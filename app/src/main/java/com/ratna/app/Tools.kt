@@ -49,26 +49,36 @@ object Tools {
 
     fun run(c: Context, name: String, a: JSONObject): String {
         if (name in SENSITIVE && AdminSession.restricted(c)) return DENY_RESTRICTED
-        AgentGuard.pre(c, name, a)?.let { return it }
-        val result = dispatch(c, name, a)
-        try { AgentGuard.post(c, name, result) } catch (_: Throwable) { }
-        return result
+        return CmdGuard.once(name, a) {
+            val blocked = AgentGuard.pre(c, name, a)
+            if (blocked != null) blocked
+            else {
+                val result = dispatch(c, name, a)
+                try { AgentGuard.post(c, name, result) } catch (_: Throwable) { }
+                result
+            }
+        }
     }
+
+    private val FAIL_MARKS = listOf("ব্যর্থ", "পাইনি", "পারিনি", "চালু নেই", "ত্রুটি", "যায়নি", "হয়নি", "অনুমতি", "বন্ধ আছে", "নিশ্চিত নই", "বদলায়নি", "মিলল না")
+
+    /** টুলের ফল দেখে মনে হচ্ছে কাজটা সফল নিশ্চিত হয়নি */
+    fun looksFailed(r: String): Boolean = FAIL_MARKS.any { r.contains(it) }
 
     private fun dispatch(c: Context, name: String, a: JSONObject): String = when (name) {
         "open_app" -> AppFinder.open(c, a.optString("name"))
         "open_url" -> openUrl(c, a.optString("url"))
         "read_screen" -> acc()?.readScreen() ?: NEED_ACC
         "look_at_screen" -> lookAtScreen()
-        "tap" -> acc()?.let { if (it.tapElement(a.optInt("element_id", -1))) "ট্যাপ হয়েছে। " + it.afterTap() else "ট্যাপ হয়নি — আবার look_at_screen দিয়ে নতুন নম্বর দেখো (স্ক্রিন বদলে গেছে হতে পারে)" } ?: NEED_ACC
-        "tap_text" -> acc()?.let { if (it.tapText(a.optString("text"), a.optInt("index", 0))) "ট্যাপ হয়েছে। " + it.afterTap() else "'${a.optString("text")}' খুঁজে পাইনি — look_at_screen দিয়ে দেখে নম্বর ধরে tap করো" } ?: NEED_ACC
-        "tap_xy" -> acc()?.let { if (it.tapSmart(a.optDouble("x").toFloat(), a.optDouble("y").toFloat(), a.optBoolean("long_press"), !a.optBoolean("real_pixels"))) "ট্যাপ হয়েছে। " + it.afterTap() else "ট্যাপ ব্যর্থ" } ?: NEED_ACC
-        "type_text" -> acc()?.let { if (it.typeText(a.optString("text"), a.optBoolean("submit"), a.optBoolean("append"))) "লেখা হয়েছে" else "লেখার ঘর পাইনি — আগে ঘরটিতে ট্যাপ করো" } ?: NEED_ACC
-        "scroll" -> acc()?.let { if (it.scroll(a.optString("direction", "down"), a.optInt("times", 1))) "স্ক্রল হয়েছে" else "স্ক্রল ব্যর্থ" } ?: NEED_ACC
+        "tap" -> acc()?.let { ac -> ac.tapChecked { ac.tapElement(a.optInt("element_id", -1)) } ?: "ট্যাপ হয়নি — আবার look_at_screen দিয়ে নতুন নম্বর দেখো (স্ক্রিন বদলে গেছে হতে পারে)" } ?: NEED_ACC
+        "tap_text" -> acc()?.let { ac -> ac.tapChecked { ac.tapText(a.optString("text"), a.optInt("index", 0)) } ?: "'${a.optString("text")}' খুঁজে পাইনি — look_at_screen দিয়ে দেখে নম্বর ধরে tap করো" } ?: NEED_ACC
+        "tap_xy" -> acc()?.let { ac -> ac.tapChecked { ac.tapSmart(a.optDouble("x").toFloat(), a.optDouble("y").toFloat(), a.optBoolean("long_press"), !a.optBoolean("real_pixels")) } ?: "ট্যাপ ব্যর্থ" } ?: NEED_ACC
+        "type_text" -> acc()?.typeChecked(a.optString("text"), a.optBoolean("submit"), a.optBoolean("append")) ?: NEED_ACC
+        "scroll" -> acc()?.scrollChecked(a.optString("direction", "down"), a.optInt("times", 1)) ?: NEED_ACC
         "swipe" -> acc()?.let {
             if (it.swipe(a.optDouble("x1").toFloat(), a.optDouble("y1").toFloat(), a.optDouble("x2").toFloat(), a.optDouble("y2").toFloat())) "সোয়াইপ হয়েছে" else "সোয়াইপ ব্যর্থ"
         } ?: NEED_ACC
-        "press" -> acc()?.let { if (it.press(a.optString("button"))) "হয়েছে" else "বোতাম কাজ করেনি" } ?: NEED_ACC
+        "press" -> acc()?.pressChecked(a.optString("button")) ?: NEED_ACC
         "wait" -> { Thread.sleep((a.optDouble("seconds", 1.0).coerceIn(0.2, 10.0) * 1000).toLong()); "অপেক্ষা শেষ" }
         "send_sms" -> sendSms(c, a.optString("to"), a.optString("message"))
         "send_whatsapp" -> sendWhatsapp(c, a.optString("to"), a.optString("message"))
@@ -130,7 +140,8 @@ object Tools {
 
     private fun openUrl(c: Context, url: String): String {
         val u = if (url.startsWith("http")) url else "https://$url"
-        return if (launchIntent(c, Intent(Intent.ACTION_VIEW, Uri.parse(u)))) "লিংক খোলা হয়েছে" else "লিংক খোলা যায়নি"
+        val before = acc()?.currentPackage().orEmpty()
+        return if (launchIntent(c, Intent(Intent.ACTION_VIEW, Uri.parse(u)))) AppFinder.confirmLaunch("লিংক", null, before) else "লিংক খোলা যায়নি"
     }
 
     private fun lookAtScreen(): String {

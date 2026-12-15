@@ -214,6 +214,20 @@ object AppFinder {
         val hit = find(c, raw)
             ?: return "'$raw' নামে অ্যাপ পাইনি। ফোনে এই অ্যাপগুলো আছে: ${listInstalled(c, null, 70)}। এর মধ্যে সঠিক নামটি দিয়ে আবার open_app চালাও।"
         val i = hit.intent ?: hit.pkg?.let { c.packageManager.getLaunchIntentForPackage(it) } ?: return "অ্যাপ চালু করা গেল না"
-        return if (Tools.launchIntent(c, i)) "${hit.label} খোলা হয়েছে" else "খুলতে পারিনি — সেটিংসে 'অন্য অ্যাপের উপরে দেখানো' অনুমতি দিন"
+        val before = RatnaAccess.instance?.currentPackage().orEmpty()
+        return if (Tools.launchIntent(c, i)) confirmLaunch(hit.label, hit.pkg, before) else "খুলতে পারিনি — সেটিংসে 'অন্য অ্যাপের উপরে দেখানো' অনুমতি দিন"
+    }
+
+    /** খোলার নির্দেশ পাঠানোর পর স্ক্রিনে সত্যিই অ্যাপটি এল কিনা দেখে সত্য বার্তা দেয় */
+    fun confirmLaunch(label: String, pkg: String?, before: String): String {
+        val a = RatnaAccess.instance
+            ?: return "$label খোলার নির্দেশ পাঠানো হয়েছে, কিন্তু অ্যাক্সেসিবিলিটি বন্ধ তাই খুলেছে কিনা নিশ্চিত নই।"
+        val end = System.currentTimeMillis() + 3500
+        while (System.currentTimeMillis() < end) {
+            val p = a.currentPackage()
+            if (p.isNotEmpty() && (if (pkg != null) p.startsWith(pkg) else p != before)) return "$label খোলা হয়েছে (যাচাই করা)।"
+            try { Thread.sleep(120) } catch (_: InterruptedException) { break }
+        }
+        return "$label খোলার নির্দেশ পাঠানো হয়েছে, কিন্তু স্ক্রিনে এখনো দেখা যায়নি — নিশ্চিত নই।"
     }
 }

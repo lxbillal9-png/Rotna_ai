@@ -25,7 +25,7 @@ object AgentGuard {
         "whatsapp_call" to "হোয়াটসঅ্যাপ কল", "whatsapp_open_chat" to "হোয়াটসঅ্যাপ চ্যাট খোলা"
     )
 
-    private val FAIL_WORDS = listOf("ব্যর্থ", "পাইনি", "পারিনি", "চালু নেই", "ত্রুটি", "যায়নি", "অনুমতি", "বন্ধ আছে")
+    private val FAIL_WORDS = listOf("ব্যর্থ", "পাইনি", "পারিনি", "চালু নেই", "ত্রুটি", "যায়নি", "অনুমতি", "বন্ধ আছে", "নিশ্চিত নই", "বদলায়নি", "মিলল না")
 
     /** null = এগোও; নইলে মডেলকে ফেরত দেওয়ার বার্তা */
     fun pre(c: Context, name: String, a: JSONObject): String? {

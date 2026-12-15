@@ -85,10 +85,23 @@ object BanglishEngine {
                 if (r != null) return r
             }
         }
+        // সরল ফোন-কমান্ড (back/home/scroll/read/open/click/type): AI ছাড়াই সরাসরি, একবারেই
+        try {
+            val cmd = PhoneCmd.parse(c, text)
+            if (cmd != null) return runPhoneCmd(c, cmd)
+        } catch (_: Throwable) { }
         val a = BanglishCore.analyze(text, contactIndex(c), lastApp)
         // ইন্টারনেট থাকলে খাঁটি ইংরেজি/খাঁটি বাংলা আগের মতোই AI-তে যাবে
         if (!offline && a.pureScript()) return null
         return route(c, a, offline)
+    }
+
+    private fun runPhoneCmd(c: Context, cmd: PhoneCmd.Cmd): String {
+        if (cmd.tool == "open_app") lastApp = cmd.args.optString("name")
+        val r = Tools.run(c, cmd.tool, cmd.args)
+        if (cmd.tool == "read_screen") return PhoneCmd.summarizeRead(r)
+        if (r.startsWith(CmdGuard.DUP_PREFIX)) return friendly(r.removePrefix(CmdGuard.DUP_PREFIX), cmd.okText)
+        return friendly(r, cmd.okText)
     }
 
     private fun route(c: Context, a: BanglishCore.Analysis, offline: Boolean): String? {
@@ -390,7 +403,8 @@ object BanglishEngine {
         if (r == Tools.DENY_RESTRICTED) return "এই কাজ শুধু আমার Admin-এর জন্য সংরক্ষিত। চাইলে 'রত্না, আমার PIN Verify করো' বলুন।"
         val parts = r.split("।").map { it.trim() }.filter { it.isNotEmpty() }
         val keep = parts.filter { p -> MODEL_WORDS.none { w -> p.contains(w) } }
-        if (keep.isEmpty()) return fallback
+        // সব বাক্য ছাঁটা পড়লে এবং ফল ব্যর্থ/অনিশ্চিত হলে কখনোই সফলতার ডিফল্ট বার্তা দেখাবে না
+        if (keep.isEmpty()) return if (Tools.looksFailed(r)) "কাজটা করা যায়নি।" else fallback
         val s = keep.joinToString("। ")
         return if (s.last() in "।?!.") s else "$s।"
     }
