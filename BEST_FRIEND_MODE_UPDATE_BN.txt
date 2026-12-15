@@ -36,3 +36,10 @@ Ratna AI — Best Friend Mode Update
 মূল কারণ: (১) একই কল দুইবার চলা ঠেকানোর ব্যবস্থা ছিল না (Live-এ একই টুল-কল আইডি/হুবহু একই কল আবার এলে আবার চলত); (২) স্ক্রল/প্রেস/টাইপ/ট্যাপ শুধু "অ্যাকশন পাঠানো গেছে" দেখেই "হয়েছে" বলত, ফল যাচাই হতো না; (৩) open_app/open_url শুধু startActivity সফল হলেই "খোলা হয়েছে" বলত; (৪) read_screen রুট null হলে বা ফাঁকা হলে একবারেই হাল ছাড়ত; (৫) BanglishEngine.friendly() ব্যর্থ ফলেও ডিফল্ট সফলতার বার্তা দেখাতে পারত; (৬) সরল কমান্ডেও AI-র লম্বা পথ।
 পরিবর্তিত/নতুন ফাইল: CmdGuard.kt (নতুন), PhoneCmd.kt (নতুন), RatnaAccess.kt, Tools.kt, AppFinder.kt, AgentTools.kt, BanglishEngine.kt, RatnaLiveService.kt, Persona.kt।
 নোট: Android SDK/Gradle না থাকায় এই পরিবেশে কম্পাইল ও APK বিল্ড চালানো যায়নি — GitHub Actions-এ Debug APK বিল্ড করে ফোনে যাচাই করুন।
+
+
+=== Admin Mode অপসারণ + নতুন আইকন (V36) ===
+সরানো: AdminSession.kt, AdminCommands.kt, AdminPin.kt, PinVerifier.kt; Settings-এর "Account & Mode / Admin Security" অংশ; verify_admin_pin ও set_access_mode টুল; PIN/মোড কমান্ড (চ্যাট, অফলাইন, লাইভ); প্রম্পট থেকে অ্যাডমিন/বস-বিলাল অংশ; Live মাইক-লুপের PIN-ক্যাপচার অংশ।
+নতুন/নাম বদল: Net.kt (ইন্টারনেট যাচাই), AdminConfirm → ActionConfirm (কল/এসএমএস/হোয়াটসঅ্যাপের আগের "হ্যাঁ" যাচাই — অক্ষত), AdminTools → SelfTools।
+আইকন: res/drawable-nodpi/ic_launcher_fg.png (নতুন), mipmap-anydpi-v26/ic_launcher.xml ও ic_launcher_round.xml আপডেট; পুরোনো ic_ratna_fg.xml মুছেছে।
+নোট: Android SDK/Gradle না থাকায় এই পরিবেশে কম্পাইল/APK বিল্ড চালানো যায়নি।

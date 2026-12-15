@@ -16,7 +16,7 @@ import android.provider.Settings
 import androidx.core.content.ContextCompat
 import org.json.JSONObject
 
-/** অ্যাডমিন-মোডের ডিভাইস-তথ্য: RAM, স্টোরেজ, ব্যাটারি, অনুমতি, ইনস্টল করা অ্যাপ, ব্লুটুথ। শুধু পড়ে/খোলে — কিছু বদলায় না। */
+/** ডিভাইস-তথ্য: RAM, স্টোরেজ, ব্যাটারি, অনুমতি, ইনস্টল করা অ্যাপ, ব্লুটুথ। শুধু পড়ে/খোলে — কিছু বদলায় না। */
 object DeviceInfo {
 
     private fun mb(b: Long) = b / 1048576
@@ -102,5 +102,5 @@ object DeviceInfo {
         if (Tools.launchIntent(c, Intent(Settings.ACTION_WIFI_SETTINGS))) "ওয়াইফাই সেটিংস খোলা হয়েছে" else "ওয়াইফাই সেটিংস খোলা যায়নি"
 
     fun all(c: Context): String =
-        listOf(battery(c), ram(c), storage(c), AdminSession.online(c).let { "ইন্টারনেট: ${if (it) "আছে" else "নেই"}" }, permissions(c)).joinToString("\n")
+        listOf(battery(c), ram(c), storage(c), Net.online(c).let { "ইন্টারনেট: ${if (it) "আছে" else "নেই"}" }, permissions(c)).joinToString("\n")
 }

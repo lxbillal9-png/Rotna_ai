@@ -62,8 +62,7 @@ object ChatStore {
     @Synchronized fun count(c: Context): Int = load(c).size
 
     fun add(c: Context, role: String, text: String, image: String? = null, uri: String? = null, notify: Boolean = true, live: Boolean = false): Msg {
-        // হুবহু Admin PIN কথোপকথনে এলে সংরক্ষণ করা হয় না (প্রোভাইডারকেও পাঠানো হয় না)
-        val safe = if (role == "user" && AdminPin.containsPin(text)) "[PIN সংরক্ষণ করা হয়নি]" else text
+        val safe = text
         val m = Msg(role, safe, image, uri, System.currentTimeMillis(), live)
         synchronized(this) {
             val l = load(c)
@@ -75,7 +74,7 @@ object ChatStore {
         val app = c.applicationContext
         try {
             AgentDb.io.execute { try { ChatArchive.append(app, m) } catch (_: Throwable) { } }
-            if (role == "user" && safe.isNotBlank() && !safe.startsWith("[PIN")) {
+            if (role == "user" && safe.isNotBlank()) {
                 MemoryStore.autoFromUserText(app, safe, live)
                 if (!live) MemoryStore.noteChatUserMessage(app, safe)
             }

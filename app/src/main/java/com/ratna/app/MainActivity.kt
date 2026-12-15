@@ -330,16 +330,6 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
     private fun sendTyped() {
         val t = input.text.toString().trim()
         if (t.isEmpty()) return
-        // অ্যাডমিন PIN/মোড কমান্ড স্থানীয়ভাবে — প্রোভাইডারে যায় না, ইন্টারনেট লাগে না
-        val localCmd = AdminCommands.handle(this, t)
-        if (localCmd != null) {
-            input.setText("")
-            addBubble(0, t)
-            ChatStore.add(this, "user", t, notify = false)
-            ChatStore.add(this, "model", localCmd, notify = true)
-            scrollDown()
-            return
-        }
         // রিমাইন্ডার ("১০ মিনিট পর মনে করিয়ে দাও") — স্থানীয়ভাবে, ইন্টারনেট ছাড়াই
         val remReply = AgentLocal.handle(this, t)
         if (remReply != null) {
@@ -357,7 +347,7 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
         showThinking()
         scrollDown()
         // Banglish/মিশ্র ভাষা: আগে স্থানীয় ইঞ্জিন (অফলাইনেও চলে); নিশ্চিত না হলে null → আগের মতো AI পথে
-        val offline = Prefs.offlineMode(this) || !AdminSession.online(this)
+        val offline = Prefs.offlineMode(this) || !Net.online(this)
         BanglishEngine.process(this, t, offline) { reply ->
             if (reply != null) {
                 removeThinking()

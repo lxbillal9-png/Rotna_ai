@@ -17,7 +17,7 @@ import java.util.concurrent.Executors
  * Banglish / ধ্বনিভিত্তিক বাংলা বোঝার ইঞ্জিন — Android-সংযোগ অংশ।
  * ভাষা-বিশ্লেষণ [BanglishCore]-এ (বিশুদ্ধ Java, Android ছাড়াই পরীক্ষিত)। এখানে শুধু:
  *   • কন্টাক্ট সূচি তৈরি, অপেক্ষমাণ নিশ্চিতকরণ/ফাঁকা-তথ্য পূরণ
- *   • বিদ্যমান টুল ([Tools]) দিয়ে কাজ চালানো — AdminConfirm/AgentGuard নিরাপত্তা অক্ষুণ্ণ
+ *   • বিদ্যমান টুল ([Tools]) দিয়ে কাজ চালানো — ActionConfirm/AgentGuard নিরাপত্তা অক্ষুণ্ণ
  *   • নিশ্চিত না হলে AI-কে "হিন্ট" দিয়ে ছেড়ে দেওয়া
  * কোনো নতুন সেটিংস স্ক্রিন বা UI নেই।
  */
@@ -40,7 +40,7 @@ object BanglishEngine {
     var busy: Boolean = false
         private set
 
-    private const val TTL_MS = 80_000L          // AdminConfirm-এর ৯০ সেকেন্ডের আগেই শেষ
+    private const val TTL_MS = 80_000L          // ActionConfirm-এর ৯০ সেকেন্ডের আগেই শেষ
     private const val GATE_PREFIX = "[অনুমতি দরকার"
     private val exec = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
@@ -60,7 +60,7 @@ object BanglishEngine {
     /**
      * ব্যবহারকারীর বার্তা প্রক্রিয়া করে। done(reply): reply != null হলে স্থানীয়ভাবে সামলানো হয়েছে;
      * null হলে ডাকার জায়গা আগের মতো AI/OfflineBrain পথে যাবে। done মূল থ্রেডে ডাকা হয়।
-     * ব্যবহারকারীর বার্তা ChatStore-এ আগে থেকেই থাকতে হবে (AdminConfirm সেখান থেকে "হ্যাঁ" দেখে)।
+     * ব্যবহারকারীর বার্তা ChatStore-এ আগে থেকেই থাকতে হবে (ActionConfirm সেখান থেকে "হ্যাঁ" দেখে)।
      */
     fun process(c: Context, text: String, offline: Boolean, done: (String?) -> Unit) {
         val app = c.applicationContext
@@ -400,7 +400,6 @@ object BanglishEngine {
 
     /** টুলের ফলাফল থেকে মডেলের উদ্দেশ্যে লেখা বাক্য বাদ দিয়ে ব্যবহারকারীর উপযোগী করে */
     private fun friendly(r: String, fallback: String): String {
-        if (r == Tools.DENY_RESTRICTED) return "এই কাজ শুধু আমার Admin-এর জন্য সংরক্ষিত। চাইলে 'রত্না, আমার PIN Verify করো' বলুন।"
         val parts = r.split("।").map { it.trim() }.filter { it.isNotEmpty() }
         val keep = parts.filter { p -> MODEL_WORDS.none { w -> p.contains(w) } }
         // সব বাক্য ছাঁটা পড়লে এবং ফল ব্যর্থ/অনিশ্চিত হলে কখনোই সফলতার ডিফল্ট বার্তা দেখাবে না

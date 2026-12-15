@@ -40,17 +40,8 @@ object Diagnostics {
         } catch (_: Throwable) { false }
         out.add(L("Android Keystore (API Key এনক্রিপশন)", if (ks) S.TESTED else S.FAILED, if (ks) "এনক্রিপ্ট→ডিক্রিপ্ট ঘুরে ঠিক এসেছে" else "Keystore চলছে না — Key সংরক্ষণ করা যাবে না"))
 
-        // অফলাইন PIN
-        val recAvail = Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(c)
-        out.add(L("অফলাইন PIN: on-device স্পিচ রিকগনাইজার", if (recAvail) S.TESTED else S.UNSUPPORTED,
-            if (recAvail) "সার্ভিস আছে (ইংরেজি ভাষা-প্যাক ইনস্টল আছে কিনা শুধু আসল PIN-চেষ্টায় জানা যায়)" else "এই ফোন/Android-এ on-device রিকগনিশন নেই (Android 12+ ও Google ভয়েস প্যাক লাগে) — PIN যাচাই চলবে না"))
-        out.add(L("অফলাইন PIN: ইংরেজি ভাষা-প্যাক ও সঠিক PIN শনাক্ত", S.NOT_TESTED, "ফোনে সত্যিকারের PIN বলে দেখতে হবে — এই রিপোর্ট PIN শোনে না"))
-        val lock = AdminPin.lockedSeconds(c)
-        out.add(L("PIN লকআউট অবস্থা", S.TESTED, if (lock > 0) "এখন লক: ${AdminPin.lockText(lock)} বাকি" else "লক নেই (বাকি চেষ্টা: ${AdminPin.triesLeft(c)})"))
-        out.add(L("Admin সেশন", S.TESTED, when (AdminSession.stateKey()) { "admin" -> "অ্যাডমিন মোড চালু"; "user" -> "ইউজার মোড (পরিচয় সেশনে আছে)"; else -> "PIN যাচাই হয়নি" }))
-
         // নেটওয়ার্ক
-        val online = AdminSession.online(c)
+        val online = Net.online(c)
         out.add(L("ইন্টারনেট", S.TESTED, if (online) "সংযুক্ত (ক্ষমতা আছে; গতি/স্থিতি পরীক্ষা হয়নি)" else "নেই"))
 
         // প্রোভাইডার
@@ -100,8 +91,6 @@ object Diagnostics {
     /** পরিচিত সীমাবদ্ধতা ও বাগ (কোড থেকে জানা, স্থির) */
     private val KNOWN_BUGS = listOf(
         "ঠোঁট-মেলানো আওয়াজের জোর অনুযায়ী; অক্ষর-ধ্বনি অনুযায়ী নয়।",
-        "অ্যাডমিন PIN সোর্সে স্থায়ী (হ্যাশসহ); ৫ সংখ্যার PIN APK খুলে ব্রুট-ফোর্সে বের করা যায় — নিছক কোড-নির্ধারিত PIN-এর সীমা।",
-        "লাইভ ভয়েসে আপনার কথা Gemini-তে যায়; তাই PIN কখনো লাইভ মাইক খোলা রেখে বলবেন না — শুধু রত্না PIN চাইলে (তখন মাইক-স্ট্রিম বন্ধ থাকে)।",
         "ফোন-টুল ও লাইভ ভয়েস শুধু Gemini-তে; OpenAI/Claude/OpenRouter/Local-এ শুধু টেক্সট-চ্যাট।",
         "ছবি-সংযুক্তি দিয়ে 'ছবি বুঝে উত্তর' চ্যাটে নেই; শুধু স্ক্রিন দেখা (look_at_screen) Gemini-তে আছে।",
         "ব্লুটুথ/ওয়াইফাই সরাসরি চালু-বন্ধ Android 13+ এ সাধারণ অ্যাপ পারে না; কুইক-সেটিংস টাইল চেপে চেষ্টা করা হয়, সব ফোনে মেলে না।"
@@ -111,7 +100,6 @@ object Diagnostics {
         val imp = ArrayList<String>()
         if (RatnaAccess.instance == null) imp.add("[অনুমতি] Accessibility চালু করুন — ফোন-কন্ট্রোল (ট্যাপ/স্ক্রল/টাইপ) এর ওপর নির্ভর করে।")
         if (RatnaNotifService.instance == null) imp.add("[অনুমতি] নোটিফিকেশন-অ্যাক্সেস চালু করুন — নোটিফিকেশন পড়া/জানানোর জন্য।")
-        if (Build.VERSION.SDK_INT >= 31 && !SpeechRecognizer.isOnDeviceRecognitionAvailable(c)) imp.add("[প্যাক] Google ভয়েস ইনপুটে অফলাইন ইংরেজি ভাষা-প্যাক নামান — নইলে অফলাইন PIN যাচাই চলবে না।")
         if (Prefs.apiKey(c).isBlank() && !Providers.anyUsable(c)) imp.add("[API] অন্তত একটি প্রোভাইডারের Key দিন (Gemini ছাড়া লাইভ ভয়েস চলে না)।")
         val pm = c.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
         if (!pm.isIgnoringBatteryOptimizations(c.packageName)) imp.add("[অনুমতি/ব্যাটারি] ব্যাটারি-অপ্টিমাইজেশন থেকে ছাড় দিন — নইলে ব্যাকগ্রাউন্ডে সেবা বন্ধ হতে পারে।")
@@ -165,14 +153,14 @@ object Diagnostics {
         val cur = Providers.current(c)
         sb.append("- বর্তমান বাছাই: ${cur.label}; অটো-রাউটিং: ${if (Prefs.autoRoute(c)) "চালু" else "বন্ধ"}; অফলাইন মোড: ${if (Prefs.offlineMode(c)) "চালু" else "বন্ধ"}\n\n")
 
-        sect("৭. ভয়েস") { it.name.startsWith("লাইভ") || it.name.startsWith("অফলাইন PIN") || it.name.startsWith("চার্জ") }
+        sect("৭. ভয়েস") { it.name.startsWith("লাইভ") || it.name.startsWith("চার্জ") }
         sect("৮. অবতার") { it.name.startsWith("অবতার") || it.name.startsWith("৩D") || it.name.startsWith("ঠোঁট") }
         sect("৯. স্মৃতি") { it.name.startsWith("স্মৃতি") || it.name.startsWith("অফলাইন নোট") }
         sect("১০. অফলাইন ক্ষমতা") { it.name.startsWith("অফলাইন") }
 
         sb.append("১১. হার্ডওয়্যার সীমা\n")
         sb.append("- ${Build.MODEL}: সীমিত RAM/CPU। বড় এআই মডেল ফোনে চালানো হয় না (গরম ও ধীর হবে) — লোকাল এআই চাইলে নিজের কম্পিউটারে চালিয়ে Local প্রোভাইডারে সংযোগ দিন।\n")
-        sb.append("- APK শুধু arm64-v8a ফোনের জন্য।\n- on-device PIN রিকগনিশনে Android 12+ (API 31+) লাগে।\n\n")
+        sb.append("- APK শুধু arm64-v8a ফোনের জন্য।\n\n")
 
         sb.append("১২. ডিপেন্ডেন্সি\n")
         sb.append("- রানটাইম ক্লাস-পরীক্ষা: ${depLine(c)}\n")

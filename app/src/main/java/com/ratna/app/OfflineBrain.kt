@@ -11,7 +11,7 @@ import java.util.Locale
 
 /**
  * ইন্টারনেট না থাকলে (বা নেটওয়ার্ক-ত্রুটিতে) চ্যাটের সীমিত স্থানীয় উত্তর।
- * কোনো এআই মডেল নয় — শুধু ফোনের নিজের তথ্য: সময়, তারিখ, ব্যাটারি, সালাম/ধন্যবাদ, আর অ্যাডমিন ↔ ইউজার মোড বদল।
+ * কোনো এআই মডেল নয় — শুধু ফোনের নিজের তথ্য: সময়, তারিখ, ব্যাটারি, সালাম/ধন্যবাদ।
  * চেনা প্রশ্ন না হলে null ফেরত দেয়, তখন ডাকার জায়গা পরিষ্কার "ইন্টারনেট নেই" বার্তা দেখায়।
  */
 object OfflineBrain {
@@ -42,9 +42,6 @@ object OfflineBrain {
         val tn = BanglishEngine.bengaliOf(raw).lowercase()
         fun has(vararg k: String) = k.any { t.contains(it) || (tn.isNotEmpty() && tn.contains(it)) }
 
-        // অ্যাডমিন PIN / মোড (অফলাইনেই)
-        AdminCommands.handle(c, raw)?.let { return it }
-
         // নোট ও টাস্ক
         NOTE_ADD.find(raw)?.let { return LocalStore.add(c, "notes", it.groupValues[1]) }
         TASK_ADD.find(raw)?.let { return LocalStore.add(c, "tasks", it.groupValues[1]) }
@@ -54,8 +51,7 @@ object OfflineBrain {
         // স্থানীয় স্মৃতি
         REMEMBER.find(raw)?.let { Prefs.addMemory(c, it.groupValues[1]); return "মনে রাখলাম।" }
         if (has("কী মনে আছে", "কি মনে আছে", "what do you remember"))
-            return if (!AdminSession.isAdminMode()) "এই তথ্য শুধু আমার Admin-এর জন্য সংরক্ষিত।"
-            else Prefs.memory(c).let { if (it.isEmpty()) "এখনো কিছু মনে রাখা নেই।" else it.joinToString("\n") { m -> "- $m" } }
+            return Prefs.memory(c).let { if (it.isEmpty()) "এখনো কিছু মনে রাখা নেই।" else it.joinToString("\n") { m -> "- $m" } }
 
         // অনুমোদিত ফোন-কন্ট্রোল (অফলাইনে চলে)
         if (has("টর্চ", "ফ্ল্যাশলাইট", "flashlight")) {
@@ -64,7 +60,7 @@ object OfflineBrain {
         }
         if (has("ফোনের অবস্থা", "phone status")) return Tools.run(c, "phone_status", JSONObject())
         if (has("র‍্যাম", "র্যাম", "ram ", "স্টোরেজ", "storage"))
-            return AdminTools.deviceInfo(c, if (has("স্টোরেজ", "storage")) "storage" else "ram", "").let { if (it == AdminTools.DENY) "এই তথ্য শুধু আমার Admin-এর জন্য সংরক্ষিত।" else it }
+            return SelfTools.deviceInfo(c, if (has("স্টোরেজ", "storage")) "storage" else "ram", "")
         val app = OPEN_EN.find(raw)?.groupValues?.get(1) ?: OPEN_BN.find(raw)?.groupValues?.get(1)
             ?: (if (tn.isNotEmpty()) OPEN_BN.find(tn)?.groupValues?.get(1) else null)
         if (app != null && app.length < 40) return AppFinder.open(c, app)
@@ -79,5 +75,5 @@ object OfflineBrain {
         }
     }
 
-    const val NO_NET = "ইন্টারনেট নেই (বা অফলাইন মোড চালু)। এখন শুধু সময়, তারিখ, ব্যাটারি, নোট, টাস্ক, স্মৃতি, অ্যাপ খোলা, টর্চ, PIN/মোড-বদলের মতো স্থানীয় কাজ পারি; বাকি উত্তরের জন্য ইন্টারনেট চালু করুন বা সেটিংসে লোকাল এআই-সার্ভার দিন।"
+    const val NO_NET = "ইন্টারনেট নেই (বা অফলাইন মোড চালু)। এখন শুধু সময়, তারিখ, ব্যাটারি, নোট, টাস্ক, স্মৃতি, অ্যাপ খোলা, টর্চের মতো স্থানীয় কাজ পারি; বাকি উত্তরের জন্য ইন্টারনেট চালু করুন বা সেটিংসে লোকাল এআই-সার্ভার দিন।"
 }

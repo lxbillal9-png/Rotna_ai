@@ -49,7 +49,7 @@ class RatnaLiveService : Service() {
         const val EXTRA_TEXT = "text"
         @Volatile var instance: RatnaLiveService? = null
         @Volatile var pendingText: String? = null
-        /** ব্যবহারকারীর সবশেষ কথা (লাইভ ট্রান্সক্রিপ্ট) — অ্যাডমিন-অনুমতির "হ্যাঁ" যাচাইয়ের জন্য */
+        /** ব্যবহারকারীর সবশেষ কথা (লাইভ ট্রান্সক্রিপ্ট) — অনুমতির "হ্যাঁ" যাচাইয়ের জন্য */
         @Volatile var lastUserUtterance: String = ""
         @Volatile var lastUserUtteranceAt: Long = 0L
 
@@ -77,9 +77,6 @@ class RatnaLiveService : Service() {
     @Volatile private var modelTurnDone = true
     @Volatile private var gateUntil = 0L
     @Volatile private var lastAudioAt = 0L
-    @Volatile private var setupAdminKey = ""
-    /** PIN শোনার সময় true: মাইক থেমে থাকে, Gemini-তে কোনো অডিও যায় না, রত্নার কণ্ঠও বাদ */
-    @Volatile private var pinCapture = false
     private var resumeHandle: String? = null
     private var attempts: List<Pair<String, Boolean>> = emptyList()
     private var attemptIdx = 0
@@ -104,8 +101,6 @@ class RatnaLiveService : Service() {
         if (t.isNotEmpty()) {
             ChatStore.add(applicationContext, "user", t, notify = false, live = true)
             synchronized(sessionUserTexts) { sessionUserTexts.add(t); while (sessionUserTexts.size > 40) sessionUserTexts.removeAt(0) }
-            // মডেল টুল না ডাকলেও "PIN Verify করো" স্থানীয়ভাবে ধরা হয়
-            try { AdminCommands.onLiveUserText(applicationContext, t) } catch (_: Exception) { }
         }
         RatnaState.commit(0)
     }
@@ -225,7 +220,6 @@ class RatnaLiveService : Service() {
         val (model, search) = attempts[attemptIdx.coerceIn(attempts.indices)]
         val c = LiveClient(Cb(gen))
         client = c
-        setupAdminKey = AdminSession.stateKey()   // সেটআপের সিস্টেম-প্রম্পটে এই অবস্থাই যাচ্ছে
         try {
             c.connect(Prefs.apiKey(this), Persona.buildSetup(this, model, search, resumeHandle))
         } catch (e: Exception) {
@@ -283,11 +277,10 @@ class RatnaLiveService : Service() {
             attempts.getOrNull(attemptIdx)?.let { Prefs.setLastGood(applicationContext, "${it.first}|${if (it.second) 1 else 0}") }
             RatnaState.setPhase(RatnaState.Phase.LISTENING, "শুনছি...")
             startRecorder()
-            AdminSession.onLiveReady(setupAdminKey)
             pendingText?.let { client?.sendText(it); pendingText = null }
         }
         override fun onAudio(pcm: ByteArray) {
-            if (!cur() || pinCapture) return
+            if (!cur()) return
             modelTurnDone = false
             lastAudioAt = SystemClock.elapsedRealtime()
             if (RatnaState.phase != RatnaState.Phase.SPEAKING) RatnaState.setPhase(RatnaState.Phase.SPEAKING, "রত্না বলছে...")
@@ -380,19 +373,6 @@ class RatnaLiveService : Service() {
 
     fun isMuted() = muted
 
-    /** PinVerifier ডাকে: true = মাইক-স্ট্রিম ও রত্নার কণ্ঠ থামাও (PIN যেন কোথাও না যায়), false = আবার শুরু */
-    fun setPinCapture(on: Boolean) {
-        pinCapture = on
-        if (on) {
-            try { client?.sendAudioEnd() } catch (_: Exception) { }
-            flushPlayback()
-            modelTurnDone = true
-        } else {
-            gateUntil = SystemClock.elapsedRealtime() + 600
-            main.post { idleState() }
-        }
-    }
-
     fun stopSoon(delayMs: Long) { main.postDelayed({ shutdown() }, delayMs) }
 
     /** লাইভ শেষ: স্থায়ী স্মৃতির জন্য বাছাই, তারপর (সেটিং অনুযায়ী) লাইভ কথা স্ক্রিন থেকে মোছা। স্থায়ী স্মৃতি ও চ্যাট-ইতিহাস অক্ষত। */
@@ -470,15 +450,7 @@ class RatnaLiveService : Service() {
             try {
                 rec.startRecording()
                 var wasOpen = true
-                var recOn = true
                 while (!Thread.currentThread().isInterrupted && running) {
-                    if (pinCapture) {
-                        // PIN শোনার সময় মাইক ছেড়ে দিই — on-device রিকগনাইজার ব্যবহার করবে; কিছুই Gemini-তে যায় না
-                        if (recOn) { try { rec.stop() } catch (_: Exception) { }; recOn = false; wasOpen = false }
-                        try { Thread.sleep(60) } catch (_: InterruptedException) { break }
-                        continue
-                    }
-                    if (!recOn) { try { rec.startRecording(); recOn = true } catch (_: Exception) { try { Thread.sleep(100) } catch (_: InterruptedException) { break } }; continue }
                     val n = rec.read(buf, 0, buf.size)
                     if (n <= 0) continue
                     val speaking = RatnaState.phase == RatnaState.Phase.SPEAKING || SystemClock.elapsedRealtime() < gateUntil

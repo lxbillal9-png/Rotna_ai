@@ -7,7 +7,7 @@ import java.util.Locale
 
 /**
  * Tools.run-এর আগে/পরে বসা এজেন্ট-পাহারা:
- * - কল/এসএমএস/হোয়াটসঅ্যাপ পাঠানোর আগে ব্যবহারকারীর সত্যিকারের "হ্যাঁ" কোডে যাচাই (AdminConfirm) — মডেল নিজে ধরে নিতে পারে না।
+ * - কল/এসএমএস/হোয়াটসঅ্যাপ পাঠানোর আগে ব্যবহারকারীর সত্যিকারের "হ্যাঁ" কোডে যাচাই (ActionConfirm) — মডেল নিজে ধরে নিতে পারে না।
  * - Smart Automation সুইচ বন্ধ থাকলে স্ক্রিন-নিয়ন্ত্রণের টুল চলে না।
  * - ওয়েব-সার্চ বন্ধ/অফলাইন থাকলে সার্চ না করে মিথ্যা "সার্চ করেছি" বলা আটকানো।
  * - গুরুত্বপূর্ণ কাজের সংক্ষিপ্ত লগ (বিষয়বস্তু/নম্বর ছাড়া)।
@@ -44,19 +44,19 @@ object AgentGuard {
             "send_sms", "send_whatsapp" -> {
                 val to = a.optString("to"); val msg = a.optString("message")
                 val label = if (name == "send_sms") "এসএমএস" else "হোয়াটসঅ্যাপ মেসেজ"
-                val r = AdminConfirm.gate(c, "$name:${to.trim().lowercase()}:${msg.hashCode()}", "$to-কে $label পাঠাব? বার্তা: \"${msg.take(100)}\"")
+                val r = ActionConfirm.gate(c, "$name:${to.trim().lowercase()}:${msg.hashCode()}", "$to-কে $label পাঠাব? বার্তা: \"${msg.take(100)}\"")
                 if (r != null) AgentLog.add(c, "automation", "$label পাঠানোর অনুমতি চাওয়া হয়েছে", "", "PENDING")
                 return r
             }
             "whatsapp_call" -> {
                 val to = a.optString("to"); val video = a.optBoolean("video")
-                val r = AdminConfirm.gate(c, "wacall:${to.trim().lowercase()}:$video", "$to-কে WhatsApp-এ ${if (video) "ভিডিও " else ""}কল করব?")
+                val r = ActionConfirm.gate(c, "wacall:${to.trim().lowercase()}:$video", "$to-কে WhatsApp-এ ${if (video) "ভিডিও " else ""}কল করব?")
                 if (r != null) AgentLog.add(c, "automation", "WhatsApp কলের অনুমতি চাওয়া হয়েছে", "", "PENDING")
                 return r
             }
             "call" -> {
                 val to = a.optString("to")
-                val r = AdminConfirm.gate(c, "call:${to.trim().lowercase()}", "$to-কে ফোন করব?")
+                val r = ActionConfirm.gate(c, "call:${to.trim().lowercase()}", "$to-কে ফোন করব?")
                 if (r != null) AgentLog.add(c, "automation", "ফোন কলের অনুমতি চাওয়া হয়েছে", "", "PENDING")
                 return r
             }

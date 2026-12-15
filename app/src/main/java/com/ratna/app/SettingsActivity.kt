@@ -101,11 +101,8 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        PinVerifier.onStatus = { msg -> if (!isFinishing && !isDestroyed) { Toast.makeText(this, msg, Toast.LENGTH_LONG).show(); render() } }
         render()
     }
-
-    override fun onPause() { super.onPause(); PinVerifier.onStatus = null }
 
     // ---------------- UI সাহায্যকারী ----------------
     private fun section(title: String, build: LinearLayout.() -> Unit) {
@@ -183,42 +180,6 @@ class SettingsActivity : AppCompatActivity() {
             row("লাইভ মডেল", if (m.isBlank()) "অটো (একটা না চললে পরেরটা চেষ্টা করে)" else m, value(if (m.isBlank()) "অটো" else "কাস্টম")) { chooseModel() }
         }
 
-        section("Account & Mode / Admin Security") {
-            val st = AdminSession.stateKey()
-            row("বর্তমান অবস্থা",
-                when (st) { "admin" -> "অ্যাডমিন মোড চালু"; "user" -> "ইউজার মোড (অ্যাডমিন পরিচয় এই সেশনে রাখা আছে)"; else -> "PIN যাচাই হয়নি — সাধারণ ব্যবহারকারী" },
-                chip(st == "admin", "অ্যাডমিন", "সাধারণ"))
-            divider()
-            if (st == "unverified") {
-                row("PIN Verify (ভয়েসে, অফলাইন)", "চাপলে রত্না PIN চাইবে; ইংরেজিতে বলুন (Two Five Eight Zero Zero)। ফোনের অফলাইন রিকগনিশন লাগে", value("শুরু")) {
-                    Toast.makeText(this@SettingsActivity, PinVerifier.begin(this@SettingsActivity), Toast.LENGTH_LONG).show()
-                }
-            }
-            if (st == "admin") {
-                row("Switch to User Mode", "অ্যাডমিন পরিচয় মুছবে না; সংবেদনশীল কাজ বন্ধ থাকবে", value("ইউজার মোড")) {
-                    Toast.makeText(this@SettingsActivity, AdminSession.switchMode(this@SettingsActivity, AdminSession.Mode.USER), Toast.LENGTH_LONG).show(); render()
-                }
-            }
-            if (st == "user") {
-                row("Return to Admin Mode", "এই সেশনেই, অ্যাপের ভেতর থেকে ফেরা (ভয়েসে ফিরতে হলে আবার PIN লাগে)", value("ফিরুন")) {
-                    GemDialog.confirm(this@SettingsActivity, "অ্যাডমিন মোডে ফিরবেন?", "এই ফোন এখন আপনার হাতে আছে তো? ফিরলে সংবেদনশীল কাজ (কল, এসএমএস, সেটিংস-বদল) চালু হবে।", "ফিরুন") {
-                        Toast.makeText(this@SettingsActivity, AdminSession.switchMode(this@SettingsActivity, AdminSession.Mode.ADMIN, true), Toast.LENGTH_LONG).show(); render()
-                    }
-                }
-            }
-            if (st != "unverified") {
-                divider()
-                row("Admin Mode বন্ধ করো", "সেশন সম্পূর্ণ শেষ — আবার চালু করতে PIN লাগবে", value("বন্ধ")) {
-                    Toast.makeText(this@SettingsActivity, AdminSession.deactivate(this@SettingsActivity), Toast.LENGTH_LONG).show(); render()
-                }
-            }
-            divider()
-            val lock = AdminPin.lockedSeconds(this@SettingsActivity)
-            row("Admin Security", "PIN স্থায়ী (কোডে নির্ধারিত), বদলানো/রেজিস্টার করা যায় না। যাচাই সম্পূর্ণ অফলাইন। " +
-                if (lock > 0) "এখন লকআউট: ${AdminPin.lockText(lock)} বাকি" else "ভুল PIN ৩ বার হলে সাময়িক লক (বাকি চেষ্টা: ${AdminPin.triesLeft(this@SettingsActivity)})",
-                chip(lock == 0L, "লক নেই", "লক"))
-        }
-
         section("AI Providers (চ্যাট)") {
             val cur = Providers.current(this@SettingsActivity)
             row("বর্তমান প্রোভাইডার", "${cur.label} — ${Providers.statusLine(this@SettingsActivity, cur)}", value("বদলাও")) { chooseProvider() }
@@ -253,13 +214,10 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         section("ডায়াগনস্টিক ও ব্যাকআপ") {
-            row("সম্পূর্ণ Diagnostic Report", "সিস্টেম, ফিচার (Tested/Not Tested/Failed/Unsupported), প্রোভাইডার, অনুমতি, পরামর্শ — শুধু অ্যাডমিন", value("দেখুন")) {
-                if (!AdminSession.isAdminMode()) Toast.makeText(this@SettingsActivity, "শুধু অ্যাডমিন মোডে (আগে PIN Verify করুন)", Toast.LENGTH_LONG).show()
-                else {
-                    val rep = Diagnostics.build(this@SettingsActivity, true)
-                    Diagnostics.save(this@SettingsActivity)
-                    androidx.appcompat.app.AlertDialog.Builder(this@SettingsActivity).setTitle("Diagnostic Report").setMessage(rep).setPositiveButton("ঠিক আছে", null).show()
-                }
+            row("সম্পূর্ণ Diagnostic Report", "সিস্টেম, ফিচার (Tested/Not Tested/Failed/Unsupported), প্রোভাইডার, অনুমতি, পরামর্শ", value("দেখুন")) {
+                val rep = Diagnostics.build(this@SettingsActivity, true)
+                Diagnostics.save(this@SettingsActivity)
+                androidx.appcompat.app.AlertDialog.Builder(this@SettingsActivity).setTitle("Diagnostic Report").setMessage(rep).setPositiveButton("ঠিক আছে", null).show()
             }
             divider()
             row("সেটিংসের ব্যাকআপ নিন", "ব্যাকআপ আছে: ${SettingsBackup.count(this@SettingsActivity)} টি (API Key বাদে)", value("নিন")) {
@@ -408,7 +366,7 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         section("সম্পর্কে") {
-            row("রত্না ৫.০", "অফলাইন PIN-সহ Admin Mode • মাল্টি-প্রোভাইডার চ্যাট • Gemini Live ভয়েস • ফোন কন্ট্রোল")
+            row("রত্না ৫.০", "মাল্টি-প্রোভাইডার চ্যাট • Gemini Live ভয়েস • ফোন কন্ট্রোল")
         }
     }
 
@@ -423,7 +381,7 @@ class SettingsActivity : AppCompatActivity() {
             if (!Providers.configured(this, id)) {
                 Toast.makeText(this, "আগে ${id.label}-এর ${if (id == Providers.Id.LOCAL) "ঠিকানা" else "Key"} দিন", Toast.LENGTH_LONG).show()
             } else if (!Prefs.providerConsent(this, id.key)) {
-                GemDialog.confirm(this, "ডেটা বাইরে যাবে", "${id.label} বাছলে আপনার চ্যাটের কথা (ও স্মৃতি, অ্যাডমিন মোডে) এই সেবার সার্ভারে পাঠানো হবে। এটা ঠিক আছে?", "মেনে নিলাম") {
+                GemDialog.confirm(this, "ডেটা বাইরে যাবে", "${id.label} বাছলে আপনার চ্যাটের কথা (ও স্মৃতি) এই সেবার সার্ভারে পাঠানো হবে। এটা ঠিক আছে?", "মেনে নিলাম") {
                     Prefs.setProviderConsent(this, id.key, true); apply()
                 }
             } else apply()

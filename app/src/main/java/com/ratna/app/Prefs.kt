@@ -213,7 +213,7 @@ object Prefs {
     fun localUrl(c: Context): String = sp(c).getString("localUrl", "") ?: ""
     fun setLocalUrl(c: Context, v: String) = sp(c).edit().putString("localUrl", v.trim().trimEnd('/')).apply()
 
-    /** ডেটা অন্য প্রোভাইডারে যাওয়ার অনুমতি (অ্যাডমিন একবার নিশ্চিত করলে) */
+    /** ডেটা অন্য প্রোভাইডারে যাওয়ার অনুমতি (ব্যবহারকারী একবার নিশ্চিত করলে) */
     fun providerConsent(c: Context, id: String): Boolean = id == "gemini" || id == "local" || bool(c, "pconsent_$id", false)
     fun setProviderConsent(c: Context, id: String, v: Boolean) = setBool(c, "pconsent_$id", v)
 

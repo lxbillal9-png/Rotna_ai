@@ -32,23 +32,14 @@ object Tools {
     private fun acc() = RatnaAccess.instance
     private const val NEED_ACC = "অ্যাক্সেসিবিলিটি চালু নেই। সেটিংস থেকে রত্নার ফোন কন্ট্রোল চালু করতে হবে।"
 
-    /** PIN-যাচাইকৃত অ্যাডমিন-মোড ছাড়া যে টুলগুলো চলবে না */
-    private val SENSITIVE = setOf(
-        "find_contact", "read_notifications", "send_sms", "send_whatsapp", "call", "dial", "whatsapp_call", "whatsapp_open_chat",
-        "uninstall_app", "force_stop_app", "clear_notifications",
-        "brightness", "quick_toggle", "do_not_disturb"
-    )
-    const val DENY_RESTRICTED = "এটি শুধু অ্যাডমিনের জন্য — PIN-যাচাই ছাড়া করা যাবে না। ব্যবহারকারীকে ভদ্রভাবে বলো: \"এই কাজ শুধু আমার Admin-এর জন্য সংরক্ষিত।\" চাইলে 'রত্না, আমার PIN Verify করো' বলতে বলো।"
-
     /** ভেতরের টুলের নাম/ফল স্ক্রিনের সিস্টেম-লাইনে দেখানো হবে না (null = কিছু দেখাবে না) */
     fun logLine(name: String, result: String, max: Int = 70): String? =
         if (name in HIDDEN_LOG) null
         else "• $name → ${result.take(max)}"
 
-    private val HIDDEN_LOG = setOf("self_analysis", "set_access_mode", "verify_admin_pin", "ratna_settings", "device_info", "improvement_plan", "bluetooth_control")
+    private val HIDDEN_LOG = setOf("self_analysis", "ratna_settings", "device_info", "improvement_plan", "bluetooth_control")
 
     fun run(c: Context, name: String, a: JSONObject): String {
-        if (name in SENSITIVE && AdminSession.restricted(c)) return DENY_RESTRICTED
         return CmdGuard.once(name, a) {
             val blocked = AgentGuard.pre(c, name, a)
             if (blocked != null) blocked
@@ -98,15 +89,13 @@ object Tools {
         "remember" -> AgentTools.remember(c, a)
         "forget" -> AgentTools.forget(c, a)
         "stop_assistant" -> { RatnaLiveService.instance?.stopSoon(3500); "বন্ধ করছি" }
-        "verify_admin_pin" -> AdminTools.verifyPin(c)
-        "self_analysis" -> AdminTools.selfAnalysis(c)
-        "improvement_plan" -> AdminTools.improvementPlan(c)
-        "set_access_mode" -> AdminTools.setAccessMode(c, a.optString("mode"))
-        "ratna_settings" -> AdminTools.settings(c, a)
-        "device_info" -> AdminTools.deviceInfo(c, a.optString("what", "all"), a.optString("query"))
-        "bluetooth_control" -> AdminTools.bluetooth(c, a.optString("action", "status"))
-        "note" -> AdminTools.note(c, a)
-        "task" -> AdminTools.task(c, a)
+        "self_analysis" -> SelfTools.selfAnalysis(c)
+        "improvement_plan" -> SelfTools.improvementPlan(c)
+        "ratna_settings" -> SelfTools.settings(c, a)
+        "device_info" -> SelfTools.deviceInfo(c, a.optString("what", "all"), a.optString("query"))
+        "bluetooth_control" -> SelfTools.bluetooth(c, a.optString("action", "status"))
+        "note" -> SelfTools.note(c, a)
+        "task" -> SelfTools.task(c, a)
         else -> AgentTools.run(c, name, a) ?: MoreTools.run(c, name, a) ?: "অজানা টুল: $name"
     }
 

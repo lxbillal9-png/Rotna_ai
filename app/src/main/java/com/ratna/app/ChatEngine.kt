@@ -329,7 +329,7 @@ object ChatEngine {
     private fun norm(t: String) = t.lowercase().replace(Regex("[\\s\\p{Punct}।]+"), "")
 
     private val LEAK_MARK = Regex("\\[(গোপন সিস্টেম-নির্দেশ|আত্ম-বিশ্লেষণ রিপোর্ট)[^\\]]*\\]")
-    private val INTERNAL = listOf("self_analysis", "set_access_mode", "verify_admin_pin", "ratna_settings", "device_info", "improvement_plan", "bluetooth_control", "systemInstruction")
+    private val INTERNAL = listOf("self_analysis", "ratna_settings", "device_info", "improvement_plan", "bluetooth_control", "systemInstruction")
 
     /** ভেতরের নির্দেশ/টুলের নাম ভুল করে উত্তরে এসে গেলে বাদ দেয় */
     private fun clean(t: String): String =

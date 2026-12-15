@@ -6,37 +6,22 @@ import android.net.Uri
 import android.provider.Settings
 import org.json.JSONObject
 
-/** অ্যাডমিন-শুধু টুলের বাস্তবায়ন: PIN, মোড, আত্ম-বিশ্লেষণ, উন্নতি-পরিকল্পনা, রত্নার সেটিংস, ডিভাইস-তথ্য, নোট/টাস্ক। */
-object AdminTools {
-
-    const val DENY =
-        "অ্যাক্সেস অস্বীকৃত। ব্যবহারকারীকে শুধু এই বাক্যটি বলো: \"এই তথ্য শুধু আমার Admin-এর জন্য সংরক্ষিত।\" — আর কিছু বলবে না, কোনো তথ্য দেবে না।"
-
-    fun verifyPin(c: Context): String = PinVerifier.begin(c)
-
-    fun setAccessMode(c: Context, mode: String): String = when (mode.trim().lowercase()) {
-        "admin", "অ্যাডমিন" -> if (AdminSession.isVerified()) AdminSession.switchMode(c, AdminSession.Mode.ADMIN) else PinVerifier.begin(c)
-        "user", "ইউজার" -> AdminSession.switchMode(c, AdminSession.Mode.USER)
-        "off", "বন্ধ" -> AdminSession.deactivate(c)
-        else -> "মোড হবে admin, user অথবা off"
-    }
+/** টুলের বাস্তবায়ন: আত্ম-বিশ্লেষণ, উন্নতি-পরিকল্পনা, রত্নার সেটিংস, ডিভাইস-তথ্য, নোট/টাস্ক। */
+object SelfTools {
 
     fun selfAnalysis(c: Context): String {
-        if (!AdminSession.isAdminMode()) return DENY
         Diagnostics.save(c)
         return "[আত্ম-বিশ্লেষণ রিপোর্ট — নিচের সবই ফোন ও অ্যাপ থেকে নেওয়া বাস্তব তথ্য। যা Tested নয় তা Tested বলবে না। কাঁচা লেখা, টুলের নাম বা ভেতরের যুক্তি হুবহু পড়ে শোনাবে না; নিজের ভাষায় সংক্ষেপে বলো।]\n" +
             Diagnostics.build(c, false).take(9000)
     }
 
     fun improvementPlan(c: Context): String {
-        if (!AdminSession.isAdminMode()) return DENY
-        return "উন্নতির প্রস্তাব (আমি নিজে সোর্স কোড বদলাই না; কোনো প্রস্তাব বাস্তবায়নে অ্যাডমিনের অনুমতি লাগবে):\n" +
+        return "উন্নতির প্রস্তাব (আমি নিজে সোর্স কোড বদলাই না; কোনো প্রস্তাব বাস্তবায়নে আপনার অনুমতি লাগবে):\n" +
             Diagnostics.improvements(c).joinToString("\n") { "- $it" } +
             "\nসেটিংস-স্তরের বদল (প্রোভাইডার, থিম ইত্যাদি) ratna_settings দিয়ে — অনুমতি ও স্বয়ংক্রিয় ব্যাকআপসহ, রোলব্যাক করা যায়।"
     }
 
     fun deviceInfo(c: Context, what: String, query: String): String {
-        if (!AdminSession.isAdminMode()) return DENY
         return when (what.lowercase().trim()) {
             "ram" -> DeviceInfo.ram(c)
             "storage" -> DeviceInfo.storage(c)
@@ -48,7 +33,6 @@ object AdminTools {
     }
 
     fun bluetooth(c: Context, action: String): String {
-        if (!AdminSession.isAdminMode()) return DENY
         return DeviceInfo.bluetooth(c, action)
     }
 
@@ -86,7 +70,6 @@ object AdminTools {
     }
 
     fun settings(c: Context, a: JSONObject): String {
-        if (!AdminSession.isAdminMode()) return DENY
         val action = a.optString("action", "get").lowercase().trim()
         val key = a.optString("key").lowercase().trim()
         val value = a.optString("value").trim()
@@ -94,15 +77,15 @@ object AdminTools {
             "get", "list" -> current(c)
             "backup" -> if (SettingsBackup.snapshot(c, "manual")) "সেটিংসের ব্যাকআপ নেওয়া হয়েছে।" else "ব্যাকআপ ব্যর্থ।"
             "rollback" -> {
-                AdminConfirm.gate(c, "rollback", "সেটিংস সর্বশেষ ব্যাকআপে ফিরিয়ে নেব?")?.let { return it }
+                ActionConfirm.gate(c, "rollback", "সেটিংস সর্বশেষ ব্যাকআপে ফিরিয়ে নেব?")?.let { return it }
                 SettingsBackup.rollback(c)
             }
             "clear_chat" -> {
-                AdminConfirm.gate(c, "clear_chat", "বর্তমান চ্যাট-স্ক্রিন পরিষ্কার করব? (সংরক্ষিত স্থায়ী ইতিহাস মুছবে না)")?.let { return it }
+                ActionConfirm.gate(c, "clear_chat", "বর্তমান চ্যাট-স্ক্রিন পরিষ্কার করব? (সংরক্ষিত স্থায়ী ইতিহাস মুছবে না)")?.let { return it }
                 ChatStore.clearWorking(c); "বর্তমান চ্যাট-স্ক্রিন পরিষ্কার হয়েছে। স্থায়ী চ্যাট-ইতিহাস মুছিনি — সেটা মুছতে হলে মালিককে AI Agent Settings > Permanent Chat History থেকে নিজে মুছতে হবে।"
             }
             "clear_memory" -> {
-                AdminConfirm.gate(c, "clear_memory", "সুরক্ষিত বাদে রত্নার বাকি সব স্মৃতি মুছে ফেলব?")?.let { return it }
+                ActionConfirm.gate(c, "clear_memory", "সুরক্ষিত বাদে রত্নার বাকি সব স্মৃতি মুছে ফেলব?")?.let { return it }
                 SettingsBackup.snapshot(c, "before-clear-memory"); val n = MemoryStore.clearUnprotected(c)
                 "$n টি স্মৃতি মুছেছি (সুরক্ষিতগুলো থেকে গেছে; মোছার আগে ব্যাকআপ রাখা হয়েছে)।"
             }
@@ -183,7 +166,7 @@ object AdminTools {
             }
             else -> return "অজানা সেটিংস '$key'। আছে: provider, model, voice, language, persona, theme, provider_timeout, " + BOOL_KEYS.joinToString(", ")
         }
-        AdminConfirm.gate(c, "set:$key=$value:$providerArg", desc)?.let { return it }
+        ActionConfirm.gate(c, "set:$key=$value:$providerArg", desc)?.let { return it }
         SettingsBackup.snapshot(c, "before set $key")
         return apply()
     }

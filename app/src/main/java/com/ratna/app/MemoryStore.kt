@@ -64,7 +64,7 @@ object MemoryStore {
         val t = fixDigits(text)
         if (SENSITIVE_WORDS.containsMatchIn(t)) return true
         if (LONG_NUMBER.containsMatchIn(t)) return true
-        return try { AdminPin.containsPin(text) } catch (_: Throwable) { false }
+        return false
     }
 
     private fun fmtDate(ts: Long) = SimpleDateFormat("d MMM yyyy, hh:mm a", Locale("bn", "BD")).format(Date(ts))
@@ -354,7 +354,6 @@ object MemoryStore {
     /** ব্যবহারকারীর প্রতিটি বার্তা থেকে (পেছনের থ্রেডে) দরকারি তথ্য ধরা */
     fun autoFromUserText(c: Context, text: String, live: Boolean) {
         if (!AgentPrefs.on(c, AgentPrefs.autoMemory(c))) return
-        if (AdminSession.restricted(c)) return
         AgentDb.io.execute {
             try {
                 val where = if (live) "লাইভ ভয়েস" else "চ্যাট"
@@ -383,7 +382,6 @@ object MemoryStore {
         val app = c.applicationContext
         if (!AgentPrefs.on(app, AgentPrefs.autoMemory(app)) || !AgentPrefs.aiExtract(app)) return
         if (Prefs.apiKey(app).isBlank() || Prefs.offlineMode(app)) return
-        if (AdminSession.restricted(app)) return
         val safe = userTexts.map { it.trim() }.filter { it.length >= 6 && !isSensitive(it) }.takeLast(12)
         if (safe.size < 2) return
         Thread {

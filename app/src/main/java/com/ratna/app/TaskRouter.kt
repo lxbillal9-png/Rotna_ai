@@ -43,7 +43,7 @@ object TaskRouter {
     fun choose(c: Context, text: String): Route {
         val task = classify(text)
         val manual = Providers.current(c)
-        val onlineOk = AdminSession.online(c) && !Prefs.offlineMode(c)
+        val onlineOk = Net.online(c) && !Prefs.offlineMode(c)
 
         if (!onlineOk) {
             return if (Providers.usable(c, Providers.Id.LOCAL))
