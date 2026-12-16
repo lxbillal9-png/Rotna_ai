@@ -1,0 +1,187 @@
+# dialect	type	input	expected	area
+sylheti	lookup	ছুটো	ছোট	dictionary
+sylheti	lookup	রাগ	রাগ	dictionary
+sylheti	lookup	মাথা	মাথা	dictionary
+sylheti	lookup	বালা	ভালো	dictionary
+sylheti	lookup	খুশি	খুশি	dictionary
+sylheti	lookup	ফুয়া	ছেলে	dictionary
+sylheti	lookup	খানি	খাবার	dictionary
+sylheti	lookup	আসসালামু আলাইকুম	আসসালামু আলাইকুম	dictionary
+sylheti	lookup	হাসি	হাসি	dictionary
+sylheti	lookup	মায়া	মমতা	dictionary
+sylheti	lookup	বাজার	বাজার	dictionary
+sylheti	lookup	মেঘ	বৃষ্টি	dictionary
+sylheti	lookup	ফোন	ফোন	dictionary
+sylheti	lookup	ঘর	ঘর	dictionary
+sylheti	lookup	আফনে	আপনি	dictionary
+sylheti	lookup	হক্কল মাছে গু খায়, দোষ অয় ঘাউড়া মাছর	সবাই দোষ করলেও দোষ পড়ে একজনের ঘাড়ে	dictionary
+sylheti	lookup	কিতা	কী	dictionary
+sylheti	lookup	আইজ	আজ	dictionary
+sylheti	lookup	যাইমু	যাব	dictionary
+sylheti	lookup	কাম	কাজ	dictionary
+sylheti	normalize_equals	ছুটো	ছোট	stt-normalize
+sylheti	normalize_equals	মাথা	মাথা	stt-normalize
+sylheti	normalize_equals	খুশি	খুশি	stt-normalize
+sylheti	normalize_equals	খানি	খাবার	stt-normalize
+sylheti	normalize_equals	হাসি	হাসি	stt-normalize
+sylheti	normalize_equals	বাজার	বাজার	stt-normalize
+sylheti	normalize_equals	ফোন	ফোন	stt-normalize
+sylheti	normalize_equals	আফনে	আপনি	stt-normalize
+sylheti	normalize_equals	কিতা	কী	stt-normalize
+sylheti	normalize_equals	যাইমু	যাব	stt-normalize
+sylheti	command	খুলো	open	phone-control
+sylheti	command	বন্ধ করো	close	phone-control
+sylheti	command	ফিছে যাও	back	phone-control
+sylheti	command	হোমো যাও	home	phone-control
+sylheti	command	আগের অ্যাপ দেখাও	recents	phone-control
+sylheti	command	নিচে যাও	scroll_down	phone-control
+sylheti	command	উফরে যাও	scroll_up	phone-control
+sylheti	command	ফর্দা ফড়ো	read_screen	phone-control
+sylheti	command	টিপ দাও	click	phone-control
+sylheti	command	লেখো	type	phone-control
+sylheti	command	থামো	stop	phone-control
+sylheti	rewrite_contains	Facebook খুলো	খোলো	phone-control
+sylheti	rewrite_contains	Facebook বন্ধ করো	বন্ধ করো	phone-control
+sylheti	rewrite_contains	ফিছে যাও	পেছনে যাও	phone-control
+sylheti	rewrite_contains	নিচে যাও	নিচে স্ক্রল	phone-control
+sylheti	rewrite_contains	ফর্দা ফড়ো	স্ক্রিন পড়ো	phone-control
+sylheti	prompt_contains		সিলেটি ভাষা	ai-prompt
+sylheti	prompt_contains	খাবার খেতে চাই	শব্দভাণ্ডার (আঞ্চলিক শব্দ	ai-prompt-retrieval
+sylheti	prompt_contains		শনাক্তকরণের সূত্র	stt-prompt
+sylheti	prompt_contains		বাক্যগঠন ও ক্রিয়ারূপ	ai-prompt
+sylheti	relevant_cat	খাবার খাব	cat:food	retrieval
+sylheti	relevant_cat	বাজারে দাম কত	cat:market	retrieval
+sylheti	relevant_cat	ফোনে চার্জ নেই	cat:phone	retrieval
+sylheti	phrase_nonempty	greeting	-	fallback-phrase
+sylheti	phrase_nonempty	done	-	fallback-phrase
+sylheti	phrase_nonempty	noNet	-	fallback-phrase
+sylheti	entries_min	-	130	data
+sylheti	conversations_min	-	3	data
+sylheti	category_min	proverb	6	data
+sylheti	category_min	phone	4	data
+barishal	lookup	বালা	ভালো	dictionary
+barishal	lookup	রাগ উঠছে	রাগ উঠেছে	dictionary
+barishal	lookup	মাথা	মাথা	dictionary
+barishal	lookup	এইডা	এটা	dictionary
+barishal	lookup	মন খারাপ	মন খারাপ	dictionary
+barishal	lookup	বাজান	বাবা (স্নেহের ডাক)	dictionary
+barishal	lookup	ভাত	ভাত	dictionary
+barishal	lookup	ক্যামন আছো	কেমন আছো	dictionary
+barishal	lookup	হাসি পায়	হাসি পায়	dictionary
+barishal	lookup	বালোবাসা	ভালোবাসা	dictionary
+barishal	lookup	হাট	হাট	dictionary
+barishal	lookup	নদী	নদী	dictionary
+barishal	lookup	মোবাইল	মোবাইল ফোন	dictionary
+barishal	lookup	বাড়ি	বাড়ি	dictionary
+barishal	lookup	মুই	আমি	dictionary
+barishal	lookup	কাম না করলে ভাত জোটে না	কাজ না করলে খাবার জোটে না	dictionary
+barishal	lookup	কেডা	কে	dictionary
+barishal	lookup	হকাল	সকাল	dictionary
+barishal	lookup	যামু	যাব	dictionary
+barishal	lookup	কাম	কাজ	dictionary
+barishal	normalize_equals	বালা	ভালো	stt-normalize
+barishal	normalize_equals	মাথা	মাথা	stt-normalize
+barishal	normalize_equals	মন খারাপ	মন খারাপ	stt-normalize
+barishal	normalize_equals	ভাত	ভাত	stt-normalize
+barishal	normalize_equals	হাসি পায়	হাসি পায়	stt-normalize
+barishal	normalize_equals	হাট	হাট	stt-normalize
+barishal	normalize_equals	মোবাইল	মোবাইল ফোন	stt-normalize
+barishal	normalize_equals	মুই	আমি	stt-normalize
+barishal	normalize_equals	কেডা	কে	stt-normalize
+barishal	normalize_equals	যামু	যাব	stt-normalize
+barishal	command	খোলো	open	phone-control
+barishal	command	বন্ধ করো	close	phone-control
+barishal	command	পিছে যাও	back	phone-control
+barishal	command	হোমে যাও	home	phone-control
+barishal	command	আগেরগুলা দেহো	recents	phone-control
+barishal	command	নিচে নামো	scroll_down	phone-control
+barishal	command	উপরে উঠো	scroll_up	phone-control
+barishal	command	পর্দাডা পড়ো	read_screen	phone-control
+barishal	command	টিপ দাও	click	phone-control
+barishal	command	লেখো	type	phone-control
+barishal	command	থামো	stop	phone-control
+barishal	rewrite_contains	Facebook খোলো	খোলো	phone-control
+barishal	rewrite_contains	Facebook বন্ধ করো	বন্ধ করো	phone-control
+barishal	rewrite_contains	পিছে যাও	পেছনে যাও	phone-control
+barishal	rewrite_contains	নিচে নামো	নিচে স্ক্রল	phone-control
+barishal	rewrite_contains	পর্দাডা পড়ো	স্ক্রিন পড়ো	phone-control
+barishal	prompt_contains		বরিশালের ভাষা	ai-prompt
+barishal	prompt_contains	খাবার খেতে চাই	শব্দভাণ্ডার (আঞ্চলিক শব্দ	ai-prompt-retrieval
+barishal	prompt_contains		শনাক্তকরণের সূত্র	stt-prompt
+barishal	prompt_contains		বাক্যগঠন ও ক্রিয়ারূপ	ai-prompt
+barishal	relevant_cat	খাবার খাব	cat:food	retrieval
+barishal	relevant_cat	বাজারে দাম কত	cat:market	retrieval
+barishal	relevant_cat	ফোনে চার্জ নেই	cat:phone	retrieval
+barishal	phrase_nonempty	greeting	-	fallback-phrase
+barishal	phrase_nonempty	done	-	fallback-phrase
+barishal	phrase_nonempty	noNet	-	fallback-phrase
+barishal	entries_min	-	130	data
+barishal	conversations_min	-	3	data
+barishal	category_min	proverb	6	data
+barishal	category_min	phone	4	data
+chattogram	lookup	বালা	ভালো	dictionary
+chattogram	lookup	রাগ উইঠ্ঠে	রাগ উঠেছে	dictionary
+chattogram	lookup	মাতা	মাথা	dictionary
+chattogram	lookup	এহন	এখন	dictionary
+chattogram	lookup	মন বালা ন	মন ভালো নেই	dictionary
+chattogram	lookup	বাজি	বাবা	dictionary
+chattogram	lookup	বাত	ভাত	dictionary
+chattogram	lookup	কেনে আছো	কেমন আছো	dictionary
+chattogram	lookup	হাসি পাইয়ে	হাসি পেয়েছে	dictionary
+chattogram	lookup	মায়া	মমতা	dictionary
+chattogram	lookup	বাজার	বাজার	dictionary
+chattogram	lookup	মেঘ	মেঘ	dictionary
+chattogram	lookup	ফোন গর	ফোন করো	dictionary
+chattogram	lookup	গর	ঘর	dictionary
+chattogram	lookup	আঁই	আমি	dictionary
+chattogram	lookup	বালা হতা হম হতা	ভালো কথা কম কথা (কম বলাই ভালো)	dictionary
+chattogram	lookup	কিল্লাই	কেন	dictionary
+chattogram	lookup	বেইন্না	সকাল	dictionary
+chattogram	lookup	গরুম	করব	dictionary
+chattogram	lookup	হাম	কাজ	dictionary
+chattogram	normalize_equals	বালা	ভালো	stt-normalize
+chattogram	normalize_equals	মাতা	মাথা	stt-normalize
+chattogram	normalize_equals	মন বালা ন	মন ভালো নেই	stt-normalize
+chattogram	normalize_equals	বাত	ভাত	stt-normalize
+chattogram	normalize_equals	হাসি পাইয়ে	হাসি পেয়েছে	stt-normalize
+chattogram	normalize_equals	বাজার	বাজার	stt-normalize
+chattogram	normalize_equals	ফোন গর	ফোন করো	stt-normalize
+chattogram	normalize_equals	আঁই	আমি	stt-normalize
+chattogram	normalize_equals	কিল্লাই	কেন	stt-normalize
+chattogram	normalize_equals	গরুম	করব	stt-normalize
+chattogram	command	খুলো	open	phone-control
+chattogram	command	বন্ধ গরো	close	phone-control
+chattogram	command	ফিছে যও	back	phone-control
+chattogram	command	হোমত যও	home	phone-control
+chattogram	command	আগের অ্যাপ দেহাও	recents	phone-control
+chattogram	command	নিচে নামাও	scroll_down	phone-control
+chattogram	command	উফরে উডাও	scroll_up	phone-control
+chattogram	command	স্ক্রিন পড়ো	read_screen	phone-control
+chattogram	command	টিপ দও	click	phone-control
+chattogram	command	লেহো	type	phone-control
+chattogram	command	থাহো	stop	phone-control
+chattogram	rewrite_contains	Facebook খুলো	খোলো	phone-control
+chattogram	rewrite_contains	Facebook বন্ধ গরো	বন্ধ করো	phone-control
+chattogram	rewrite_contains	ফিছে যও	পেছনে যাও	phone-control
+chattogram	rewrite_contains	নিচে নামাও	নিচে স্ক্রল	phone-control
+chattogram	rewrite_contains	স্ক্রিন পড়ো	স্ক্রিন পড়ো	phone-control
+chattogram	prompt_contains		চট্টগ্রামের ভাষা	ai-prompt
+chattogram	prompt_contains	খাবার খেতে চাই	শব্দভাণ্ডার (আঞ্চলিক শব্দ	ai-prompt-retrieval
+chattogram	prompt_contains		শনাক্তকরণের সূত্র	stt-prompt
+chattogram	prompt_contains		বাক্যগঠন ও ক্রিয়ারূপ	ai-prompt
+chattogram	relevant_cat	খাবার খাব	cat:food	retrieval
+chattogram	relevant_cat	বাজারে দাম কত	cat:market	retrieval
+chattogram	relevant_cat	ফোনে চার্জ নেই	cat:phone	retrieval
+chattogram	phrase_nonempty	greeting	-	fallback-phrase
+chattogram	phrase_nonempty	done	-	fallback-phrase
+chattogram	phrase_nonempty	noNet	-	fallback-phrase
+chattogram	entries_min	-	130	data
+chattogram	conversations_min	-	3	data
+chattogram	category_min	proverb	6	data
+chattogram	category_min	phone	4	data
+all	validid	sylheti	sylheti	persistence-switch
+all	validid	barishal	barishal	persistence-switch
+all	validid	chattogram	chattogram	persistence-switch
+all	validid	standard	standard	persistence-switch
+all	validid	bogus	standard	persistence-switch
+all	validid		standard	persistence-switch

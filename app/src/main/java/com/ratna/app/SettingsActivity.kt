@@ -253,6 +253,26 @@ class SettingsActivity : AppCompatActivity() {
             row("আমাকে ডাকবে", "রত্না আপনাকে যে নামে ডাকবে", value(Prefs.CALL_NAMES[Prefs.callName(this@SettingsActivity)])) {
                 GemDialog.choose(this@SettingsActivity, "ডাকনাম", Prefs.CALL_NAMES, Prefs.callName(this@SettingsActivity)) { Prefs.setCallName(this@SettingsActivity, it); render() }
             }
+            divider()
+            // আঞ্চলিক ভাষা: একবারে একটি; Prefs-এ সেভ থাকে (restart-এও), Live/চ্যাটে স্বয়ংক্রিয় কার্যকর
+            row("আঞ্চলিক ভাষা (Regional Language)", "Live Voice ও চ্যাটে এই ভাষার কথ্য রীতিতে কথা বলবে", value(Regional.label(this@SettingsActivity))) {
+                GemDialog.choose(this@SettingsActivity, "আঞ্চলিক ভাষা (Regional Language)",
+                    RegionalCore.LABELS.toList(), RegionalCore.indexOf(Regional.selectedId(this@SettingsActivity))) { i ->
+                    Prefs.setRegionalLanguage(this@SettingsActivity, RegionalCore.IDS[i])
+                    // লাইভ চললে চলমান সেশনেই ভাষা বদলে দাও
+                    RatnaLiveService.instance?.applyRegionalSwitch()
+                    render()
+                }
+            }
+            if (Regional.isActive(this@SettingsActivity)) {
+                divider()
+                row("আঞ্চলিক কণ্ঠের নমুনা (ফোনের TTS)", "ফোনের নিজস্ব কণ্ঠে নমুনা বাক্য শুনুন — Gemini Live কণ্ঠ আলাদা", value("শুনুন")) {
+                    RegionalTts.speak(this@SettingsActivity,
+                        Regional.phrase(this@SettingsActivity, "sample", "আসসালামু আলাইকুম, আমি রত্না।")) { msg ->
+                        runOnUiThread { Toast.makeText(this@SettingsActivity, msg, Toast.LENGTH_LONG).show() }
+                    }
+                }
+            }
         }
 
         section("Best Friend Mode · বন্ধুত্বের মিষ্টি ভাষা ❤️") {

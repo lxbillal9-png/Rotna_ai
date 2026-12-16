@@ -25,6 +25,10 @@ class LiveClient(private val cb: Callback) {
         fun onResumeHandle(handle: String)
         fun onGoAway()
         fun onClosed(reason: String, wasReady: Boolean)
+        /** সার্ভার error বার্তা (অডিও জেনারেশন ব্যর্থতাসহ) — ডিফল্টে উপেক্ষা, Live সার্ভিস fallback চালায় */
+        fun onError(message: String) {}
+        /** generation শেষ (turnComplete-এর আগে আসতে পারে) */
+        fun onGenerationComplete() {}
     }
 
     companion object {
@@ -93,11 +97,15 @@ class LiveClient(private val cb: Callback) {
                         val inl = p.optJSONObject("inlineData") ?: p.optJSONObject("inline_data")
                         val d = inl?.optString("data").orEmpty()
                         if (d.isNotEmpty()) cb.onAudio(Base64.decode(d, Base64.DEFAULT))
+                        // অডিও না এসে লেখা উত্তর এলে সেটাও ধরো (TTS fallback-এর জন্য)
+                        val txt = p.optString("text")
+                        if (txt.isNotEmpty()) cb.onOutputText(txt)
                     }
                 }
                 sc.optJSONObject("inputTranscription")?.optString("text")?.let { if (it.isNotEmpty()) cb.onInputText(it) }
                 sc.optJSONObject("outputTranscription")?.optString("text")?.let { if (it.isNotEmpty()) cb.onOutputText(it) }
                 if (sc.optBoolean("interrupted")) cb.onInterrupted()
+                if (sc.optBoolean("generationComplete")) cb.onGenerationComplete()
                 if (sc.optBoolean("turnComplete")) cb.onTurnComplete()
             }
 
@@ -115,6 +123,10 @@ class LiveClient(private val cb: Callback) {
                 if (u.optBoolean("resumable", true) && h.isNotEmpty()) cb.onResumeHandle(h)
             }
             if (o.has("goAway")) cb.onGoAway()
+            o.optJSONObject("error")?.let { e ->
+                val m = e.optString("message").ifEmpty { e.toString() }
+                cb.onError(m.take(200))
+            }
         } catch (_: Exception) { }
     }
 

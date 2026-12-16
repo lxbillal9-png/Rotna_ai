@@ -1,0 +1,400 @@
+{
+  "schema": 1,
+  "language": "chattogram",
+  "name": "চট্টগ্রামের ভাষা",
+  "note": "নমুনাগুলো গঠিত; নেটিভ বক্তা যাচাই করেননি। যাচাই হলে source='native_reviewed' ও verified=true করুন।",
+  "variants": {
+    "ভাল্লা": "ভালা",
+    "আরা": "আঁরা",
+    "আই": "আঁই",
+    "ইটা": "ইডা"
+  },
+  "stt_hints": [
+    "'আঁই/আঁরা' নাকিসুরের চিহ্ন (ঁ) বাদ দিয়ে 'আই/আরা' আসতে পারে — অর্থ 'আমি/আমরা'।",
+    "চট্টগ্রামের ভাষা প্রমিত বাংলা থেকে বেশি আলাদা; না বুঝলে অনুমান না করে ছোট করে জিজ্ঞেস করো।"
+  ],
+  "samples": [
+    {
+      "id": "ctg-001",
+      "category": "greeting",
+      "regional": "কিয়ান আছ?",
+      "standard": "কেমন আছো?",
+      "english": "How are you?",
+      "intent": "greet",
+      "alt_spellings": [],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "ctg-002",
+      "category": "greeting",
+      "regional": "ভালা আছি, তুমি কিয়ান?",
+      "standard": "ভালো আছি, তুমি কেমন?",
+      "english": "I'm well, and you?",
+      "intent": "greet_reply",
+      "alt_spellings": [
+        "ভাল্লা আছি, তুমি কিয়ান?"
+      ],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "ctg-003",
+      "category": "greeting",
+      "regional": "আঁরা সবাই ভালা আছি।",
+      "standard": "আমরা সবাই ভালো আছি।",
+      "english": "We are all well.",
+      "intent": "greet_reply",
+      "alt_spellings": [
+        "আঁরা সবাই ভাল্লা আছি।",
+        "আরা সবাই ভালা আছি।"
+      ],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "ctg-004",
+      "category": "greeting",
+      "regional": "আঁই রত্না, তোমার লগে আছি।",
+      "standard": "আমি রত্না, তোমার সাথে আছি।",
+      "english": "I am Ratna, with you.",
+      "intent": "introduce",
+      "alt_spellings": [
+        "আই রত্না, তোমার লগে আছি।"
+      ],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "ctg-005",
+      "category": "sentence",
+      "regional": "আঁই ভালা আছি।",
+      "standard": "আমি ভালো আছি।",
+      "english": "I am fine.",
+      "intent": "state_fact",
+      "alt_spellings": [
+        "আঁই ভাল্লা আছি।",
+        "আই ভালা আছি।"
+      ],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "ctg-006",
+      "category": "sentence",
+      "regional": "ইডা কী?",
+      "standard": "এটা কী?",
+      "english": "What is this?",
+      "intent": "ask_identity",
+      "alt_spellings": [
+        "ইটা কী?"
+      ],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "ctg-007",
+      "category": "sentence",
+      "regional": "কী গরি?",
+      "standard": "কী করি?",
+      "english": "What do I do?",
+      "intent": "ask_advice",
+      "alt_spellings": [],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "ctg-008",
+      "category": "sentence",
+      "regional": "আঁরা সবাই আছি, চিন্তা নাই।",
+      "standard": "আমরা সবাই আছি, চিন্তা নেই।",
+      "english": "We're all here, no worry.",
+      "intent": "reassure",
+      "alt_spellings": [
+        "আরা সবাই আছি, চিন্তা নাই।"
+      ],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "ctg-009",
+      "category": "sentence",
+      "regional": "হকল ভালা?",
+      "standard": "সব ভালো?",
+      "english": "Everything fine?",
+      "intent": "ask_status",
+      "alt_spellings": [
+        "হকল ভাল্লা?"
+      ],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "ctg-010",
+      "category": "sentence",
+      "regional": "আঁই বাইত যাইর।",
+      "standard": "আমি বাড়ি যাচ্ছি।",
+      "english": "I'm going home.",
+      "intent": "state_plan",
+      "alt_spellings": [
+        "আই বাইত যাইর।"
+      ],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "ctg-011",
+      "category": "qa",
+      "regional": "কিয়ান আছ আজ?",
+      "standard": "আজ কেমন আছো?",
+      "english": "How are you today?",
+      "intent": "greet",
+      "alt_spellings": [],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "qa01",
+      "turn": 1
+    },
+    {
+      "id": "ctg-012",
+      "category": "qa",
+      "regional": "ভালা আছি, তুমি কও।",
+      "standard": "ভালো আছি, তুমি বলো।",
+      "english": "Fine, you tell.",
+      "intent": "answer",
+      "alt_spellings": [
+        "ভাল্লা আছি, তুমি কও।"
+      ],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "qa01",
+      "turn": 2
+    },
+    {
+      "id": "ctg-013",
+      "category": "qa",
+      "regional": "ইডা কী, কও তো?",
+      "standard": "এটা কী, বলো তো?",
+      "english": "What is this, tell me?",
+      "intent": "ask_identity",
+      "alt_spellings": [
+        "ইটা কী, কও তো?"
+      ],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "qa02",
+      "turn": 1
+    },
+    {
+      "id": "ctg-014",
+      "category": "qa",
+      "regional": "ইডা আঁর মোবাইল।",
+      "standard": "এটা আমার মোবাইল।",
+      "english": "This is my mobile.",
+      "intent": "answer",
+      "alt_spellings": [
+        "ইটা আঁর মোবাইল।"
+      ],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "qa02",
+      "turn": 2
+    },
+    {
+      "id": "ctg-015",
+      "category": "convo",
+      "regional": "রত্না, কিয়ান আছ?",
+      "standard": "রত্না, কেমন আছো?",
+      "english": "Ratna, how are you?",
+      "intent": "greet",
+      "alt_spellings": [],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "cv01",
+      "turn": 1
+    },
+    {
+      "id": "ctg-016",
+      "category": "convo",
+      "regional": "ভালা আছি গো, তুমি কিয়ান আছ?",
+      "standard": "ভালো আছি, তুমি কেমন আছো?",
+      "english": "Fine, and you?",
+      "intent": "greet_reply",
+      "alt_spellings": [
+        "ভাল্লা আছি গো, তুমি কিয়ান আছ?"
+      ],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "cv01",
+      "turn": 2
+    },
+    {
+      "id": "ctg-017",
+      "category": "emotion",
+      "regional": "আঁই খুব খুশি অইছি।",
+      "standard": "আমি খুব খুশি হয়েছি।",
+      "english": "I'm very happy.",
+      "intent": "express_joy",
+      "alt_spellings": [
+        "আই খুব খুশি অইছি।"
+      ],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "ctg-018",
+      "category": "emotion",
+      "regional": "তুমি আঁর ভালা বন্ধু।",
+      "standard": "তুমি আমার ভালো বন্ধু।",
+      "english": "You're my good friend.",
+      "intent": "express_affection",
+      "alt_spellings": [
+        "তুমি আঁর ভাল্লা বন্ধু।"
+      ],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "ctg-019",
+      "category": "phone",
+      "regional": "আঁর লাগি হোয়াটসঅ্যাপ খোলো",
+      "standard": "আমার জন্য হোয়াটসঅ্যাপ খোলো",
+      "english": "Open WhatsApp for me",
+      "intent": "open_app",
+      "alt_spellings": [],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null,
+      "command": {
+        "tool": "open_app",
+        "args": {
+          "name": "WhatsApp"
+        }
+      }
+    },
+    {
+      "id": "ctg-020",
+      "category": "phone",
+      "regional": "আঁর লাগি ইউটিউব খোলো",
+      "standard": "আমার জন্য ইউটিউব খোলো",
+      "english": "Open YouTube for me",
+      "intent": "open_app",
+      "alt_spellings": [],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null,
+      "command": {
+        "tool": "open_app",
+        "args": {
+          "name": "YouTube"
+        }
+      }
+    },
+    {
+      "id": "ctg-021",
+      "category": "phone",
+      "regional": "আঁর লাগি পেছনে যাও",
+      "standard": "আমার জন্য পেছনে যাও",
+      "english": "Go back for me",
+      "intent": "back",
+      "alt_spellings": [],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null,
+      "command": {
+        "tool": "press",
+        "args": {
+          "button": "back"
+        }
+      }
+    },
+    {
+      "id": "ctg-022",
+      "category": "phone",
+      "regional": "আঁর লাগি স্ক্রিন পড়ো",
+      "standard": "আমার জন্য স্ক্রিন পড়ো",
+      "english": "Read the screen for me",
+      "intent": "read_screen",
+      "alt_spellings": [],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null,
+      "command": {
+        "tool": "read_screen",
+        "args": {}
+      }
+    }
+  ]
+}

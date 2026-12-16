@@ -92,6 +92,12 @@ class RatnaLiveService : Service() {
 
     private val userBuf = StringBuilder()
     private val modelBuf = StringBuilder()
+    /** Live অডিও ব্যর্থ হলে লেখা উত্তর TTS-এ পড়ার সিদ্ধান্ত-গেট (দ্বৈত/একসঙ্গে বাজা রোধ) */
+    private val fallbackGate = RegionalCore.LiveFallbackGate()
+    @Volatile private var fallbackSpeaking = false
+    /** বর্তমান সেশনের systemInstruction-এ কোন ভাষা গেছে; বদল ধরা পড়লে switch নির্দেশ যায় */
+    @Volatile private var sessionDialectId: String = RegionalCore.STANDARD
+    @Volatile private var pendingSwitchNote: String? = null
     /** এই লাইভ সেশনে ব্যবহারকারী যা বলেছেন (স্মৃতি বাছাইয়ের জন্য; সেশন শেষে খালি হয়) */
     private val sessionUserTexts = ArrayList<String>()
 
@@ -111,6 +117,41 @@ class RatnaLiveService : Service() {
         if (t.isNotEmpty()) ChatStore.add(applicationContext, "model", t, notify = false, live = true)
         RatnaState.commit(1)
     }
+    /**
+     * Live অডিও আসেনি কিন্তু লেখা উত্তর আছে — ফোনের TTS (RegionalTts, ttsText রূপে) পড়ে শোনায়।
+     * গেট নিশ্চিত করে একই উত্তর দুইবার নয়; লাইভ অডিও ফিরলেই onAudio এটি থামিয়ে দেয়।
+     * bn-BD কণ্ঠ আসল আঞ্চলিক accent নয় — এটি শুধু ব্যর্থতার fallback।
+     */
+    private fun speakFallback(text: String) {
+        val t = text.trim()
+        if (t.isEmpty() || stopping) { fallbackGate.onFallbackDone(); return }
+        flushPlayback() // জমা লাইভ অডিওর সঙ্গে একসঙ্গে বাজবে না
+        fallbackSpeaking = true
+        RatnaState.setPhase(RatnaState.Phase.SPEAKING, "রত্না বলছে...")
+        RatnaState.system("লাইভ অডিও আসেনি — লেখা উত্তর পড়ে শোনাচ্ছি।")
+        RegionalTts.speak(applicationContext, t,
+            onError = { msg ->
+                fallbackSpeaking = false
+                fallbackGate.onFallbackDone()
+                if (!stopping) {
+                    RatnaState.system("লেখা উত্তর পড়ে শোনানো গেল না: $msg")
+                    if (playQueue.isEmpty()) idleState()
+                }
+            },
+            onDone = {
+                fallbackSpeaking = false
+                fallbackGate.onFallbackDone()
+                gateUntil = SystemClock.elapsedRealtime() + 700
+                if (!stopping && playQueue.isEmpty()) idleState()
+            })
+    }
+
+    private fun stopFallback() {
+        if (fallbackSpeaking || RegionalTts.isSpeaking()) RegionalTts.stop()
+        fallbackSpeaking = false
+        fallbackGate.onFallbackDone()
+    }
+
     private var lastNotifPush = 0L
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -130,6 +171,11 @@ class RatnaLiveService : Service() {
         instance = this
         running = true
         stopping = false
+        fallbackGate.reset()
+        fallbackSpeaking = false
+        RegionalTts.stop()
+        pendingSwitchNote = null
+        sessionDialectId = Regional.selectedId(this)
         RatnaWakeService.pause()
         muted = false
         reconnects = 0
@@ -220,6 +266,8 @@ class RatnaLiveService : Service() {
         val (model, search) = attempts[attemptIdx.coerceIn(attempts.indices)]
         val c = LiveClient(Cb(gen))
         client = c
+        // setup-এর systemInstruction এখনকার বাছাই করা ভাষাতেই তৈরি হয় (পুনঃসংযোগেও profile হারায় না)
+        sessionDialectId = Regional.selectedId(this)
         try {
             c.connect(Prefs.apiKey(this), Persona.buildSetup(this, model, search, resumeHandle))
         } catch (e: Exception) {
@@ -229,6 +277,11 @@ class RatnaLiveService : Service() {
 
     private fun onConnectionLost(gen: Int, reason: String, wasReady: Boolean) {
         if (gen != generation || stopping) return
+        // সংযোগ ছিঁড়ল কিন্তু লেখা উত্তর হাতে আছে ও অডিও বাজেনি → একবার TTS fallback;
+        // পুনঃসংযোগে লাইভ অডিও ফিরলে onAudio সেটি থামিয়ে দেবে (একসঙ্গে বাজবে না)।
+        if (wasReady && fallbackGate.onFailure(modelBuf.toString()) == RegionalCore.LiveFallbackGate.Action.SPEAK) {
+            speakFallback(modelBuf.toString())
+        }
         if (!wasReady) {
             if (attemptIdx + 1 < attempts.size) {
                 attemptIdx++
@@ -275,12 +328,23 @@ class RatnaLiveService : Service() {
             if (!cur()) return
             reconnects = 0
             attempts.getOrNull(attemptIdx)?.let { Prefs.setLastGood(applicationContext, "${it.first}|${if (it.second) 1 else 0}") }
-            RatnaState.setPhase(RatnaState.Phase.LISTENING, "শুনছি...")
+            if (!fallbackSpeaking) RatnaState.setPhase(RatnaState.Phase.LISTENING, "শুনছি...")
             startRecorder()
+            // ভাষা বদলের নির্দেশ সংযোগ তৈরি হওয়ার আগে এলে এখানে পাঠানো হয়;
+            // সেশনের ভাষা বাছাইয়ের সঙ্গে না মিললেও পূর্ণ switch নির্দেশ যায়।
+            val note = pendingSwitchNote
+            pendingSwitchNote = null
+            if (note != null) client?.sendText(note)
+            else if (sessionDialectId != Regional.selectedId(applicationContext)) {
+                sessionDialectId = Regional.selectedId(applicationContext)
+                client?.sendText(Regional.switchNote(applicationContext))
+            }
             pendingText?.let { client?.sendText(it); pendingText = null }
         }
         override fun onAudio(pcm: ByteArray) {
             if (!cur()) return
+            // লাইভ অডিও ফিরেছে — fallback TTS চললে সঙ্গে সঙ্গে থামাও
+            if (fallbackGate.onAudio() == RegionalCore.LiveFallbackGate.Action.STOP_TTS) stopFallback()
             modelTurnDone = false
             lastAudioAt = SystemClock.elapsedRealtime()
             if (RatnaState.phase != RatnaState.Phase.SPEAKING) RatnaState.setPhase(RatnaState.Phase.SPEAKING, "রত্না বলছে...")
@@ -288,6 +352,7 @@ class RatnaLiveService : Service() {
         }
         override fun onInputText(t: String) {
             if (!cur()) return
+            if (modelTurnDone && !fallbackGate.isTurnOpen()) fallbackGate.beginTurn()
             if (modelBuf.isNotEmpty()) flushModel()
             userBuf.append(t)
             lastUserUtterance = userBuf.toString().trim()
@@ -297,6 +362,7 @@ class RatnaLiveService : Service() {
         }
         override fun onOutputText(t: String) {
             if (!cur()) return
+            fallbackGate.onText()
             if (userBuf.isNotEmpty()) flushUser()
             modelBuf.append(t)
             RatnaState.stream(1, modelBuf.toString().trim())
@@ -305,11 +371,35 @@ class RatnaLiveService : Service() {
             if (!cur()) return
             modelTurnDone = true
             if (userBuf.isNotEmpty()) flushUser()
+            // অডিও ছাড়া শুধু লেখা উত্তর শেষ হলে TTS fallback (গেট: একবারই, অডিও বেজে থাকলে নয়)
+            val answer = modelBuf.toString()
+            val speak = fallbackGate.onTurnComplete(answer) == RegionalCore.LiveFallbackGate.Action.SPEAK
             if (modelBuf.isNotEmpty()) flushModel()
-            if (playQueue.isEmpty() && RatnaState.phase != RatnaState.Phase.SPEAKING) idleState()
+            if (speak) speakFallback(answer)
+            else if (playQueue.isEmpty() && !fallbackSpeaking && RatnaState.phase != RatnaState.Phase.SPEAKING) idleState()
+        }
+        override fun onGenerationComplete() {
+            if (!cur()) return
+            // turnComplete না এলেও লেখা-মাত্র উত্তর আটকে থাকবে না; গেট দ্বৈত পড়া আটকায়
+            val answer = modelBuf.toString()
+            if (answer.isNotBlank() &&
+                fallbackGate.onTurnComplete(answer) == RegionalCore.LiveFallbackGate.Action.SPEAK) {
+                speakFallback(answer)
+            }
+        }
+        override fun onError(message: String) {
+            if (!cur() || stopping) return
+            // অডিও জেনারেশন/সার্ভার ব্যর্থতা: লেখা উত্তর থাকলে fallback, নইলে সৎ error জানাও
+            val answer = modelBuf.toString()
+            if (fallbackGate.onFailure(answer) == RegionalCore.LiveFallbackGate.Action.SPEAK) {
+                speakFallback(answer)
+            } else if (answer.isBlank()) {
+                RatnaState.system("লাইভ অডিওতে সমস্যা: ${message.take(120)}")
+            }
         }
         override fun onInterrupted() {
             if (!cur()) return
+            if (fallbackGate.onInterrupted() == RegionalCore.LiveFallbackGate.Action.STOP_TTS) stopFallback()
             flushPlayback()
             modelTurnDone = true
             if (modelBuf.isNotEmpty()) flushModel()
@@ -356,9 +446,23 @@ class RatnaLiveService : Service() {
 
     // ---------------- বাইরে থেকে নিয়ন্ত্রণ ----------------
     fun pushText(text: String) { client?.sendText(text) }
+
+    /**
+     * Settings-এ ভাষা বদলালে চলমান সেশনেই কার্যকর: সংযোগ তৈরি থাকলে পূর্ণ switch নির্দেশ
+     * (কেন্দ্রীয় নীতি + প্রোফাইল + শব্দভাণ্ডার) পাঠানো হয়; তৈরি না থাকলে queue-তে থাকে,
+     * onReady-তে যায়। পুনঃসংযোগে setup এমনিতেই নতুন ভাষায় তৈরি হয়।
+     */
+    fun applyRegionalSwitch() {
+        sessionDialectId = Regional.selectedId(applicationContext)
+        val note = Regional.switchNote(applicationContext)
+        val c = client
+        if (c != null && c.ready) c.sendText(note) else pendingSwitchNote = note
+    }
     fun pushJpeg(b: ByteArray) { client?.sendJpeg(b) }
 
     fun interrupt() {
+        fallbackGate.onInterrupted()
+        stopFallback()
         flushPlayback()
         modelTurnDone = true
         idleState()
@@ -389,6 +493,9 @@ class RatnaLiveService : Service() {
         stopping = true
         running = false
         generation++
+        fallbackGate.reset()
+        stopFallback()
+        pendingSwitchNote = null
         try { client?.close() } catch (_: Exception) { }
         client = null
         try { recordThread?.interrupt() } catch (_: Exception) { }
@@ -413,6 +520,8 @@ class RatnaLiveService : Service() {
 
     override fun onDestroy() {
         if (instance === this) instance = null
+        fallbackGate.reset()
+        RegionalTts.stop()
         toolExec.shutdownNow()
         super.onDestroy()
     }
@@ -502,7 +611,7 @@ class RatnaLiveService : Service() {
                     val b = playQueue.poll(120, TimeUnit.MILLISECONDS)
                     if (b == null) {
                         val now = SystemClock.elapsedRealtime()
-                        if (RatnaState.phase == RatnaState.Phase.SPEAKING && (modelTurnDone || now - lastAudioAt > 1200)) {
+                        if (!fallbackSpeaking && RatnaState.phase == RatnaState.Phase.SPEAKING && (modelTurnDone || now - lastAudioAt > 1200)) {
                             gateUntil = now + 700
                             RatnaState.level = 0f
                             main.post { idleState() }

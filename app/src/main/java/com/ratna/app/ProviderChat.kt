@@ -38,8 +38,11 @@ object ProviderChat {
         Providers.Id.ANTHROPIC -> "https://api.anthropic.com/v1"
         Providers.Id.LOCAL -> {
             val u = Prefs.localUrl(c).trim().trimEnd('/')
-            val withScheme = if (u.startsWith("http://") || u.startsWith("https://")) u else "http://$u"
-            if (withScheme.contains("/v1")) withScheme else "$withScheme/v1"
+            val withScheme = if (u.contains("://")) u else "http://$u"
+            // শুধু পথ (path) অংশে "/v1" খুঁজি — হোস্টনেমে "v1" থাকলে (যেমন v1server)
+            // আগের কোড ভুল করে /v1 যোগ করা বাদ দিত, আর বড় হাতের "HTTP://" দিলে ঠিকানা ভেঙে যেত।
+            val path = withScheme.substringAfter("://").substringAfter('/', "")
+            if ("/$path".contains("/v1")) withScheme else "$withScheme/v1"
         }
         Providers.Id.GEMINI -> ""
     }

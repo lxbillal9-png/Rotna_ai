@@ -1,0 +1,1320 @@
+{
+  "schema": 1,
+  "language": "sylheti",
+  "name": "সিলেটি ভাষা",
+  "note": "নমুনাগুলো গঠিত; নেটিভ বক্তা যাচাই করেননি। যাচাই হলে source='native_reviewed' ও verified=true করুন।",
+  "variants": {
+    "ভালা": "বালা",
+    "হইছে": "অইছে",
+    "অইসে": "অইছে",
+    "হইলো": "অইলো",
+    "আছইন": "আছুইন",
+    "কিত্তা": "কিতা",
+    "জাইমু": "যাইমু",
+    "আইছিন": "আইছইন"
+  },
+  "stt_hints": [
+    "'কিতা' প্রায়ই 'কী তা' বা 'কিটা/কিত্তা' হিসেবে শোনা বা লেখা হতে পারে — অর্থ 'কী'।",
+    "'বালা' কখনো 'ভালা' বা 'বাল' হিসেবে আসতে পারে — অর্থ 'ভালো'।",
+    "শেষের 'নি' প্রশ্ন-কণা; 'নি' আলাদা শব্দ না ভেবে হ্যাঁ/না প্রশ্ন ধরো।",
+    "'অইছে/অইলো' = 'হয়েছে/হলো' (শুরুর 'হ' শোনা না-ও যেতে পারে)।"
+  ],
+  "samples": [
+    {
+      "id": "syl-001",
+      "category": "greeting",
+      "regional": "আসসালামু আলাইকুম, কিলা আছো?",
+      "standard": "আসসালামু আলাইকুম, কেমন আছো?",
+      "english": "Peace be upon you, how are you?",
+      "intent": "greet",
+      "alt_spellings": [],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-002",
+      "category": "greeting",
+      "regional": "কিতা খবর?",
+      "standard": "কী খবর?",
+      "english": "What's up?",
+      "intent": "greet",
+      "alt_spellings": [
+        "কিত্তা খবর?"
+      ],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-003",
+      "category": "greeting",
+      "regional": "বালা আছি, তুমি কিলা আছো?",
+      "standard": "ভালো আছি, তুমি কেমন আছো?",
+      "english": "I'm fine, how are you?",
+      "intent": "greet_reply",
+      "alt_spellings": [
+        "ভালা আছি, তুমি কিলা আছো?"
+      ],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-004",
+      "category": "greeting",
+      "regional": "আজ বালা আছো নি?",
+      "standard": "আজ ভালো আছো কি?",
+      "english": "Are you well today?",
+      "intent": "greet",
+      "alt_spellings": [
+        "আজ ভালা আছো নি?"
+      ],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-005",
+      "category": "greeting",
+      "regional": "ঘরের সবাই বালা আছুইন নি?",
+      "standard": "ঘরের সবাই ভালো আছেন কি?",
+      "english": "Is everyone at home well?",
+      "intent": "ask_family_wellbeing",
+      "alt_spellings": [
+        "ঘরের সবাই ভালা আছুইন নি?",
+        "ঘরের সবাই বালা আছইন নি?"
+      ],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-006",
+      "category": "greeting",
+      "regional": "খাইছো নি?",
+      "standard": "খেয়েছো কি?",
+      "english": "Have you eaten?",
+      "intent": "greet_meal",
+      "alt_spellings": [],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-007",
+      "category": "greeting",
+      "regional": "আমি রত্না, তোমার লাগি আছি।",
+      "standard": "আমি রত্না, তোমার জন্য আছি।",
+      "english": "I am Ratna, here for you.",
+      "intent": "introduce",
+      "alt_spellings": [],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-008",
+      "category": "greeting",
+      "regional": "মেলা দিন পর কথা অইলো, কিলা আছো?",
+      "standard": "অনেকদিন পর কথা হলো, কেমন আছো?",
+      "english": "We spoke after a long time, how are you?",
+      "intent": "greet",
+      "alt_spellings": [
+        "মেলা দিন পর কথা হইলো, কিলা আছো?"
+      ],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-009",
+      "category": "greeting",
+      "regional": "বালা থাইকো।",
+      "standard": "ভালো থেকো।",
+      "english": "Stay well.",
+      "intent": "farewell",
+      "alt_spellings": [
+        "ভালা থাইকো।"
+      ],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-010",
+      "category": "greeting",
+      "regional": "আবার কথা অইবো, আইও।",
+      "standard": "আবার কথা হবে, এসো।",
+      "english": "We'll talk again, come by.",
+      "intent": "farewell",
+      "alt_spellings": [],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-011",
+      "category": "sentence",
+      "regional": "আজ কিতা করো?",
+      "standard": "আজ কী করো?",
+      "english": "What are you doing today?",
+      "intent": "ask_activity",
+      "alt_spellings": [
+        "আজ কিত্তা করো?"
+      ],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-012",
+      "category": "sentence",
+      "regional": "কিতা অইছে, মুখটা ভার দেখি।",
+      "standard": "কী হয়েছে, মুখটা ভার দেখছি।",
+      "english": "What happened, your face looks heavy.",
+      "intent": "ask_what_happened",
+      "alt_spellings": [
+        "কিতা হইছে, মুখটা ভার দেখি।",
+        "কিতা অইসে, মুখটা ভার দেখি।",
+        "কিত্তা অইছে, মুখটা ভার দেখি।"
+      ],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-013",
+      "category": "sentence",
+      "regional": "মেলা মানুষ আইছইন।",
+      "standard": "অনেক মানুষ এসেছেন।",
+      "english": "Many people have come.",
+      "intent": "state_fact",
+      "alt_spellings": [
+        "মেলা মানুষ আইছিন।"
+      ],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-014",
+      "category": "sentence",
+      "regional": "ফুয়া স্কুলে গেছে।",
+      "standard": "ছেলে স্কুলে গেছে।",
+      "english": "The boy has gone to school.",
+      "intent": "state_fact",
+      "alt_spellings": [],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-015",
+      "category": "sentence",
+      "regional": "ফুরি বালা আছে।",
+      "standard": "মেয়ে ভালো আছে।",
+      "english": "The girl is fine.",
+      "intent": "state_fact",
+      "alt_spellings": [
+        "ফুরি ভালা আছে।"
+      ],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-016",
+      "category": "sentence",
+      "regional": "আমার ভুক লাগছে।",
+      "standard": "আমার খিদে পেয়েছে।",
+      "english": "I am hungry.",
+      "intent": "express_need",
+      "alt_spellings": [],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-017",
+      "category": "sentence",
+      "regional": "বইন কই?",
+      "standard": "বোন কোথায়?",
+      "english": "Where is (my) sister?",
+      "intent": "ask_location",
+      "alt_spellings": [],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-018",
+      "category": "sentence",
+      "regional": "কাল বাজারে যাইমু।",
+      "standard": "কাল বাজারে যাব।",
+      "english": "I will go to the market tomorrow.",
+      "intent": "state_plan",
+      "alt_spellings": [
+        "কাল বাজারে জাইমু।"
+      ],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-019",
+      "category": "sentence",
+      "regional": "ইতা কিতা?",
+      "standard": "এটা কী?",
+      "english": "What is this?",
+      "intent": "ask_identity",
+      "alt_spellings": [
+        "ইতা কিত্তা?"
+      ],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-020",
+      "category": "sentence",
+      "regional": "তোমার লাগি চা বানাইমু।",
+      "standard": "তোমার জন্য চা বানাব।",
+      "english": "I'll make tea for you.",
+      "intent": "offer",
+      "alt_spellings": [],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-021",
+      "category": "sentence",
+      "regional": "কাম অইলো নি?",
+      "standard": "কাজ হলো কি?",
+      "english": "Did the work get done?",
+      "intent": "ask_status",
+      "alt_spellings": [
+        "কাম হইলো নি?"
+      ],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-022",
+      "category": "sentence",
+      "regional": "হে আইছে নি?",
+      "standard": "সে এসেছে কি?",
+      "english": "Has he/she come?",
+      "intent": "ask_status",
+      "alt_spellings": [],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-023",
+      "category": "sentence",
+      "regional": "তাইন বালা আছুইন।",
+      "standard": "তিনি ভালো আছেন।",
+      "english": "He/she (respected) is well.",
+      "intent": "state_fact",
+      "alt_spellings": [
+        "তাইন ভালা আছুইন।",
+        "তাইন বালা আছইন।"
+      ],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-024",
+      "category": "sentence",
+      "regional": "গরে কেউ নাই।",
+      "standard": "ঘরে কেউ নেই।",
+      "english": "There's nobody at home.",
+      "intent": "state_fact",
+      "alt_spellings": [],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-025",
+      "category": "sentence",
+      "regional": "ডর লাগে না, আমি আছি।",
+      "standard": "ভয় লাগে না, আমি আছি।",
+      "english": "No fear, I'm here.",
+      "intent": "reassure",
+      "alt_spellings": [],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-026",
+      "category": "sentence",
+      "regional": "মেলা বৃষ্টি অইছে।",
+      "standard": "অনেক বৃষ্টি হয়েছে।",
+      "english": "It has rained a lot.",
+      "intent": "state_fact",
+      "alt_spellings": [
+        "মেলা বৃষ্টি হইছে।",
+        "মেলা বৃষ্টি অইসে।"
+      ],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-027",
+      "category": "qa",
+      "regional": "কিতা খবর আজ?",
+      "standard": "আজ কী খবর?",
+      "english": "What's the news today?",
+      "intent": "ask_news",
+      "alt_spellings": [
+        "কিত্তা খবর আজ?"
+      ],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "qa01",
+      "turn": 1
+    },
+    {
+      "id": "syl-028",
+      "category": "qa",
+      "regional": "বালা খবর, তুমি কও।",
+      "standard": "ভালো খবর, তুমি বলো।",
+      "english": "Good news, you tell me.",
+      "intent": "answer",
+      "alt_spellings": [
+        "ভালা খবর, তুমি কও।"
+      ],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "qa01",
+      "turn": 2
+    },
+    {
+      "id": "syl-029",
+      "category": "qa",
+      "regional": "ভাত খাইছো নি?",
+      "standard": "ভাত খেয়েছো কি?",
+      "english": "Have you had rice?",
+      "intent": "ask_meal",
+      "alt_spellings": [],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "qa02",
+      "turn": 1
+    },
+    {
+      "id": "syl-030",
+      "category": "qa",
+      "regional": "হ, খাইছি; তুমি খাইছো নি?",
+      "standard": "হ্যাঁ, খেয়েছি; তুমি খেয়েছো কি?",
+      "english": "Yes I have; have you?",
+      "intent": "answer",
+      "alt_spellings": [],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "qa02",
+      "turn": 2
+    },
+    {
+      "id": "syl-031",
+      "category": "qa",
+      "regional": "ইতা কিতা, কও তো?",
+      "standard": "এটা কী, বলো তো?",
+      "english": "What is this, tell me?",
+      "intent": "ask_identity",
+      "alt_spellings": [
+        "ইতা কিত্তা, কও তো?"
+      ],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "qa03",
+      "turn": 1
+    },
+    {
+      "id": "syl-032",
+      "category": "qa",
+      "regional": "ইতা আমার মোবাইল।",
+      "standard": "এটা আমার মোবাইল।",
+      "english": "This is my mobile.",
+      "intent": "answer",
+      "alt_spellings": [],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "qa03",
+      "turn": 2
+    },
+    {
+      "id": "syl-033",
+      "category": "qa",
+      "regional": "কই যাইবা?",
+      "standard": "কোথায় যাবে?",
+      "english": "Where will you go?",
+      "intent": "ask_plan",
+      "alt_spellings": [],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "qa04",
+      "turn": 1
+    },
+    {
+      "id": "syl-034",
+      "category": "qa",
+      "regional": "বাজারে যাইমু।",
+      "standard": "বাজারে যাব।",
+      "english": "I'll go to the market.",
+      "intent": "answer",
+      "alt_spellings": [
+        "বাজারে জাইমু।"
+      ],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "qa04",
+      "turn": 2
+    },
+    {
+      "id": "syl-035",
+      "category": "qa",
+      "regional": "কিলা অইলো কাম?",
+      "standard": "কাজ কেমন হলো?",
+      "english": "How did the work go?",
+      "intent": "ask_status",
+      "alt_spellings": [
+        "কিলা হইলো কাম?"
+      ],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "qa05",
+      "turn": 1
+    },
+    {
+      "id": "syl-036",
+      "category": "qa",
+      "regional": "বালাই অইছে।",
+      "standard": "ভালোই হয়েছে।",
+      "english": "It went well.",
+      "intent": "answer",
+      "alt_spellings": [
+        "ভালাই অইছে।",
+        "বালাই হইছে।",
+        "বালাই অইসে।"
+      ],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "qa05",
+      "turn": 2
+    },
+    {
+      "id": "syl-037",
+      "category": "qa",
+      "regional": "ফুয়া কই?",
+      "standard": "ছেলে কোথায়?",
+      "english": "Where's the boy?",
+      "intent": "ask_location",
+      "alt_spellings": [],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "qa06",
+      "turn": 1
+    },
+    {
+      "id": "syl-038",
+      "category": "qa",
+      "regional": "ফুয়া স্কুলে আছে।",
+      "standard": "ছেলে স্কুলে আছে।",
+      "english": "The boy is at school.",
+      "intent": "answer",
+      "alt_spellings": [],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "qa06",
+      "turn": 2
+    },
+    {
+      "id": "syl-039",
+      "category": "qa",
+      "regional": "তাইন আইছইন নি?",
+      "standard": "তিনি এসেছেন কি?",
+      "english": "Has he/she (respected) come?",
+      "intent": "ask_status",
+      "alt_spellings": [
+        "তাইন আইছিন নি?"
+      ],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "qa07",
+      "turn": 1
+    },
+    {
+      "id": "syl-040",
+      "category": "qa",
+      "regional": "না, আইতাছইন।",
+      "standard": "না, আসছেন।",
+      "english": "No, on the way.",
+      "intent": "answer",
+      "alt_spellings": [],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "qa07",
+      "turn": 2
+    },
+    {
+      "id": "syl-041",
+      "category": "qa",
+      "regional": "মেলা ভুক লাগছে নি?",
+      "standard": "খুব খিদে পেয়েছে কি?",
+      "english": "Are you very hungry?",
+      "intent": "ask_need",
+      "alt_spellings": [],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "qa08",
+      "turn": 1
+    },
+    {
+      "id": "syl-042",
+      "category": "qa",
+      "regional": "হ, কিছু খাইমু।",
+      "standard": "হ্যাঁ, কিছু খাব।",
+      "english": "Yes, I'll eat something.",
+      "intent": "answer",
+      "alt_spellings": [],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "qa08",
+      "turn": 2
+    },
+    {
+      "id": "syl-043",
+      "category": "convo",
+      "regional": "রত্না, বালা আছো নি?",
+      "standard": "রত্না, ভালো আছো কি?",
+      "english": "Ratna, are you well?",
+      "intent": "greet",
+      "alt_spellings": [
+        "রত্না, ভালা আছো নি?"
+      ],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "cv01",
+      "turn": 1
+    },
+    {
+      "id": "syl-044",
+      "category": "convo",
+      "regional": "বালা আছি গো, তুমি কিলা?",
+      "standard": "ভালো আছি, তুমি কেমন?",
+      "english": "I'm well, and you?",
+      "intent": "greet_reply",
+      "alt_spellings": [
+        "ভালা আছি গো, তুমি কিলা?"
+      ],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "cv01",
+      "turn": 2
+    },
+    {
+      "id": "syl-045",
+      "category": "convo",
+      "regional": "আমিও বালা, কাম মেলা।",
+      "standard": "আমিও ভালো, কাজ অনেক।",
+      "english": "I'm fine too, lots of work.",
+      "intent": "share_state",
+      "alt_spellings": [
+        "আমিও ভালা, কাম মেলা।"
+      ],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "cv01",
+      "turn": 3
+    },
+    {
+      "id": "syl-046",
+      "category": "convo",
+      "regional": "কাম মেলা অইলে একটু জিরাও।",
+      "standard": "কাজ বেশি হলে একটু জিরিয়ে নাও।",
+      "english": "If there's much work, take a rest.",
+      "intent": "advise",
+      "alt_spellings": [],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "cv01",
+      "turn": 4
+    },
+    {
+      "id": "syl-047",
+      "category": "convo",
+      "regional": "আজ মন বালা না।",
+      "standard": "আজ মন ভালো না।",
+      "english": "My mind isn't good today.",
+      "intent": "express_sadness",
+      "alt_spellings": [
+        "আজ মন ভালা না।"
+      ],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "cv02",
+      "turn": 1
+    },
+    {
+      "id": "syl-048",
+      "category": "convo",
+      "regional": "কিতা অইছে? কও তো আমারে।",
+      "standard": "কী হয়েছে? আমাকে বলো তো।",
+      "english": "What happened? Tell me.",
+      "intent": "comfort",
+      "alt_spellings": [
+        "কিতা হইছে? কও তো আমারে।",
+        "কিতা অইসে? কও তো আমারে।",
+        "কিত্তা অইছে? কও তো আমারে।"
+      ],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "cv02",
+      "turn": 2
+    },
+    {
+      "id": "syl-049",
+      "category": "convo",
+      "regional": "কিছু বালা লাগে না।",
+      "standard": "কিছু ভালো লাগে না।",
+      "english": "Nothing feels good.",
+      "intent": "express_sadness",
+      "alt_spellings": [
+        "কিছু ভালা লাগে না।"
+      ],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "cv02",
+      "turn": 3
+    },
+    {
+      "id": "syl-050",
+      "category": "convo",
+      "regional": "আমি আছি, আস্তে আস্তে কও।",
+      "standard": "আমি আছি, আস্তে আস্তে বলো।",
+      "english": "I'm here, tell slowly.",
+      "intent": "comfort",
+      "alt_spellings": [],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "cv02",
+      "turn": 4
+    },
+    {
+      "id": "syl-051",
+      "category": "convo",
+      "regional": "ফুয়ার স্কুলে যাইতে অইবো।",
+      "standard": "ছেলের স্কুলে যেতে হবে।",
+      "english": "I have to go to the boy's school.",
+      "intent": "state_plan",
+      "alt_spellings": [],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "cv03",
+      "turn": 1
+    },
+    {
+      "id": "syl-052",
+      "category": "convo",
+      "regional": "কখন যাইবা? আমি মনে করাইয়া দিমু।",
+      "standard": "কখন যাবে? আমি মনে করিয়ে দেব।",
+      "english": "When will you go? I'll remind you.",
+      "intent": "offer_reminder",
+      "alt_spellings": [],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "cv03",
+      "turn": 2
+    },
+    {
+      "id": "syl-053",
+      "category": "convo",
+      "regional": "আটটার সময়।",
+      "standard": "আটটার সময়।",
+      "english": "At eight.",
+      "intent": "answer",
+      "alt_spellings": [],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "cv03",
+      "turn": 3
+    },
+    {
+      "id": "syl-054",
+      "category": "convo",
+      "regional": "ঠিক আছে, সাড়ে সাতটায় কমু।",
+      "standard": "ঠিক আছে, সাড়ে সাতটায় বলব।",
+      "english": "Okay, I'll tell you at 7:30.",
+      "intent": "confirm",
+      "alt_spellings": [],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": "cv03",
+      "turn": 4
+    },
+    {
+      "id": "syl-055",
+      "category": "emotion",
+      "regional": "বালা খবর! মেলা খুশি অইলাম।",
+      "standard": "ভালো খবর! অনেক খুশি হলাম।",
+      "english": "Good news! I'm very happy.",
+      "intent": "express_joy",
+      "alt_spellings": [
+        "ভালা খবর! মেলা খুশি অইলাম।"
+      ],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-056",
+      "category": "emotion",
+      "regional": "কিতা কও! সত্যি নি?",
+      "standard": "কী বলো! সত্যি নাকি?",
+      "english": "What do you say! Really?",
+      "intent": "express_surprise",
+      "alt_spellings": [
+        "কিত্তা কও! সত্যি নি?"
+      ],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-057",
+      "category": "emotion",
+      "regional": "মনডা বালা নাই।",
+      "standard": "মনটা ভালো নেই।",
+      "english": "My mind isn't well.",
+      "intent": "express_sadness",
+      "alt_spellings": [
+        "মনডা ভালা নাই।"
+      ],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-058",
+      "category": "emotion",
+      "regional": "কিতা অইছে, কাঁদছো নি?",
+      "standard": "কী হয়েছে, কাঁদছো কি?",
+      "english": "What happened, are you crying?",
+      "intent": "comfort",
+      "alt_spellings": [
+        "কিতা হইছে, কাঁদছো নি?",
+        "কিতা অইসে, কাঁদছো নি?",
+        "কিত্তা অইছে, কাঁদছো নি?"
+      ],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-059",
+      "category": "emotion",
+      "regional": "আমারে কইলা না কিতার লাগি?",
+      "standard": "আমাকে বললে না কেন?",
+      "english": "Why didn't you tell me?",
+      "intent": "express_sulk",
+      "alt_spellings": [
+        "আমারে কইলা না কিত্তার লাগি?"
+      ],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-060",
+      "category": "emotion",
+      "regional": "তুমি আমার বালা বন্ধু।",
+      "standard": "তুমি আমার ভালো বন্ধু।",
+      "english": "You are my good friend.",
+      "intent": "express_affection",
+      "alt_spellings": [
+        "তুমি আমার ভালা বন্ধু।"
+      ],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-061",
+      "category": "emotion",
+      "regional": "ডর নাই, আমি আছি।",
+      "standard": "ভয় নেই, আমি আছি।",
+      "english": "Don't fear, I'm here.",
+      "intent": "reassure",
+      "alt_spellings": [],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-062",
+      "category": "emotion",
+      "regional": "কিতা, আজ মেলা কথা কও!",
+      "standard": "কী ব্যাপার, আজ অনেক কথা বলছো!",
+      "english": "What's this, you're talking a lot today!",
+      "intent": "tease",
+      "alt_spellings": [
+        "কিত্তা, আজ মেলা কথা কও!"
+      ],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-063",
+      "category": "emotion",
+      "regional": "মেলা ধন্যবাদ গো।",
+      "standard": "অনেক ধন্যবাদ।",
+      "english": "Many thanks.",
+      "intent": "thanks",
+      "alt_spellings": [],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-064",
+      "category": "emotion",
+      "regional": "ভুল অইছে, মাফ কইরো।",
+      "standard": "ভুল হয়েছে, মাফ করো।",
+      "english": "I made a mistake, forgive me.",
+      "intent": "apologize",
+      "alt_spellings": [
+        "ভুল হইছে, মাফ কইরো।",
+        "ভুল অইসে, মাফ কইরো।"
+      ],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null
+    },
+    {
+      "id": "syl-065",
+      "category": "phone",
+      "regional": "হোয়াটসঅ্যাপ খুলি দেও",
+      "standard": "হোয়াটসঅ্যাপ খুলে দাও",
+      "english": "Open WhatsApp",
+      "intent": "open_app",
+      "alt_spellings": [],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null,
+      "command": {
+        "tool": "open_app",
+        "args": {
+          "name": "WhatsApp"
+        }
+      }
+    },
+    {
+      "id": "syl-066",
+      "category": "phone",
+      "regional": "ইউটিউব খুলি দেও",
+      "standard": "ইউটিউব খুলে দাও",
+      "english": "Open YouTube",
+      "intent": "open_app",
+      "alt_spellings": [],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null,
+      "command": {
+        "tool": "open_app",
+        "args": {
+          "name": "YouTube"
+        }
+      }
+    },
+    {
+      "id": "syl-067",
+      "category": "phone",
+      "regional": "ফেসবুক খুলি দেও",
+      "standard": "ফেসবুক খুলে দাও",
+      "english": "Open Facebook",
+      "intent": "open_app",
+      "alt_spellings": [],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null,
+      "command": {
+        "tool": "open_app",
+        "args": {
+          "name": "Facebook"
+        }
+      }
+    },
+    {
+      "id": "syl-068",
+      "category": "phone",
+      "regional": "ক্রোম খুলি দেও",
+      "standard": "ক্রোম খুলে দাও",
+      "english": "Open Chrome",
+      "intent": "open_app",
+      "alt_spellings": [],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null,
+      "command": {
+        "tool": "open_app",
+        "args": {
+          "name": "Chrome"
+        }
+      }
+    },
+    {
+      "id": "syl-069",
+      "category": "phone",
+      "regional": "সেটিংস খুলি দেও",
+      "standard": "সেটিংস খুলে দাও",
+      "english": "Open Settings",
+      "intent": "open_app",
+      "alt_spellings": [],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null,
+      "command": {
+        "tool": "open_app",
+        "args": {
+          "name": "Settings"
+        }
+      }
+    },
+    {
+      "id": "syl-070",
+      "category": "phone",
+      "regional": "ক্যামেরা খুলি দেও",
+      "standard": "ক্যামেরা খুলে দাও",
+      "english": "Open Camera",
+      "intent": "open_app",
+      "alt_spellings": [],
+      "confidence": "low",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null,
+      "command": {
+        "tool": "open_app",
+        "args": {
+          "name": "Camera"
+        }
+      }
+    },
+    {
+      "id": "syl-071",
+      "category": "phone",
+      "regional": "পিছে যাও",
+      "standard": "পেছনে যাও",
+      "english": "Go back",
+      "intent": "back",
+      "alt_spellings": [],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null,
+      "command": {
+        "tool": "press",
+        "args": {
+          "button": "back"
+        }
+      }
+    },
+    {
+      "id": "syl-072",
+      "category": "phone",
+      "regional": "হোমে যাও",
+      "standard": "হোমে যাও",
+      "english": "Go home",
+      "intent": "home",
+      "alt_spellings": [],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null,
+      "command": {
+        "tool": "press",
+        "args": {
+          "button": "home"
+        }
+      }
+    },
+    {
+      "id": "syl-073",
+      "category": "phone",
+      "regional": "নিচে স্ক্রল করো",
+      "standard": "নিচে স্ক্রল করো",
+      "english": "Scroll down",
+      "intent": "scroll_down",
+      "alt_spellings": [],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null,
+      "command": {
+        "tool": "scroll",
+        "args": {
+          "direction": "down",
+          "times": 1
+        }
+      }
+    },
+    {
+      "id": "syl-074",
+      "category": "phone",
+      "regional": "উপরে স্ক্রল করো",
+      "standard": "উপরে স্ক্রল করো",
+      "english": "Scroll up",
+      "intent": "scroll_up",
+      "alt_spellings": [],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null,
+      "command": {
+        "tool": "scroll",
+        "args": {
+          "direction": "up",
+          "times": 1
+        }
+      }
+    },
+    {
+      "id": "syl-075",
+      "category": "phone",
+      "regional": "স্ক্রিন পড়ো",
+      "standard": "স্ক্রিন পড়ো",
+      "english": "Read the screen",
+      "intent": "read_screen",
+      "alt_spellings": [],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null,
+      "command": {
+        "tool": "read_screen",
+        "args": {}
+      }
+    },
+    {
+      "id": "syl-076",
+      "category": "phone",
+      "regional": "Send-এ ক্লিক করো",
+      "standard": "Send-এ ক্লিক করো",
+      "english": "Click Send",
+      "intent": "click",
+      "alt_spellings": [],
+      "confidence": "medium",
+      "verification_status": "unverified",
+      "verified": false,
+      "source": "constructed_from_seed_vocab",
+      "group": null,
+      "turn": null,
+      "command": {
+        "tool": "tap_text",
+        "args": {
+          "text": "Send"
+        }
+      }
+    }
+  ]
+}

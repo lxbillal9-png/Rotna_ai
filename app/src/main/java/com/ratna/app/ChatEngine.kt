@@ -265,7 +265,7 @@ object ChatEngine {
             // ইন্টারনেট নেই/অফলাইন মোড: স্থানীয় সীমিত উত্তর, নইলে পরিষ্কার বার্তা (অনর্থক রিট্রাই/ঝুলে থাকা নয়)
             val local = OfflineBrain.answer(app, lastUserText(app))
             if (local != null) ChatStore.add(app, "model", local, notify = true)
-            onDone?.let { cb -> main.post { cb(if (local != null) null else OfflineBrain.NO_NET) } }
+            onDone?.let { cb -> main.post { cb(if (local != null) null else Regional.noNet(app)) } }
             return
         }
         if (route.provider != Providers.Id.GEMINI) {
@@ -286,7 +286,9 @@ object ChatEngine {
             var err: String? = try {
                 run(app)
             } catch (e: HttpErr) {
-                friendly(e)
+                val local = OfflineBrain.answer(app, lastUserText(app))
+                if (local != null) { ChatStore.add(app, "model", local, notify = true); null }
+                else friendly(e)
             } catch (e: SocketTimeoutException) {
                 "Google থেকে সময়মতো উত্তর এল না। ইন্টারনেট দেখে আবার চেষ্টা করুন।"
             } catch (e: java.io.IOException) {
@@ -306,10 +308,17 @@ object ChatEngine {
     /** Gemini ছাড়া অন্য প্রোভাইডারে টেক্সট-চ্যাট (ফোন-টুল ছাড়া)। null = সফল */
     private fun runProvider(c: Context, id: Providers.Id): String? {
         val msgs = ChatStore.recent(c, 24).map {
-            ProviderChat.Msg(if (it.role == "user") "user" else "assistant", if (it.text.isBlank() && it.image != null) "[ছবি তৈরি করা হয়েছিল]" else it.text)
+            ProviderChat.Msg(if (it.role == "user") "user" else "assistant",
+                if (it.text.isBlank() && it.image != null) "[ছবি তৈরি করা হয়েছিল]"
+                else if (it.role == "user") Regional.annotateInput(c, it.text) else it.text)
         }
         val r = ProviderChat.chat(c, id, Persona.chatPrompt(c), msgs)
-        if (!r.ok) return r.text
+        if (!r.ok) {
+            // API error হলেও আঞ্চলিক/অফলাইন fallback: স্থানীয় উত্তর থাকলে সেটাই (dialect বজায় থাকে)
+            val local = OfflineBrain.answer(c, lastUserText(c))
+            if (local != null) { ChatStore.add(c, "model", local, notify = true); return null }
+            return r.text
+        }
         val t = clean(r.text)
         if (t.isEmpty()) return "উত্তর আসেনি। আবার চেষ্টা করুন।"
         ChatStore.add(c, "model", t, notify = true)
@@ -343,6 +352,7 @@ object ChatEngine {
         for ((idx, m) in hist.withIndex()) {
             val role = if (m.role == "user") "user" else "model"
             var txt = if (m.text.isBlank() && m.image != null) "[ছবি তৈরি করা হয়েছিল]" else m.text
+            if (role == "user") txt = Regional.annotateInput(c, txt)
             if (txt.isBlank()) continue
             if (contents.length() == 0 && role != "user") continue
             // আগের ব্যর্থ/অনুত্তরিত বার্তা নতুন বার্তার সঙ্গে মিশে গেলে মডেল পুরনো প্রশ্নের উত্তরই বারবার দিত — তাই চিহ্নিত করে আলাদা রাখি
