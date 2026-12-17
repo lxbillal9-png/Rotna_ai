@@ -106,7 +106,7 @@ object BanglishEngine {
 
     private fun route(c: Context, a: BanglishCore.Analysis, offline: Boolean): String? {
         if (a.intent == BanglishCore.CONVERSATION) {
-            if (offline) return cannedReply(a)
+            if (offline) return cannedReply(c, a)
             setHint(a); return null
         }
         if (a.intent == BanglishCore.UNKNOWN || a.confidence < 0.45) {
@@ -408,10 +408,12 @@ object BanglishEngine {
         return if (s.last() in "।?!.") s else "$s।"
     }
 
-    private fun cannedReply(a: BanglishCore.Analysis): String? = when (a.slot("talk")) {
-        "greeting" -> if (a.original.lowercase().contains("salam") || a.original.contains("সালাম") || a.original.contains("আসসালামু")) "ওয়া আলাইকুমুস সালাম।" else "হ্যালো! বলুন, কী করতে পারি?"
-        "thanks" -> "আপনাকেও ধন্যবাদ।"
-        "howareyou" -> "আমি ভালো আছি, ধন্যবাদ। আপনি কেমন আছেন?"
+    private fun cannedReply(c: Context, a: BanglishCore.Analysis): String? = when (a.slot("talk")) {
+        "greeting" -> if (a.original.lowercase().contains("salam") || a.original.contains("সালাম") || a.original.contains("আসসালামু"))
+            "ওয়া আলাইকুমুস সালাম। " + Regional.phrase(c, "howAreYou", "কেমন আছেন?")
+            else Regional.phrase(c, "greeting", "হ্যালো! বলুন, কী করতে পারি?")
+        "thanks" -> Regional.phrase(c, "thanks", "আপনাকেও ধন্যবাদ।")
+        "howareyou" -> Regional.phrase(c, "iAmWell", "আমি ভালো আছি, ধন্যবাদ।") + " " + Regional.phrase(c, "howAreYou", "আপনি কেমন আছেন?")
         "understand" -> "জি, আপনার কথা বুঝতে পারছি — বাংলা, Banglish বা ইংরেজি, যেভাবে খুশি বলুন।"
         "style" -> if (a.bengali.contains("জোরে")) "ঠিক আছে, জোরে বলছি।" else "ঠিক আছে, আস্তে বলছি।"
         "identity" -> "আমি রত্না, আপনার এআই সহকারী।"

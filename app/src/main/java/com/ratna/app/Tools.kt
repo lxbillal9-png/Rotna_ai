@@ -94,6 +94,8 @@ object Tools {
         "ratna_settings" -> SelfTools.settings(c, a)
         "device_info" -> SelfTools.deviceInfo(c, a.optString("what", "all"), a.optString("query"))
         "bluetooth_control" -> SelfTools.bluetooth(c, a.optString("action", "status"))
+        "islamic_library" -> IslamicCommands.tool(c, a.optString("action", "open"),
+            a.optInt("surah", 0), a.optInt("ayah", 0), a.optString("collection"), a.optString("query"))
         "note" -> SelfTools.note(c, a)
         "task" -> SelfTools.task(c, a)
         else -> AgentTools.run(c, name, a) ?: MoreTools.run(c, name, a) ?: "অজানা টুল: $name"

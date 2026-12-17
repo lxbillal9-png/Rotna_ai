@@ -1,0 +1,236 @@
+============================================================
+Ratna AI V41 — Islamic Library Completion
+রিপোর্ট (বাংলা) — 2026-12-17
+ভিত্তি: Ratna_V40_Islamic_Library.zip (V40 audit করে তারপর পরিবর্তন)
+নতুন version: versionCode 41, versionName 5.5
+============================================================
+
+সারসংক্ষেপ (সৎভাবে)
+-------------------
+V40-এর অসম্পূর্ণ তিন হাদিস সংকলন (মিশকাত, রিয়াদুস সালিহিন, আদাবুল মুফরাদ)
+এবার যাচাই করা license-সহ আরবি মূল পাঠে download pack হিসেবে যুক্ত হয়েছে।
+বাংলা তাফসির ইবনে কাসিরসহ ৪টি বাংলা ও ২টি আরবি (ইবনে কাসির/তাবারি) তাফসির
+pack যুক্ত হয়েছে। Download ব্যবস্থা, voice command, RAG ও বইয়ের catalog
+উন্নত হয়েছে। পুরোনো কোনো ফিচার বাদ যায়নি, কোনো ফাইল delete হয়নি,
+নতুন dependency নেই। Gradle assembleDebug এই sandbox-এ আগের মতোই
+daemon socket blocked বলে হয়নি — APK build সফল দাবি করা হয়নি;
+GitHub Actions-এ build করে যাচাই করতে হবে (নিচে নির্দেশ)।
+
+------------------------------------------------------------
+1. V40 AUDIT সারাংশ
+------------------------------------------------------------
+- 164 ফাইল; Islamic কোড: IslamicCore.java, IslamicDb.kt (ratna_islamic.db,
+  আলাদা), IslamicCommands.kt, IslamicLibraryActivity.kt, IslamicAudio.kt।
+- Hook: MainActivity.sendTyped, OfflineBrain, Persona RAG prompt (2 জায়গায়),
+  Live Voice islamic_library টুল (Tools.dispatch)।
+- ChatStore.clear শুধু chat ইতিহাস মোছে, Islamic DB ছোঁয় না (যাচাই করা,
+  db_test-এও পরীক্ষা আছে)। ratna_agent.db অক্ষত।
+- Baseline test (পরিবর্তনের আগে): Islamic 35/35, Regional 250, Banglish 196,
+  dataset validator পাস।
+
+------------------------------------------------------------
+2. হাদিস সংকলন — যা যুক্ত হলো (গুনে যাচাই করা, 2026-12-17)
+------------------------------------------------------------
+উৎস: OpenITI corpus (https://openiti.org/documentation/ —
+"OpenITI is published under the CC BY-NC-SA 4.0 license":
+কৃতিত্বসহ, অবাণিজ্যিক, একই শর্তে ভাগ)। শুধু আরবি মূল পাঠ;
+বাংলা অনুবাদ: Not Available (অ্যাপে স্পষ্ট লেখা) — যাচাই করা মুক্ত বাংলা
+edition পাওয়া যায়নি। AhmedBaset/hadith-json-এ license নেই বলে নেওয়া হয়নি;
+fawazahmed0/hadith-api-তে এই তিন সংকলন নেই (editions.json যাচাই করা)।
+
+- মিশকাতুল মাসাবিহ: 6234 entry, নম্বর 1–6265, অধ্যায়সহ (কিতাব/বাব/ফসল)।
+  31টি নম্বর আলাদা entry হিসেবে নেই (edition-এর নম্বর-ব্যবস্থা)।
+  Grading: আলবানি (6117/6234 entry-তে; "لم تتم دراسته" = অজানা)।
+  ফাইল: OpenITI/0750AH ...MishkatMasabih.Shamela0008360-ara1 (2.98MB,
+  SHA-256 cc1e80b9...cfa40)। শেষের নামের সূচি entry হিসেবে নেওয়া হয়নি।
+- রিয়াদুস সালিহিন: 1895 entry, 372 অধ্যায়সহ। নম্বর 61/501/1892 আলাদা
+  heading হিসেবে নেই, 10টি নম্বর-টাইপো (যেমন 989→289, 139→135) ধারাবাহিকতা
+  অনুযায়ী সংশোধিত, 2টি entry duplicate/অসংখ্যায়িত। Grading এই edition-এ
+  নেই — অ্যাপে "অজানা" দেখায়, বানানো grading দেওয়া হয়নি।
+  ফাইল: OpenITI/0700AH ...RiyadSalihin.Shamela0012014-ara1.mARkdown
+  (1.20MB, SHA-256 568d7787...51e81)।
+- আল-আদাবুল মুফরাদ: 1338 entry, নম্বর 1–1322, 657 অধ্যায় (বাব) সহ।
+  21টি নম্বর duplicate (দুটি entry-তেই আসল নম্বর label হিসেবে থাকে),
+  5টি নম্বর নেই। Grading: আলবানি (1327/1338 entry-তে)।
+  ফাইল: OpenITI/0275AH ...AdabMufrad.Shamela0012991-ara1 (0.85MB,
+  SHA-256 f0e9b0ab...14514)।
+
+সতর্কতা: CC BY-NC-SA 4.0 অনুযায়ী এই পাঠ বাণিজ্যিকভাবে ব্যবহার করা যাবে না;
+ব্যক্তিগত/শিক্ষামূলক ব্যবহারের জন্য। অ্যাপে উৎস ও license লেখা আছে।
+
+------------------------------------------------------------
+3. তাফসির — বাংলা ও আরবি (download pack)
+------------------------------------------------------------
+উৎস: spa5k/tafsir_api (MIT license-এর repo; মূল উৎস QUL/quran.com —
+অনুবাদক/প্রকাশকের নাম অ্যাপে কৃতিত্বসহ, ব্যক্তিগত/অবাণিজ্যিক ব্যবহার)।
+প্রতিটি edition 114 সূরার ফাইল নামিয়ে গুনে যাচাই: 6236 entry, খালি 0।
+- তাফসির ইবনে কাসির (বাংলা, তাওহীদ পাবলিকেশন্স) — প্রায় 87MB
+- তাফসির আহসানুল বায়ান (বাংলা, বায়ান ফাউন্ডেশন) — প্রায় 10MB
+- আল-মুখতাসার (বাংলা সংক্ষিপ্ত, তাফসির সেন্টার) — প্রায় 5MB
+- তাফসির আবু বকর যাকারিয়া (বাংলা, কিং ফাহদ কমপ্লেক্স) — প্রায় 14MB
+- তাফসির ইবনে কাসির (আরবি মূল) — প্রায় 86MB
+- তাফসির আত-তাবারি (আরবি মূল) — প্রায় 59MB
+- আগের আরবি মুয়াসসার/জালালাইন/কুরতুবি (AlQuran Cloud) আগের মতোই আছে।
+- তাফসির ফাতহুল মাজিদ (বাংলা): dataset-এ মাত্র 204 entry (অসম্পূর্ণ)
+  বলে pack দেওয়া হয়নি; অ্যাপে কারণ লেখা আছে।
+দ্রষ্টব্য: jsDelivr এই repo-র কিছু ফাইলে "Package size exceeded" দিচ্ছিল,
+তাই app raw.githubusercontent.com থেকে নামায় (যাচাই করা)।
+
+------------------------------------------------------------
+4. Download pack ব্যবস্থা (নতুন: IslamicDownloads.kt)
+------------------------------------------------------------
+- Download / Pause / Resume / Cancel বোতাম ও অবস্থা-লেখা (শতাংশ, MB, সূরা সংখ্যা)।
+- Pause/Failure-এ আংশিক ফাইল থাকে; Resume-এ Range request দিয়ে বাকিটা
+  নামে (raw.githubusercontent সার্ভারে HTTP 206 যাচাই করা; সার্ভার Range না
+  দিলে শুরু থেকে)। ব্যর্থ হলে স্বয়ংক্রিয় ৩ বার retry + Retry বোতাম।
+- Integrity: SHA-256 checksum packs table-এ সংরক্ষিত + entry count
+  প্রত্যাশিত সংখ্যার সঙ্গে মিলিয়ে অসম্পূর্ণ হলে ⚠ সতর্কবার্তা।
+- Duplicate download প্রতিরোধ (চলমান pack আবার শুরু হয় না)।
+- কম storage: দরকারি জায়গার হিসাব করে আগেই সতর্কবার্তা ও নিশ্চিতকরণ।
+- ডাউনলোড শেষে DB-তে ঢোকে — তারপর সম্পূর্ণ অফলাইন পড়া/সার্চ।
+
+------------------------------------------------------------
+5. ইসলামিক বইয়ের লাইব্রেরি (সম্প্রসারণযোগ্য catalog)
+------------------------------------------------------------
+বিষয়ভিত্তিক catalog (IslamicCore.BOOK_* তালিকা — নতুন বই যোগ করা সহজ):
+আকিদা, ফিকহ, সিরাত, সাহাবিদের জীবনী, ইসলামের ইতিহাস, দোয়া ও যিকির, আখলাক।
+- Download pack (OpenITI, CC BY-NC-SA 4.0, শুধু আরবি; বাংলা: Not Available):
+  আল-আকিদা আল-ওয়াসিতিয়্যা (ইবনে তাইমিয়্যা), মিনহাজুত তালিবিন
+  (নববী, শাফিয়ি ফিকহ), আল-আযকার (নববী)। অধ্যায় ধরে অফলাইন পড়া যায়।
+- মিশকাত/রিয়াদ/আদাবুল মুফরাদ catalog থেকে সরাসরি হাদিস পাতায় যায়।
+- বাকি বই (সিরাতে ইবনে হিশাম, আর-রাহিকুল মাখতুম, আল-ইসাবা,
+  আল-বিদায়া ওয়ান-নিহায়া, কিতাবুত তাওহিদ, ফিকহুস সুন্নাহ, হিসনুল মুসলিম):
+  পূর্ণ পাঠ অ্যাপে নেই — "Online Only" স্পষ্ট লেখা + অনলাইন সূত্রের লিংক।
+
+------------------------------------------------------------
+6. বাংলা / Banglish / English voice command
+------------------------------------------------------------
+prompt-এর ১০টি কমান্ডসহ যাচাই করা (IslamicTest-এ পরীক্ষা আছে):
+- "রত্না সূরা ইয়াসিন পড়ো" / "surah yasin poro"
+- "সূরা বাকারা ২৫৫ নম্বর আয়াতের অর্থ বলো" / "surah baqara 255 ayat er ortho bolo"
+- "সহিহ বুখারির নামাজের হাদিস খুঁজে দাও"
+- "রিয়াদুস সালিহিন খুলে দাও" / "riyadussalihin khule dao" / "open mishkat al masabih"
+- "তাফসির পড়ে শোনাও" (ডাউনলোড করা edition থেকে, বাংলা আগে; না থাকলে
+  স্পষ্ট বলে ডাউনলোডের পাতা খোলে)
+- "পরের হাদিস পড়ো" / "আগের হাদিস পড়ো" / "next hadith" / "previous hadith"
+  (শেষ পড়া হাদিস থেকে এগোয়/পেছোয়; gradingসহ শোনায়)
+- "পড়া বন্ধ করো" / "pora bondho koro" / "stop reading"
+- "আবার পড়ো" / "abar poro" / "read again"
+- "ইসলামিক লাইব্রেরিতে সার্চ করো …" (সার্চ পাতা queryসহ খোলে + লোকাল ফল দেখায়)
+Live Voice টুলে নতুন action: open_collection, next_hadith, prev_hadith,
+repeat, tafsir।
+
+------------------------------------------------------------
+7. RAG ও Islamic Knowledge Memory
+------------------------------------------------------------
+- ইসলামিক প্রশ্নে আগে লোকাল DB (কুরআন + হাদিস + ডাউনলোড করা তাফসির)
+  সার্চ করে বই/অধ্যায়/নম্বর ও gradingসহ উৎস prompt-এ যায়।
+- মতভেদে নিরপেক্ষভাবে দুই মত বলার, grading আলাদা (সহিহ/হাসান/দঈফ/অজানা)
+  বলার নির্দেশ prompt-এ স্পষ্ট করা হয়েছে।
+- উৎস না থাকলে ঠিক "লোকাল ইসলামিক ভান্ডারে এই বিষয়ে তথ্য পাওয়া যায়নি"
+  বলার নির্দেশ; কাল্পনিক আয়াত/হাদিস/reference বানানো নিষেধ (আগের মতোই)।
+- Chat Clear করলে Islamic Library-এর তথ্য মোছে না (আলাদা DB ফাইল;
+  কোড যাচাই + db_test)।
+- DB migration V1→V2: নতুন column (hadith.label, packs.checksum) ও
+  book_chapters table; পুরোনো কুরআন/হাদিস/বুকমার্ক ডেটা মোছা হয় না।
+
+------------------------------------------------------------
+8. পুরোনো ফিচার অক্ষত
+------------------------------------------------------------
+Main UI/theme, AI Chat, AI Live, Live Voice, Gemini API, API Key Settings,
+Phone Control, Accessibility, Notification, Male/Female Voice,
+Sylheti/Barishal/Chattogram, Banglish, Chat History, ratna_agent.db —
+কোনোটিতে পরিবর্তন হয়নি। Persona.kt-তে শুধু islamic_library টুলের
+বিবরণ হালনাগাদ হয়েছে। কোনো ফাইল delete হয়নি, নতুন dependency নেই।
+
+------------------------------------------------------------
+9. পরিবর্তিত ও নতুন ফাইল (মোট 13 + এই রিপোর্ট)
+------------------------------------------------------------
+পরিবর্তিত:
+- app/build.gradle.kts (versionCode 41, versionName 5.5)
+- app/src/main/java/com/ratna/app/IslamicCore.java
+  (নতুন সংকলন, Arabic grading, Banglish/English কমান্ড, OpenITI parser,
+   তাফসির/বই catalog, download হিসাব)
+- app/src/main/java/com/ratna/app/IslamicDb.kt
+  (schema v2 migration, label, book_chapters, pack import, next/prev,
+   তাফসির সার্চ, শেষ পড়া হাদিস)
+- app/src/main/java/com/ratna/app/IslamicCommands.kt
+  (নতুন কমান্ড, তাফসির শোনানো, RAG উন্নতি, Live টুল action)
+- app/src/main/java/com/ratna/app/IslamicLibraryActivity.kt
+  (download controls, নতুন সংকলন/তাফসির/বই catalog, book reader,
+   search query, উৎস পাতা)
+- app/src/main/java/com/ratna/app/Persona.kt (শুধু টুল বিবরণ)
+- app/src/main/assets/islamic/SOURCES.txt (V41 উৎস/license যোগ)
+- tools/islamic_test/IslamicTest.java (35 → 86 পরীক্ষা)
+- tools/islamic_test/run_tests.sh (db_test যোগ)
+- tools/validate_islamic.py (V41 metadata যাচাই যোগ)
+নতুন:
+- app/src/main/java/com/ratna/app/IslamicDownloads.kt (download manager)
+- tools/islamic_test/OpenItiCheck.java (আসল OpenITI ফাইল parse যাচাই)
+- tools/islamic_test/db_test.py (migration/DB পরীক্ষা)
+- REPORT_V41_ISLAMIC_BN.txt (এই রিপোর্ট)
+
+------------------------------------------------------------
+10. Testing Report (প্রকৃত ফলাফল, 2026-12-17)
+------------------------------------------------------------
+- Islamic Core Tests: 86 passed, 0 failed (কমান্ড বাংলা/Banglish/English,
+  parser, Arabic grading, download হিসাব, catalog)।
+- Quran Dataset Validation: পাস — 114 সূরা, 6236 আয়াত, 30 জুয,
+  bundle হাদিস nawawi=42 qudsi=40, খালি পাঠ নেই।
+- Hadith Dataset Validation: আসল OpenITI ফাইল parse করে —
+  riyad entries=1895 empty=0; mishkat entries=6234 empty=0 graded=6117;
+  adab entries=1338 empty=0 graded=1327; duplicate DB number=0।
+  তাফসির: 6টি edition-এর প্রতিটিতে 6236 entry, খালি 0 (114 ফাইল গুনে)।
+- Database Tests: db_test পাস (V40→V41 migration-এ ডেটা অক্ষত,
+  duplicate label, next/prev query, chat-clear isolation)।
+  দ্রষ্টব্য: এটি Python sqlite3 দিয়ে schema/migration অনুকরণ;
+  আসল ফোনের Android SQLite পরীক্ষা বাকি।
+- Voice Command Tests: IslamicTest-এর ভিতরে (উপরে) পাস।
+- Download Tests: JVM-এ pause/resume/checksum/storage হিসাব পাস;
+  আসল সার্ভারে Range resume যাচাই (HTTP 206, আংশিক+বাকি মিলিয়ে
+  SHA-256 হুবহু মিলেছে)। অ্যাপের ভিতরের download UI ফোনে পরীক্ষা বাকি।
+- Regional Tests: 250 passed, 0 failed। Banglish Tests: 196 পাস, 0 ফেল।
+  Samples validator: পাস।
+- Kotlin compile: kotlinc (1.9.24) + android.jar দিয়ে সব 70 সোর্স
+  compile সফল, 0 error (শুধু আগের warning)।
+- Gradle assembleDebug: এই sandbox-এ ব্যর্থ — "Could not receive a
+  message from the daemon" (daemon loopback socket blocked, V38/V40-এর
+  মতোই; --no-daemon ও offline দুইভাবেই চেষ্টা করা হয়েছে)।
+  APK build সফল দাবি করা হয়নি।
+
+------------------------------------------------------------
+11. GitHub Actions Build Verification
+------------------------------------------------------------
+workflow (.github/workflows/build.yml) আগের মতোই আছে এবং V41-এর জন্য
+যথেষ্ট: Regional+Banglish test, samples validator, Islamic test
+(এখন db_testসহ), তারপর gradle assembleDebug, APK-তে regional ও
+islamic asset যাচাই, APK artifact upload।
+করণীয়: এই ZIP-এর ফাইলগুলো GitHub repo (Rotna_ai)-তে push করুন →
+Actions tab-এ "Build APK" চালান → সফল হলে Ratna-APK artifact নামান।
+Build ব্যর্থ হলে workflow-এর "ভুলের তালিকা" ধাপে error দেখা যাবে;
+সেই log পাঠালে ঠিক করে দেওয়া হবে। এখান থেকে repo-তে push করা হয়নি
+(credential নেই), তাই GitHub Actions-এর আসল ফল এখনো যাচাই হয়নি।
+
+Termux দিয়ে build (বিকল্প):
+  pkg install openjdk-17 gradle unzip
+  unzip Ratna_V41_Islamic_Library.zip -d RatnaV41 && cd RatnaV41
+  gradle assembleDebug
+  (APK: app/build/outputs/apk/debug/app-debug.apk)
+
+------------------------------------------------------------
+12. অসম্পূর্ণ কাজের সঠিক তালিকা
+------------------------------------------------------------
+- মিশকাত/রিয়াদ/আদাবুল মুফরাদের বাংলা অনুবাদ: Not Available
+  (যাচাই করা মুক্ত বাংলা edition পাওয়া যায়নি; বানানো হয়নি)।
+- রিয়াদুস সালিহিনের grading: এই edition-এ নেই (অজানা দেখায়);
+  নম্বর 61/501/1892 আলাদা entry হিসেবে নেই।
+- তাফসির ফাতহুল মাজিদ (বাংলা): dataset অসম্পূর্ণ (204 entry) বলে নেই।
+- সিরাত/সাহাবি/ইতিহাসসহ ধ্রুপদি বইয়ের পূর্ণ পাঠ: Online Only
+  (catalog + লিংক আছে, পাঠ bundle/download হয়নি)।
+- বড় তাফসির pack (বাংলা/আরবি ইবনে কাসির, তাবারি) আকারে বড়
+  (59–87MB) — Wi-Fi-তে নামানোর পরামর্শ; storage সতর্কবার্তা আছে।
+- OpenITI পাঠ CC BY-NC-SA 4.0: বাণিজ্যিক ব্যবহার অনুমোদিত নয়।
+- Gradle APK build ও আসল ফোনে download/TTS/voice পরীক্ষা বাকি
+  (GitHub Actions + ফোনে যাচাই করতে হবে)।
+- আগের audit finding (wake-word, screenshot thread, cleartext,
+  key-handling) এই সংস্করণেও ঠিক করা হয়নি (scope-এর বাইরে ছিল)।

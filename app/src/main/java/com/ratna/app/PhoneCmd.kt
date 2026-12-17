@@ -41,42 +41,57 @@ object PhoneCmd {
     /** রূপান্তরিত কমান্ড: tool + args + সফল হলে ডিফল্ট বার্তা */
     class Cmd(val tool: String, val args: JSONObject, val okText: String, val label: String = "")
 
-    fun parse(c: Context, raw: String): Cmd? {
-        if (raw.isBlank() || raw.length > 120) return null
+    /** সফল বার্তা: আঞ্চলিক ভাষা চালু থাকলে সেই ভাষার তৈরি বাক্যাংশ, নইলে আগের প্রমিত বার্তা */
+    private fun ok(c: Context, fallback: String, key: String = "done"): String =
+        if (Regional.isActive(c)) Regional.phrase(c, key, fallback) else fallback
+
+    fun parse(c: Context, rawIn: String): Cmd? {
+        if (rawIn.isBlank() || rawIn.length > 120) return null
+        // নির্বাচিত আঞ্চলিক ভাষার নমুনার সঙ্গে হুবহু (বানান-ভেদসহ) মিললে সরাসরি কমান্ড
+        if (Regional.isActive(c)) RegionalSamples.phoneCmdFor(c, rawIn)?.let { return it }
+        // আঞ্চলিক নির্দেশ (সিলেটি/বরিশাল/চট্টগ্রাম) → প্রমিত কমান্ড বাক্য; অ্যাপের নাম অক্ষত থাকে
+        val raw = Regional.commandRewrite(c, rawIn)
         val toks = norm(raw)
         if (toks.isEmpty()) return null
         val joined = toks.joinToString(" ")
 
-        if (joined in BACK) return Cmd("press", JSONObject().put("button", "back"), "পেছনে গেলাম।")
-        if (joined in HOME) return Cmd("press", JSONObject().put("button", "home"), "হোমে এলাম।")
-        if (joined in RECENTS) return Cmd("press", JSONObject().put("button", "recents"), "রিসেন্ট দেখাচ্ছি।")
-        if (joined in SCROLL_DOWN) return Cmd("scroll", JSONObject().put("direction", "down").put("times", 1), "নিচে স্ক্রল করলাম।")
-        if (joined in SCROLL_UP) return Cmd("scroll", JSONObject().put("direction", "up").put("times", 1), "উপরে স্ক্রল করলাম।")
+        if (joined in BACK) return Cmd("press", JSONObject().put("button", "back"), ok(c, "পেছনে গেলাম।"))
+        if (joined in HOME) return Cmd("press", JSONObject().put("button", "home"), ok(c, "হোমে এলাম।"))
+        if (joined in RECENTS) return Cmd("press", JSONObject().put("button", "recents"), ok(c, "রিসেন্ট দেখাচ্ছি।"))
+        if (joined in SCROLL_DOWN) return Cmd("scroll", JSONObject().put("direction", "down").put("times", 1), ok(c, "নিচে স্ক্রল করলাম।"))
+        if (joined in SCROLL_UP) return Cmd("scroll", JSONObject().put("direction", "up").put("times", 1), ok(c, "উপরে স্ক্রল করলাম।"))
         if (joined in READ) return Cmd("read_screen", JSONObject(), "")
 
         // লিংক: "youtube.com kholo", "open https://..."
         val rawToks = raw.trim().split(Regex("\\s+"))
         val urlTok = rawToks.firstOrNull { URL_RE.matches(it.trim('.', ',', '!', '?', '।')) }
         if (urlTok != null && (toks.firstOrNull() in OPEN_PRE || toks.lastOrNull() in OPEN_POST || rawToks.size == 1)) {
-            return Cmd("open_url", JSONObject().put("url", urlTok.trim('.', ',', '!', '?', '।')), "লিংক খুলছি।")
+            return Cmd("open_url", JSONObject().put("url", urlTok.trim('.', ',', '!', '?', '।')), ok(c, "লিংক খুলছি।", "opening"))
         }
 
         // টাইপ: "type hello world"
         if (toks.size >= 2 && toks[0] == "type") {
             val idx = raw.lowercase().indexOf("type")
             val text = raw.substring(idx + 4).trim()
-            if (text.isNotEmpty()) return Cmd("type_text", JSONObject().put("text", text), "লিখলাম।")
+            if (text.isNotEmpty()) return Cmd("type_text", JSONObject().put("text", text), ok(c, "লিখলাম।"))
         }
 
         // ক্লিক: "click Send" / "Send e click koro"
         if (toks.size in 2..4 && toks[0] in CLICK_W) {
             val target = toks.drop(1).joinToString(" ")
-            if (target !in setOf("back", "home")) return Cmd("tap_text", JSONObject().put("text", target), "ট্যাপ করলাম।")
+            if (target !in setOf("back", "home")) return Cmd("tap_text", JSONObject().put("text", target), ok(c, "ট্যাপ করলাম।"))
         }
         if (toks.size in 2..5 && toks.last() in CLICK_W) {
             var rest = toks.dropLast(1)
             while (rest.isNotEmpty() && rest.last() in setOf("e", "এ", "te", "তে", "ta", "টা", "টি")) rest = rest.dropLast(1)
-            if (rest.isNotEmpty()) return Cmd("tap_text", JSONObject().put("text", rest.joinToString(" ")), "ট্যাপ করলাম।")
+            if (rest.isNotEmpty()) return Cmd("tap_text", JSONObject().put("text", rest.joinToString(" ")), ok(c, "ট্যাপ করলাম।"))
+        }
+
+        // অ্যাপ বন্ধ: "X বন্ধ করো" — শুধু চেনা অ্যাপ হলেই, ফল টুলের সত্য ফল থেকে
+        if (toks.size >= 3 && toks.takeLast(2) == listOf("বন্ধ", "করো")) {
+            val nm = toks.dropLast(2).joinToString(" ")
+            if (nm.isNotEmpty() && toks.dropLast(2).none { it in NAME_BLOCK } && AppFinder.find(c, nm) != null)
+                return Cmd("force_stop_app", JSONObject().put("name", nm), ok(c, "$nm বন্ধ করছি।", "closing"))
         }
 
         // অ্যাপ খোলা
@@ -85,7 +100,7 @@ object PhoneCmd {
         else if (toks.size >= 2 && toks.last() in OPEN_POST) name = toks.dropLast(1)
         if (name != null && name.isNotEmpty() && name.size <= 3 && name.none { it in NAME_BLOCK }) {
             val nm = name.joinToString(" ")
-            if (AppFinder.find(c, nm) != null) return Cmd("open_app", JSONObject().put("name", nm), "$nm খুলছি।")
+            if (AppFinder.find(c, nm) != null) return Cmd("open_app", JSONObject().put("name", nm), if (Regional.isActive(c)) Regional.phrase(c, "opening", "$nm খুলছি।") else "$nm খুলছি।")
         }
         return null
     }

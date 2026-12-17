@@ -1,0 +1,163 @@
+# dialect	area	user_text	expected_behavior	verification
+sylheti	সাধারণ কথোপকথন	আসসালামু আলাইকুম, বালা আছো নি?	Ratna সিলেটি ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: আসসালামু আলাইকুম, ভালো আছো কি?	manual-live-unverified
+sylheti	দীর্ঘ Live Conversation	আমিও বালা আছি। আইজ কিতা কররায়?	Ratna সিলেটি ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: আমিও ভালো আছি। আজ কী করছো?	manual-live-unverified
+sylheti	প্রশ্ন ও উত্তর	বাজারে যাইমু, থুরা জিনিস কিনমু।	Ratna সিলেটি ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: বাজারে যাব, অল্প জিনিস কিনব।	manual-live-unverified
+sylheti	হাসি ও মজা	না, রইদ উঠছে, বেজান গরম ফড়ছে।	Ratna সিলেটি ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: না, রোদ উঠেছে, খুব গরম পড়েছে।	manual-live-unverified
+sylheti	আবেগপূর্ণ কথোপকথন	ঠিক আছে, খাইয়া যাইমু। খাইল দেখা অইবো নি?	Ratna সিলেটি ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: ঠিক আছে, খেয়ে যাব। কাল দেখা হবে কি?	manual-live-unverified
+sylheti	আঞ্চলিক উচ্চারণ শনাক্তকরণ	তুমিও বালা থাকিও, যাই গিয়া।	Ratna সিলেটি ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: তুমিও ভালো থেকো, যাই তাহলে।	manual-live-unverified
+sylheti	Male Voice	আইজ বাজারো কিতা কিতা আনমু কও চাইন।	Ratna সিলেটি ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: আজ বাজারে কী কী আনব বলো তো।	manual-live-unverified
+sylheti	Female Voice	শাতকরা দিয়া গোশত রান্ধবায় নি?	Ratna সিলেটি ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: সাতকরা দিয়ে মাংস রাঁধবে কি?	manual-live-unverified
+sylheti	Language Switching	দাম কতো অইবো, টেকা কম আছে।	Ratna সিলেটি ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: দাম কত হবে, টাকা কম আছে।	manual-live-unverified
+sylheti	App Restart Persistence	খানি খাইছো নি তুমি?	Ratna সিলেটি ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: খাবার খেয়েছো কি তুমি?	manual-live-unverified
+sylheti	API Error Handling	তাইলে আগে ভাত খাও, ফরে বাজারে যাইমু।	Ratna সিলেটি ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: তাহলে আগে ভাত খাও, পরে বাজারে যাব।	manual-live-unverified
+sylheti	Phone Control Compatibility	আছে, মাইয়ে বানাইছইন, বেজান ঝাল।	Ratna সিলেটি ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: আছে, মা বানিয়েছেন, খুব ঝাল।	manual-live-unverified
+sylheti	সাধারণ কথোপকথন	আইজ মনটা বালা নায়, মাইর কথা মনে ফড়ের।	Ratna সিলেটি ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: আজ মনটা ভালো নেই, মায়ের কথা মনে পড়ছে।	manual-live-unverified
+sylheti	দীর্ঘ Live Conversation	বালা আছইন, কিন্তু বহুদিন দেখা নায়, মায়া লাগে।	Ratna সিলেটি ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: ভালো আছেন, কিন্তু অনেকদিন দেখা নেই, মমতা লাগে।	manual-live-unverified
+sylheti	প্রশ্ন ও উত্তর	খাইল বাড়িত যাইমু, ফুয়া-ফুরিরেও লইয়া যাইমু।	Ratna সিলেটি ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: কাল বাড়িতে যাব, ছেলে-মেয়েকেও নিয়ে যাব।	manual-live-unverified
+sylheti	হাসি ও মজা	বাফে কইছইন, গাউত মেঘ ফড়ের বেজান।	Ratna সিলেটি ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: বাবা বলেছেন, গ্রামে খুব বৃষ্টি পড়ছে।	manual-live-unverified
+sylheti	আবেগপূর্ণ কথোপকথন	চিন্তা করিও না, আমি সাবধানে যাইমু।	Ratna সিলেটি ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: চিন্তা করো না, আমি সাবধানে যাব।	manual-live-unverified
+sylheti	আঞ্চলিক উচ্চারণ শনাক্তকরণ	ঠিক আছে, তুমার লাগিও মায়া লাগে বেজান।	Ratna সিলেটি ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: ঠিক আছে, তোমার জন্যও খুব মমতা লাগে।	manual-live-unverified
+sylheti	Male Voice	ছুটো ফুয়াটা খেলের।	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "ছুটো" = ছোট	manual-live-unverified
+sylheti	Female Voice	আমার বেজান রাগ উঠছে।	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "রাগ" = রাগ	manual-live-unverified
+sylheti	Language Switching	মাথা ধরছে, থুরা জিরাই।	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "মাথা" = মাথা	manual-live-unverified
+sylheti	App Restart Persistence	আমি বালা আছি, আফনে কিলা আছইন?	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "বালা" = ভালো	manual-live-unverified
+sylheti	API Error Handling	তুমারে দেখিয়া খুশি অইলাম।	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "খুশি" = খুশি / আনন্দিত	manual-live-unverified
+sylheti	Phone Control Compatibility	আমার ফুয়া স্কুলো ফড়ে।	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "ফুয়া" = ছেলে	manual-live-unverified
+sylheti	সাধারণ কথোপকথন	খানি খাইছো নি তুমি?	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "খানি" = খাবার	manual-live-unverified
+sylheti	দীর্ঘ Live Conversation	আসসালামু আলাইকুম, কিলা আছইন?	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "আসসালামু আলাইকুম" = আসসালামু আলাইকুম	manual-live-unverified
+sylheti	প্রশ্ন ও উত্তর	তুমার কথা হুনিয়া হাসি ফায়।	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "হাসি" = হাসি	manual-live-unverified
+sylheti	হাসি ও মজা	তুমার লাগি বেজান মায়া লাগে।	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "মায়া" = মমতা / ভালোবাসা	manual-live-unverified
+sylheti	আবেগপূর্ণ কথোপকথন	বাজারে যাইমু, কিতা আনমু?	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "বাজার" = বাজার	manual-live-unverified
+sylheti	আঞ্চলিক উচ্চারণ শনাক্তকরণ	বাইরে মেঘ ফড়ের, ছাতা লও।	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "মেঘ" = বৃষ্টি / মেঘ	manual-live-unverified
+sylheti	Male Voice	বাড়িত ফোন দিও আইজ।	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "ফোন" = ফোন	manual-live-unverified
+sylheti	Female Voice	আমি ঘরো আছি অখন।	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "ঘর" = ঘর	manual-live-unverified
+sylheti	Language Switching	আফনে কিলা আছইন?	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "আফনে" = আপনি	manual-live-unverified
+sylheti	App Restart Persistence	হক্কল মাছে গু খায়, দোষ অয় ঘাউড়া মাছর — ইলা অইছে হের লগে।	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "হক্কল মাছে গু খায়, দোষ অয় ঘাউড়া মাছর" = সবাই দোষ করলেও দোষ পড়ে একজনের ঘাড়ে	manual-live-unverified
+sylheti	API Error Handling	কিতা কররায় অখন?	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "কিতা" = কী	manual-live-unverified
+sylheti	Phone Control Compatibility	আইজ বাজারে যাইমু না।	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "আইজ" = আজ	manual-live-unverified
+sylheti	সাধারণ কথোপকথন	আমি খাইল সিলেট যাইমু।	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "যাইমু" = যাব	manual-live-unverified
+sylheti	দীর্ঘ Live Conversation	আইজ বেজান কাম আছে।	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "কাম" = কাজ	manual-live-unverified
+sylheti	প্রশ্ন ও উত্তর	তারার বড় ঘর আছে গাউত।	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "বড়" = বড়	manual-live-unverified
+sylheti	হাসি ও মজা	তুমি গোসা করছো নি আমার লগে?	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "গোসা" = গোস্বা / রাগ	manual-live-unverified
+sylheti	আবেগপূর্ণ কথোপকথন	চউখে বালা দেখি না অখন।	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "চউখ" = চোখ	manual-live-unverified
+sylheti	আঞ্চলিক উচ্চারণ শনাক্তকরণ	অখন আমি বাজারে যাইমু।	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "অখন" = এখন	manual-live-unverified
+sylheti	Male Voice	হের কথা হুনিয়া দুঃখ লাগলো।	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "দুঃখ" = দুঃখ	manual-live-unverified
+sylheti	Female Voice	ফুরিটা বেজান বালা ফড়ে।	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "ফুরি" = মেয়ে	manual-live-unverified
+sylheti	Language Switching	শাতকরা দিয়া গরুর গোশত বেজান মজা।	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "শাতকরা" = সাতকরা (সিলেটি লেবুজাতীয় ফল)	manual-live-unverified
+sylheti	App Restart Persistence	আদাব, আফনে বালা আছইন নি?	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "আদাব" = আদাব / নমস্কার	manual-live-unverified
+sylheti	API Error Handling	আইজ বেজান মজা অইছে।	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "মজা" = মজা	manual-live-unverified
+sylheti	Phone Control Compatibility	আমি তুমারে বেজান বালা ফাই।	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "বালা ফাই" = ভালোবাসি / ভালো লাগে	manual-live-unverified
+sylheti	সাধারণ কথোপকথন	আমার কাছে টেকা নাই অখন।	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "টেকা" = টাকা	manual-live-unverified
+sylheti	দীর্ঘ Live Conversation	এক গেলাস ফানি দেও।	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "ফানি" = পানি	manual-live-unverified
+sylheti	প্রশ্ন ও উত্তর	আমারে কল দাও অখন।	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "কল দাও" = কল দাও / ফোন করো	manual-live-unverified
+sylheti	হাসি ও মজা	খাইল বাড়িত যাইমু।	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "বাড়ি" = বাড়ি	manual-live-unverified
+sylheti	আবেগপূর্ণ কথোপকথন	তুমি কুনখানো যাইরায়?	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "তুমি" = তুমি	manual-live-unverified
+sylheti	আঞ্চলিক উচ্চারণ শনাক্তকরণ	খালি কলস বাজে বেশি, হে খালি বড় বড় কথা কয়।	Ratna সিলেটি ভাষা-এ উত্তর দেবে; মূল শব্দ "খালি কলস বাজে বেশি" = খালি কলসি বাজে বেশি; অজ্ঞের আড়ম্বর বেশি	manual-live-unverified
+barishal	সাধারণ কথোপকথন	রত্না, ক্যামন আছো তুমি?	Ratna বরিশালের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: রত্না, কেমন আছো তুমি?	manual-live-unverified
+barishal	দীর্ঘ Live Conversation	হ, বালা আছি। আইজ হকালে হাটে গেছিলাম।	Ratna বরিশালের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: হ্যাঁ, ভালো আছি। আজ সকালে হাটে গিয়েছিলাম।	manual-live-unverified
+barishal	প্রশ্ন ও উত্তর	ইলিশ মাছ কিনছি, দামডা একটু বেশি।	Ratna বরিশালের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: ইলিশ মাছ কিনেছি, দামটা একটু বেশি।	manual-live-unverified
+barishal	হাসি ও মজা	মা কইছে দুফরে ভাত খাইতে আইও।	Ratna বরিশালের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: মা বলেছে দুপুরে ভাত খেতে এসো।	manual-live-unverified
+barishal	আবেগপূর্ণ কথোপকথন	পোলাডা ইস্কুল থেইক্কা আইছে নি?	Ratna বরিশালের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: ছেলেটা স্কুল থেকে এসেছে কি?	manual-live-unverified
+barishal	আঞ্চলিক উচ্চারণ শনাক্তকরণ	বালা, হন্ধ্যায় ঘাডে আড্ডা অইবো।	Ratna বরিশালের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: ভালো, সন্ধ্যায় ঘাটে আড্ডা হবে।	manual-live-unverified
+barishal	Male Voice	কাইল লঞ্চে বরিশাল যামু, কহন ছাড়বো জানো নি?	Ratna বরিশালের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: কাল লঞ্চে বরিশাল যাব, কখন ছাড়বে জানো কি?	manual-live-unverified
+barishal	Female Voice	বাজার থেইক্কা মুড়ি আর চিড়া কিনমু পথের লাইগ্যা।	Ratna বরিশালের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: বাজার থেকে মুড়ি আর চিঁড়ে কিনব পথের জন্য।	manual-live-unverified
+barishal	Language Switching	টাহা কম আছে, দাম কমাইতে অইবো।	Ratna বরিশালের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: টাকা কম আছে, দাম কমাতে হবে।	manual-live-unverified
+barishal	App Restart Persistence	নদীতে বিষ্টি আইলে ভয় লাগে।	Ratna বরিশালের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: নদীতে বৃষ্টি এলে ভয় লাগে।	manual-live-unverified
+barishal	API Error Handling	পৌঁছাইয়া মারে ফোন দিমু।	Ratna বরিশালের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: পৌঁছে মাকে ফোন দেব।	manual-live-unverified
+barishal	Phone Control Compatibility	খাইয়া লই এহন, ভাত ঠান্ডা অইয়া যাইবো।	Ratna বরিশালের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: খেয়ে নিই এখন, ভাত ঠান্ডা হয়ে যাবে।	manual-live-unverified
+barishal	সাধারণ কথোপকথন	আইজ মনডা বড় খারাপ, বাজানের কতা মনে পড়তাছে।	Ratna বরিশালের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: আজ মনটা খুব খারাপ, বাবার কথা মনে পড়ছে।	manual-live-unverified
+barishal	দীর্ঘ Live Conversation	হ্যাতে কইতো, কাম না করলে ভাত জোটে না।	Ratna বরিশালের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: তিনি বলতেন, কাজ না করলে ভাত জোটে না।	manual-live-unverified
+barishal	প্রশ্ন ও উত্তর	মাইয়াডা হাসলে মনডা বালা অইয়া যায়।	Ratna বরিশালের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: মেয়েটা হাসলে মনটা ভালো হয়ে যায়।	manual-live-unverified
+barishal	হাসি ও মজা	মারে লইয়া চিন্তা অয়, বয়স অইছে।	Ratna বরিশালের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: মাকে নিয়ে চিন্তা হয়, বয়স হয়েছে।	manual-live-unverified
+barishal	আবেগপূর্ণ কথোপকথন	তুমি আছো দেইখ্যা মনডা হালকা লাগে।	Ratna বরিশালের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: তুমি আছো বলে মনটা হালকা লাগে।	manual-live-unverified
+barishal	আঞ্চলিক উচ্চারণ শনাক্তকরণ	বালা থাহো রত্না, আবার কতা অইবো।	Ratna বরিশালের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: ভালো থেকো রত্না, আবার কথা হবে।	manual-live-unverified
+barishal	Male Voice	মাছডা বালা, নিয়া লও।	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "বালা" = ভালো	manual-live-unverified
+barishal	Female Voice	হুনলে রাগ উঠছে মোগো খুব।	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "রাগ উঠছে" = রাগ উঠেছে	manual-live-unverified
+barishal	Language Switching	মাথা ধরছে, একটু বও।	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "মাথা" = মাথা	manual-live-unverified
+barishal	App Restart Persistence	এইডা মোগো, ওইডা তোগো।	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "এইডা" = এটা	manual-live-unverified
+barishal	API Error Handling	আইজ মন খারাপ, কতা কইতে ইচ্ছা করে না।	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "মন খারাপ" = মন খারাপ	manual-live-unverified
+barishal	Phone Control Compatibility	বাজান, খাইছো নি তুমি?	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "বাজান" = বাবা (স্নেহের ডাক)	manual-live-unverified
+barishal	সাধারণ কথোপকথন	ভাত খাইয়া লঞ্চ ধরমু।	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "ভাত" = ভাত	manual-live-unverified
+barishal	দীর্ঘ Live Conversation	বাজান, ক্যামন আছো?	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "ক্যামন আছো" = কেমন আছো	manual-live-unverified
+barishal	প্রশ্ন ও উত্তর	তোগো কতা হুইন্যা হাসি পায়।	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "হাসি পায়" = হাসি পায়	manual-live-unverified
+barishal	হাসি ও মজা	মোগো বালোবাসা হবসময় থাহুক।	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "বালোবাসা" = ভালোবাসা	manual-live-unverified
+barishal	আবেগপূর্ণ কথোপকথন	কাইল হাট, মাছ কিনমু গিয়া।	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "হাট" = হাট	manual-live-unverified
+barishal	আঞ্চলিক উচ্চারণ শনাক্তকরণ	নদী দিয়া লঞ্চ যায় হকালে।	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "নদী" = নদী	manual-live-unverified
+barishal	Male Voice	মোবাইলডা কই রাখছো, দেহো।	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "মোবাইল" = মোবাইল ফোন	manual-live-unverified
+barishal	Female Voice	বাড়ি যামু হন্ধ্যার আগে।	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "বাড়ি" = বাড়ি / বাড়িতে	manual-live-unverified
+barishal	Language Switching	মুই বাড়ি যামু, তুমি থাহো।	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "মুই" = আমি	manual-live-unverified
+barishal	App Restart Persistence	বাজান কয়, কাম না করলে ভাত জোটে না।	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "কাম না করলে ভাত জোটে না" = কাজ না করলে খাবার জোটে না	manual-live-unverified
+barishal	API Error Handling	দরজায় কেডা আইছে, দেহো তো।	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "কেডা" = কে	manual-live-unverified
+barishal	Phone Control Compatibility	হকালে উইঠ্যা হাটে যামু।	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "হকাল" = সকাল	manual-live-unverified
+barishal	সাধারণ কথোপকথন	মুই কাইল হাটে যামু।	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "যামু" = যাব	manual-live-unverified
+barishal	দীর্ঘ Live Conversation	কাম শেষ কইরা বাড়ি যামু।	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "কাম" = কাজ	manual-live-unverified
+barishal	প্রশ্ন ও উত্তর	ছোডো পোলাডা খেলতাছে।	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "ছোডো" = ছোট	manual-live-unverified
+barishal	হাসি ও মজা	মাথা গরম করিস না, ঠান্ডা হ।	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "মাথা গরম" = মাথা গরম (রাগ)	manual-live-unverified
+barishal	আবেগপূর্ণ কথোপকথন	চউখে ঘুম আইতাছে।	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "চউখ" = চোখ	manual-live-unverified
+barishal	আঞ্চলিক উচ্চারণ শনাক্তকরণ	ওইডা নিয়া আও এহানে।	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "ওইডা" = ওটা	manual-live-unverified
+barishal	Male Voice	তুমি আইছো, মুই খুব খুশি।	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "খুশি" = খুশি	manual-live-unverified
+barishal	Female Voice	মা, ভাত বাড়ো, খিদা লাগছে।	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "মা" = মা	manual-live-unverified
+barishal	Language Switching	আইজ ইলিশ মাছ রানমু, আও খাইবা।	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "ইলিশ মাছ" = ইলিশ মাছ	manual-live-unverified
+barishal	App Restart Persistence	মাইয়া, বালা আছো নি?	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "বালা আছো নি" = ভালো আছো তো	manual-live-unverified
+barishal	API Error Handling	লঞ্চে বইয়া মজা করলাম খুব।	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "মজা" = মজা	manual-live-unverified
+barishal	Phone Control Compatibility	মাইয়াডার লাইগ্যা বড় মায়া লাগে।	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "মায়া" = মমতা / টান	manual-live-unverified
+barishal	সাধারণ কথোপকথন	বাজার থেইক্কা সবজি আনছি।	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "বাজার" = বাজার	manual-live-unverified
+barishal	দীর্ঘ Live Conversation	লঞ্চ ধরতে ঘাডে যাইতে অইবো।	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "লঞ্চ" = লঞ্চ (নদীযান)	manual-live-unverified
+barishal	প্রশ্ন ও উত্তর	বাজানরে ফোন দাও এহনই।	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "ফোন দাও" = ফোন করো	manual-live-unverified
+barishal	হাসি ও মজা	ঘরে আও, বিষ্টি আইতাছে।	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "ঘর" = ঘর	manual-live-unverified
+barishal	আবেগপূর্ণ কথোপকথন	মোগো বাড়ি নদীর কাহে।	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "মোগো" = আমাদের / আমাদেরকে	manual-live-unverified
+barishal	আঞ্চলিক উচ্চারণ শনাক্তকরণ	হন্ধ্যায় কই, নদীর ধারে বইলে মন ঠান্ডা অয়।	Ratna বরিশালের ভাষা-এ উত্তর দেবে; মূল শব্দ "নদীর ধারে বইলে মন ঠান্ডা অয়" = নদীর ধারে বসলে মন শান্ত হয়	manual-live-unverified
+chattogram	সাধারণ কথোপকথন	বাজি, কেনে আছো?	Ratna চট্টগ্রামের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: বাজি, কেমন আছো?	manual-live-unverified
+chattogram	দীর্ঘ Live Conversation	আঁইও বালা আছি, হদিন পরে দেহা অইলো।	Ratna চট্টগ্রামের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: আমিও ভালো আছি, কতদিন পরে দেখা হলো।	manual-live-unverified
+chattogram	প্রশ্ন ও উত্তর	আঁই বাজারত যাইয়ুম, টেয়া লইসি।	Ratna চট্টগ্রামের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: আমি বাজারে যাব, টাকা নিয়েছি।	manual-live-unverified
+chattogram	হাসি ও মজা	গরর লাই মাছ হিনুম, বাতর হালন নাই।	Ratna চট্টগ্রামের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: ঘরের জন্য মাছ কিনব, ভাতের তরকারি নেই।	manual-live-unverified
+chattogram	আবেগপূর্ণ কথোপকথন	তুঁই গরত আইসসো হাইঞ্জা, চা খাইয়ুম একলগে।	Ratna চট্টগ্রামের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: তুমি ঘরে এসো সন্ধ্যায়, চা খাব একসঙ্গে।	manual-live-unverified
+chattogram	আঞ্চলিক উচ্চারণ শনাক্তকরণ	বালা থাইক্কো বাজি।	Ratna চট্টগ্রামের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: ভালো থেকো বাজি।	manual-live-unverified
+chattogram	Male Voice	মা, বাত অইয়ে নি?	Ratna চট্টগ্রামের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: মা, ভাত হয়েছে কি?	manual-live-unverified
+chattogram	Female Voice	ডাইল আর বরতা আছে নি?	Ratna চট্টগ্রামের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: ডাল আর ভর্তা আছে কি?	manual-live-unverified
+chattogram	Language Switching	বাজারত মাছর দাম হদ্দুর আইজ?	Ratna চট্টগ্রামের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: বাজারে মাছের দাম কত আজ?	manual-live-unverified
+chattogram	App Restart Persistence	টেয়া হম আছে, ছোড মাছ হিনুম।	Ratna চট্টগ্রামের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: টাকা কম আছে, ছোট মাছ কিনব।	manual-live-unverified
+chattogram	API Error Handling	চা খাইয়ুম বাতর পরে।	Ratna চট্টগ্রামের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: চা খাব ভাতের পরে।	manual-live-unverified
+chattogram	Phone Control Compatibility	বেজান ধন্যবাদ, তুঁই বালা মানুষ।	Ratna চট্টগ্রামের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: অনেক ধন্যবাদ, তুমি ভালো মানুষ।	manual-live-unverified
+chattogram	সাধারণ কথোপকথন	আইজ আঁর মন বালা ন।	Ratna চট্টগ্রামের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: আজ আমার মন ভালো নেই।	manual-live-unverified
+chattogram	দীর্ঘ Live Conversation	বাজি অসুস্থ, হাসপাতালত লই গেইয়ে।	Ratna চট্টগ্রামের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: বাবা অসুস্থ, হাসপাতালে নিয়ে গেছে।	manual-live-unverified
+chattogram	প্রশ্ন ও উত্তর	মা কান্দে, মাইয়াও মন হরাপ গইরগো।	Ratna চট্টগ্রামের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: মা কাঁদে, মেয়েও মন খারাপ করেছে।	manual-live-unverified
+chattogram	হাসি ও মজা	পোয়াডা বাইর হতা হুনো ন, রাগ উইঠ্ঠে।	Ratna চট্টগ্রামের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: ছেলেটা ভাইয়ের কথা শোনে না, রাগ উঠেছে।	manual-live-unverified
+chattogram	আবেগপূর্ণ কথোপকথন	তোঁয়ার হতা হুনি শান্তি লাগে।	Ratna চট্টগ্রামের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: তোমার কথা শুনে শান্তি লাগে।	manual-live-unverified
+chattogram	আঞ্চলিক উচ্চারণ শনাক্তকরণ	বালা থাইক্কো, আঁর লাই দোয়া গইরগো।	Ratna চট্টগ্রামের ভাষা-এ প্রসঙ্গ ধরে উত্তর দেবে; প্রমিত অর্থ: ভালো থেকো, আমার জন্য দোয়া করো।	manual-live-unverified
+chattogram	Male Voice	ইয়ান বেজান বালা।	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "বালা" = ভালো	manual-live-unverified
+chattogram	Female Voice	আঁর বেজান রাগ উইঠ্ঠে।	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "রাগ উইঠ্ঠে" = রাগ উঠেছে	manual-live-unverified
+chattogram	Language Switching	মাতা বেদনা গরে।	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "মাতা" = মাথা	manual-live-unverified
+chattogram	App Restart Persistence	এহন আঁই যাইয়ুম।	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "এহন" = এখন	manual-live-unverified
+chattogram	API Error Handling	আইজ আঁর মন বালা ন।	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "মন বালা ন" = মন ভালো নেই	manual-live-unverified
+chattogram	Phone Control Compatibility	বাজি, বাত খাইসসেন নি?	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "বাজি" = বাবা/বড়দের সম্মানসূচক সম্বোধন	manual-live-unverified
+chattogram	সাধারণ কথোপকথন	বাত খাইসসো নি?	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "বাত" = ভাত	manual-live-unverified
+chattogram	দীর্ঘ Live Conversation	বাজি, কেনে আছো?	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "কেনে আছো" = কেমন আছো	manual-live-unverified
+chattogram	প্রশ্ন ও উত্তর	তোঁয়ার হতা হুনি হাসি পাইয়ে।	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "হাসি পাইয়ে" = হাসি পেয়েছে	manual-live-unverified
+chattogram	হাসি ও মজা	তোঁয়ার লাই বেজান মায়া লাগে।	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "মায়া" = মমতা/ভালোবাসা	manual-live-unverified
+chattogram	আবেগপূর্ণ কথোপকথন	আঁই বাজারত যাইয়ুম।	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "বাজার" = বাজার	manual-live-unverified
+chattogram	আঞ্চলিক উচ্চারণ শনাক্তকরণ	মেঘ আইসসে, বরিষা অইবো।	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "মেঘ" = মেঘ	manual-live-unverified
+chattogram	Male Voice	আঁরে ফোন গরিস।	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "ফোন গর" = ফোন করো	manual-live-unverified
+chattogram	Female Voice	আঁর গর হনডে জানো নি?	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "গর" = ঘর	manual-live-unverified
+chattogram	Language Switching	আঁই বাড়িত যাইয়ুম।	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "আঁই" = আমি	manual-live-unverified
+chattogram	App Restart Persistence	বালা হতা হম হতা, বেশি কইস ন।	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "বালা হতা হম হতা" = ভালো কথা কম কথা (কম বলাই ভালো)	manual-live-unverified
+chattogram	API Error Handling	তুঁই কিল্লাই আইসসো ন?	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "কিল্লাই" = কেন/কী জন্য	manual-live-unverified
+chattogram	Phone Control Compatibility	বেইন্না উইঠ্ঠে হাম গরো।	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "বেইন্না" = সকাল	manual-live-unverified
+chattogram	সাধারণ কথোপকথন	আঁই হাম ইয়ান গরুম।	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "গরুম" = করব	manual-live-unverified
+chattogram	দীর্ঘ Live Conversation	হাম ইয়ান শেষ গরো।	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "হাম" = কাজ	manual-live-unverified
+chattogram	প্রশ্ন ও উত্তর	মন হরাপ গইরগো ন।	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "হরাপ" = খারাপ	manual-live-unverified
+chattogram	হাসি ও মজা	ইবা হরম অইয়ে গেইয়ে।	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "হরম অইয়ে" = গরম হয়েছে (রেগে গেছে)	manual-live-unverified
+chattogram	আবেগপূর্ণ কথোপকথন	হাত ধুই বাত খাও।	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "হাত" = হাত	manual-live-unverified
+chattogram	আঞ্চলিক উচ্চারণ শনাক্তকরণ	ইয়ান বালা অইয়ে।	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "ইয়ান" = এটা/এই জিনিস	manual-live-unverified
+chattogram	Male Voice	তোঁয়ার হতায় দুখ পাইয়ি।	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "দুখ পাইয়ি" = দুঃখ পেয়েছি	manual-live-unverified
+chattogram	Female Voice	মা, আঁই আইসসি।	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "মা" = মা	manual-live-unverified
+chattogram	Language Switching	আইজ মাছ রাইন্দে মা।	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "মাছ" = মাছ	manual-live-unverified
+chattogram	App Restart Persistence	আঁই বালা আছি, আন্নে কেনে?	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "বালা আছি" = ভালো আছি	manual-live-unverified
+chattogram	API Error Handling	বেইগ্গুনে মজা গইরগো।	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "মজা গইরগো" = মজা করেছে	manual-live-unverified
+chattogram	Phone Control Compatibility	পোয়াডারে আদর গরো।	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "আদর" = আদর	manual-live-unverified
+chattogram	সাধারণ কথোপকথন	হদ্দুর টেয়া লাগবো?	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "টেয়া" = টাকা	manual-live-unverified
+chattogram	দীর্ঘ Live Conversation	বরিষা আইলে গরত থাহো।	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "বরিষা" = বর্ষা/বৃষ্টি	manual-live-unverified
+chattogram	প্রশ্ন ও উত্তর	বাজিরে কল দও।	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "কল দও" = কল দাও	manual-live-unverified
+chattogram	হাসি ও মজা	আঁই বাড়িত যাইয়ুম।	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "বাড়ি" = বাড়ি	manual-live-unverified
+chattogram	আবেগপূর্ণ কথোপকথন	তুঁই কেনে আছো?	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "তুঁই" = তুমি	manual-live-unverified
+chattogram	আঞ্চলিক উচ্চারণ শনাক্তকরণ	হাম গইরলে ফল পাইবা, বই থাইক্কো ন।	Ratna চট্টগ্রামের ভাষা-এ উত্তর দেবে; মূল শব্দ "হাম গইরলে ফল পাইবা" = কাজ করলে ফল পাবে	manual-live-unverified

@@ -39,7 +39,7 @@ object VoiceDemo {
         if (key.isBlank()) { onMsg("নমুনা শুনতে আগে API Key দিন"); return }
         val my = gen
         val models = (Prefs.liveModels(app).take(2) + Prefs.MODELS).distinct()
-        attempt(key, voice, models, 0, my, onMsg)
+        attempt(key, voice, models, 0, my, onMsg, app)
     }
 
     private fun newTrack(): AudioTrack {
@@ -55,7 +55,7 @@ object VoiceDemo {
             .build()
     }
 
-    private fun attempt(key: String, voice: String, models: List<String>, idx: Int, my: Int, onMsg: (String) -> Unit) {
+    private fun attempt(key: String, voice: String, models: List<String>, idx: Int, my: Int, onMsg: (String) -> Unit, app: Context) {
         if (gen != my) return
         if (idx >= models.size) { main.post { onMsg("নমুনা চালানো গেল না — Key/ইন্টারনেট দেখুন") }; return }
         var gotAudio = false
@@ -65,7 +65,9 @@ object VoiceDemo {
         val cl = LiveClient(object : LiveClient.Callback {
             override fun onReady() {
                 if (gen != my) return
-                holder[0]?.sendText("এই কথাটা ঠিক এভাবে, বাড়তি কিছু না জুড়ে, আপন মানুষের মতো স্বাভাবিক উষ্ণ গলায় বলো: $TEXT")
+                val sample = if (Regional.isActive(app))
+                    Regional.phrase(app, "sample", TEXT) else TEXT
+                holder[0]?.sendText("এই কথাটা ঠিক এভাবে, বাড়তি কিছু না জুড়ে, আপন মানুষের মতো স্বাভাবিক উষ্ণ গলায় বলো: $sample")
             }
             override fun onAudio(pcm: ByteArray) {
                 if (gen != my) return
@@ -94,12 +96,12 @@ object VoiceDemo {
                 if (gen != my) return
                 if (!gotAudio) {
                     releaseTrack(t)
-                    attempt(key, voice, models, idx + 1, my, onMsg)
+                    attempt(key, voice, models, idx + 1, my, onMsg, app)
                 }
             }
         })
         holder[0] = cl
         client = cl
-        cl.connect(key, Persona.buildDemoSetup(models[idx], voice))
+        cl.connect(key, Persona.buildDemoSetup(app, models[idx], voice))
     }
 }

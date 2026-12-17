@@ -231,4 +231,12 @@ object Prefs {
     /** উত্তরের ভাষা-পছন্দ: auto | bn | en | hi */
     fun language(c: Context): String = sp(c).getString("lang", "auto") ?: "auto"
     fun setLanguage(c: Context, v: String) = sp(c).edit().putString("lang", v).apply()
+
+    /**
+     * আঞ্চলিক ভাষা (Regional Language): standard (ডিফল্ট) | sylheti | barishal | chattogram।
+     * একবারে একটি active; SharedPreferences-এ থাকে বলে অ্যাপ restart-এও বজায় থাকে।
+     * Live/চ্যাট চালু হলেই Regional হয়ে কার্যকর হয়।
+     */
+    fun regionalLanguage(c: Context): String = RegionalCore.validId(sp(c).getString("regionalLang", "standard") ?: "standard")
+    fun setRegionalLanguage(c: Context, v: String) = sp(c).edit().putString("regionalLang", RegionalCore.validId(v)).apply()
 }

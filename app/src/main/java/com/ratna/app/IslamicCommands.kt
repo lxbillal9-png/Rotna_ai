@@ -1,0 +1,336 @@
+package com.ratna.app
+
+import android.content.Context
+import android.content.Intent
+
+/**
+ * বাংলা ইসলামিক ভয়েস/টেক্সট কমান্ড + RAG (আগে লোকাল DB, তারপর AI)।
+ * বিদ্যমান command flow-তে ছোট hook: MainActivity.sendTyped, OfflineBrain, Persona prompt,
+ * আর Live Voice-এর জন্য islamic_library টুল (Tools.dispatch)।
+ */
+object IslamicCommands {
+
+    /**
+     * কমান্ড বুঝলে কাজ করে বাংলা জবাব দেয়; না বুঝলে null (তখন আগের AI পথই চলবে)।
+     * UI খুলতে হলে Activity context লাগে; service থেকে ডাকলে FLAG_NEW_TASK যোগ হয়।
+     */
+    fun handle(c: Context, raw: String): String? {
+        val cmd = IslamicCore.parse(raw)
+        if (cmd.type == IslamicCore.Cmd.NONE) return null
+        return when (cmd.type) {
+            IslamicCore.Cmd.OPEN_LIBRARY -> {
+                openLibrary(c, null, 0, 0, null)
+                "ইসলামিক লাইব্রেরি খুলে দিলাম। কুরআন, হাদিস, তাফসির ও তিলাওয়াত এখানে পাবেন।"
+            }
+            IslamicCore.Cmd.PLAY_SURAH -> {
+                IslamicDb.ensureBundled(c)
+                val ayah = if (cmd.ayah > 0) cmd.ayah else 1
+                IslamicAudio.playSurah(c, cmd.surah, ayah)
+                openLibrary(c, "reader", cmd.surah, ayah, null)
+                "সূরা ${IslamicCore.SURAH_BN[cmd.surah - 1]} তিলাওয়াত শুরু করলাম" +
+                    (if (cmd.ayah > 0) " $ayah নম্বর আয়াত থেকে" else "") +
+                    "। ক্বারি: ${IslamicAudio.qariName()}।"
+            }
+            IslamicCore.Cmd.READ_MEANING -> {
+                IslamicDb.ensureBundled(c)
+                openLibrary(c, "reader", cmd.surah, 1, null)
+                speakMeaningAsync(c, cmd.surah, 1)
+                "সূরা ${IslamicCore.SURAH_BN[cmd.surah - 1]} খুলে দিলাম, প্রথম আয়াতের অর্থ শোনাচ্ছি।"
+            }
+            IslamicCore.Cmd.AYAH_MEANING -> {
+                IslamicDb.ensureBundled(c)
+                val cur = IslamicAudio.current
+                val surah = if (cmd.surah > 0) cmd.surah else cur?.surah ?: 0
+                val ayah = if (cmd.ayah > 0) cmd.ayah else cur?.ayah ?: 0
+                if (surah == 0 || ayah == 0) {
+                    "কোন আয়াতের অর্থ শুনতে চান? যেমন বলুন: সূরা বাকারা ২৫৫ আয়াতের অর্থ শোনাও।"
+                } else {
+                    openLibrary(c, "reader", surah, ayah, null)
+                    speakMeaningAsync(c, surah, ayah)
+                    "সূরা ${IslamicCore.SURAH_BN[surah - 1]} $surah:$ayah আয়াতের অর্থ শোনাচ্ছি।"
+                }
+            }
+            IslamicCore.Cmd.NEXT_AYAH -> { IslamicAudio.next(c); "পরের আয়াত শোনাচ্ছি।" }
+            IslamicCore.Cmd.PREV_AYAH -> { IslamicAudio.previous(c); "আগের আয়াত শোনাচ্ছি।" }
+            IslamicCore.Cmd.STOP_AUDIO -> { IslamicAudio.stop(c); "পড়া বন্ধ করে দিলাম।" }
+            IslamicCore.Cmd.PAUSE_AUDIO -> { IslamicAudio.pause(); "থামিয়ে দিলাম। আবার চালাতে বলুন 'পড়া চালাও'।" }
+            IslamicCore.Cmd.RESUME_AUDIO -> { IslamicAudio.resume(c); "আবার চালিয়ে দিলাম।" }
+            IslamicCore.Cmd.HADITH -> {
+                IslamicDb.ensureBundled(c)
+                val coll = cmd.collection
+                if (coll != null) {
+                    val idx = IslamicCore.collIndex(coll)
+                    val count = IslamicDb.hadithCount(c, coll)
+                    openLibrary(c, "hadith", 0, 0, coll)
+                    if (count > 0) {
+                        speakHadithAsync(c, coll, cmd.query)
+                        "${IslamicCore.COLL_BN[idx]} খুলে দিলাম ($count entry আছে)।"
+                    } else {
+                        "${IslamicCore.COLL_BN[idx]} এখনো ডাউনলোড করা নেই, তাই হাদিস শোনাতে পারছি না। " +
+                            "লাইব্রেরি খুলে দিলাম — সেখান থেকে একবার ডাউনলোড করলে অফলাইনে চলবে।"
+                    }
+                } else {
+                    openLibrary(c, "hadith", 0, 0, "nawawi")
+                    "হাদিসের পাতা খুলে দিলাম। কোন সংকলন চান বলুন — যেমন 'সহিহ বুখারির হাদিস শোনাও'।"
+                }
+            }
+            IslamicCore.Cmd.OPEN_TAFSIR -> {
+                openLibrary(c, "tafsir", cmd.surah, 0, null)
+                if (cmd.speak) {
+                    val spoken = speakTafsirAsync(c, cmd.surah)
+                    if (spoken) "তাফসির পড়ে শোনাচ্ছি (ডাউনলোড করা edition থেকে; বাংলা তাফসির আগে)।"
+                    else "তাফসিরের পাতা খুলে দিলাম। এখনো কোনো তাফসির pack ডাউনলোড করা নেই, তাই পড়ে শোনাতে পারছি না — " +
+                        "বাংলা তাফসির ইবনে কাসিরসহ কয়েকটি pack পাতা থেকে ডাউনলোড করা যায়।"
+                } else {
+                    "তাফসিরের পাতা খুলে দিলাম। বাংলা তাফসির ইবনে কাসির, আহসানুল বায়ান, আল-মুখতাসারসহ " +
+                        "আরবি ইবনে কাসির/তাবারি pack ডাউনলোড করা যায়।"
+                }
+            }
+            IslamicCore.Cmd.SEARCH -> {
+                openLibrary(c, "search", 0, 0, null, cmd.query)
+                val found = try { ragContext(c, cmd.query) } catch (_: Throwable) { "" }
+                if (found.isBlank())
+                    "ইসলামিক লাইব্রেরিতে সার্চ খুলে দিলাম। লোকাল ভান্ডারে এই বিষয়ে সরাসরি উৎস পাওয়া যায়নি — " +
+                        "হাদিস/তাফসির pack ডাউনলোড করা থাকলে সার্চে আরো ফল আসবে।"
+                else "ইসলামিক লাইব্রেরিতে পাওয়া উৎস:\n$found"
+            }
+            IslamicCore.Cmd.OPEN_COLLECTION -> {
+                IslamicDb.ensureBundled(c)
+                val coll = cmd.collection ?: "nawawi"
+                val idx = IslamicCore.collIndex(coll)
+                val count = IslamicDb.hadithCount(c, coll)
+                openLibrary(c, "hadith", 0, 0, coll)
+                if (count > 0) "${IslamicCore.COLL_BN[idx]} খুলে দিলাম ($count entry, অফলাইন)।" +
+                    if (!IslamicCore.COLL_HAS_BN[idx]) " বাংলা অনুবাদ: Not Available — শুধু আরবি মূল পাঠ আছে।" else ""
+                else "${IslamicCore.COLL_BN[idx]} খুলে দিলাম, তবে এটি এখনো ডাউনলোড করা নেই। " +
+                    "পাতা থেকে একবার ডাউনলোড করলে অফলাইনে চলবে।" +
+                    if (!IslamicCore.COLL_HAS_BN[idx]) " বাংলা অনুবাদ: Not Available — আরবি মূল পাঠই নামবে।" else ""
+            }
+            IslamicCore.Cmd.NEXT_HADITH -> stepHadith(c, cmd.collection, +1)
+            IslamicCore.Cmd.PREV_HADITH -> stepHadith(c, cmd.collection, -1)
+            IslamicCore.Cmd.REPEAT -> {
+                val last = try { IslamicDb.lastHadith(c) } catch (_: Throwable) { null }
+                when {
+                    last != null -> { speakHadith(c, last); "আবার শোনাচ্ছি: ${last.titleBn}।" }
+                    IslamicAudio.current != null -> { IslamicAudio.replay(c); "আবার তিলাওয়াত শোনাচ্ছি।" }
+                    else -> "আগে কিছু পড়া/শোনা হয়নি। বলুন যেমন: 'সূরা ইয়াসিন পড়ো' বা 'রিয়াদুস সালিহিন খুলে দাও'।"
+                }
+            }
+            IslamicCore.Cmd.NONE -> null
+        }
+    }
+
+    private fun openLibrary(c: Context, page: String?, surah: Int, ayah: Int, collection: String?,
+                            query: String? = null) {
+        try {
+            val i = Intent(c, IslamicLibraryActivity::class.java)
+            if (page != null) i.putExtra("page", page)
+            if (surah > 0) i.putExtra("surah", surah)
+            if (ayah > 0) i.putExtra("ayah", ayah)
+            if (collection != null) i.putExtra("collection", collection)
+            if (!query.isNullOrBlank()) i.putExtra("query", query)
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            c.startActivity(i)
+        } catch (_: Throwable) { }
+    }
+
+    private fun speakMeaningAsync(c: Context, surah: Int, ayah: Int) {
+        val app = c.applicationContext
+        IslamicDb.io.execute {
+            if (!IslamicDb.quranReady(app)) IslamicDb.importBundled(app)
+            val a = IslamicDb.ayah(app, surah, ayah) ?: return@execute
+            IslamicDb.touchRecent(app, "ayah", a.ref, a.titleBn)
+            RegionalTts.speak(app, "${a.titleBn}। অর্থ: ${a.bengali}", { })
+        }
+    }
+
+    private fun speakHadithAsync(c: Context, collection: String, query: String) {
+        val app = c.applicationContext
+        IslamicDb.io.execute {
+            val found = IslamicDb.searchHadith(app, query, collection, 1).firstOrNull()
+                ?: IslamicDb.hadithList(app, collection, 1, 0).firstOrNull()
+                ?: return@execute
+            IslamicDb.touchRecent(app, "hadith", found.ref, found.titleBn)
+            val text = if (found.bengali.isNotBlank()) found.bengali
+                else "এই হাদিসের বাংলা অনুবাদ Not Available, আরবি মূল পাঠ পর্দায় দেখুন।"
+            RegionalTts.speak(app, "${found.titleBn}। মান: ${IslamicCore.gradeLabelBn(found.grades)}। $text", { })
+        }
+    }
+
+    private fun speakHadith(c: Context, h: IslamicDb.Hadith) {
+        val app = c.applicationContext
+        IslamicDb.io.execute {
+            IslamicDb.touchRecent(app, "hadith", h.ref, h.titleBn)
+            val text = if (h.bengali.isNotBlank()) h.bengali
+                else "এই হাদিসের বাংলা অনুবাদ Not Available, আরবি মূল পাঠ পর্দায় দেখুন।"
+            val grade = IslamicCore.gradeLabelBn(h.grades)
+            RegionalTts.speak(app, "${h.titleBn}। মান: $grade। $text", { })
+        }
+    }
+
+    /** পরের/আগের হাদিস: শেষ পড়া হাদিস থেকে এগোয়/পেছোয় */
+    private fun stepHadith(c: Context, collection: String?, dir: Int): String {
+        IslamicDb.ensureBundled(c)
+        val last = try { IslamicDb.lastHadith(c) } catch (_: Throwable) { null }
+        val coll = collection ?: last?.collection
+            ?: return "কোন সংকলনের হাদিস? আগে বলুন যেমন: 'রিয়াদুস সালিহিন খুলে দাও' বা 'সহিহ বুখারির হাদিস শোনাও'।"
+        val idx = IslamicCore.collIndex(coll)
+        val name = if (idx >= 0) IslamicCore.COLL_BN[idx] else coll
+        if (IslamicDb.hadithCount(c, coll) == 0) {
+            openLibrary(c, "hadith", 0, 0, coll)
+            return "$name এখনো ডাউনলোড করা নেই, তাই হাদিস শোনাতে পারছি না। লাইব্রেরি খুলে দিলাম — ডাউনলোড করলে অফলাইনে চলবে।"
+        }
+        val base = if (last != null && last.collection == coll) last.number else if (dir > 0) 0.0 else Double.MAX_VALUE
+        val next = if (dir > 0) IslamicDb.hadithNext(c, coll, base)
+            else IslamicDb.hadithPrev(c, coll, base)
+        if (next == null) {
+            return if (dir > 0) "$name-এর শেষ হাদিসে পৌঁছে গেছেন, পরের হাদিস নেই।"
+            else "$name-এর প্রথম হাদিসে আছেন, আগের হাদিস নেই।"
+        }
+        openLibrary(c, "hadith", 0, 0, coll)
+        speakHadith(c, next)
+        return "${if (dir > 0) "পরের" else "আগের"} হাদিস শোনাচ্ছি: ${next.titleBn}" +
+            if (next.bookName.isNotBlank()) " (অধ্যায়: ${next.bookName})" else "" +
+            "। মান: ${IslamicCore.gradeLabelBn(next.grades)}।"
+    }
+
+    /** ডাউনলোড করা তাফসির থেকে বর্তমান/শেষ আয়াতের তাফসির TTS-এ শোনায়; না থাকলে false */
+    private fun speakTafsirAsync(c: Context, surahHint: Int): Boolean {
+        val cur = IslamicAudio.current
+        val surah = when {
+            surahHint in 1..114 -> surahHint
+            cur != null -> cur.surah
+            else -> 1
+        }
+        val ayah = if (cur != null && cur.surah == surah) cur.ayah else 1
+        // বাংলা edition আগে
+        val found = IslamicCore.TAFSIR_ID.firstNotNullOfOrNull { ed ->
+            IslamicDb.tafsir(c, ed, surah, ayah)?.let { ed to it }
+        } ?: return false
+        val (edition, text) = found
+        val name = IslamicCore.TAFSIR_BN[IslamicCore.tafsirIndex(edition)]
+        val app = c.applicationContext
+        IslamicDb.io.execute {
+            RegionalTts.speak(app,
+                "$name। সূরা ${IslamicCore.SURAH_BN[surah - 1]} $surah:$ayah আয়াতের তাফসির: " +
+                    text.take(1500), { })
+        }
+        return true
+    }
+
+    /** Live Voice টুল (islamic_library) — action: open/play_surah/meaning/hadith/stop/next/previous/search */
+    fun tool(c: Context, action: String, surah: Int, ayah: Int, collection: String, query: String): String {
+        return when (action) {
+            "open" -> { openLibrary(c, null, 0, 0, null); "ইসলামিক লাইব্রেরি খোলা হয়েছে" }
+            "play_surah" -> {
+                val s = if (surah in 1..114) surah else IslamicCore.surahByName(query)
+                if (s == 0) "কোন সূরা বুঝতে পারিনি"
+                else {
+                    IslamicDb.ensureBundled(c)
+                    IslamicAudio.playSurah(c, s, if (ayah > 0) ayah else 1)
+                    openLibrary(c, "reader", s, ayah, null)
+                    "সূরা ${IslamicCore.SURAH_BN[s - 1]} তিলাওয়াত শুরু হয়েছে, ক্বারি ${IslamicAudio.qariName()}"
+                }
+            }
+            "meaning" -> {
+                val s = if (surah in 1..114) surah else IslamicCore.surahByName(query)
+                if (s == 0) "কোন সূরা/আয়াত বুঝতে পারিনি"
+                else {
+                    speakMeaningAsync(c, s, if (ayah > 0) ayah else 1)
+                    "অর্থ শোনানো হচ্ছে: সূরা ${IslamicCore.SURAH_BN[s - 1]} $s:${if (ayah > 0) ayah else 1}"
+                }
+            }
+            "hadith" -> {
+                val coll = collection.ifBlank { IslamicCore.collByName(query) ?: "nawawi" }
+                val count = IslamicDb.hadithCount(c, coll)
+                openLibrary(c, "hadith", 0, 0, coll)
+                if (count > 0) {
+                    speakHadithAsync(c, coll, query)
+                    "হাদিস খোলা হয়েছে: $coll ($count entry)"
+                } else "এই সংকলন ($coll) ডাউনলোড করা নেই; লাইব্রেরি খোলা হয়েছে ডাউনলোডের জন্য"
+            }
+            "next_hadith" -> stepHadith(c, collection.ifBlank { null }, +1)
+            "prev_hadith" -> stepHadith(c, collection.ifBlank { null }, -1)
+            "repeat" -> {
+                val last = try { IslamicDb.lastHadith(c) } catch (_: Throwable) { null }
+                if (last != null) { speakHadith(c, last); "আবার শোনানো হচ্ছে: ${last.titleBn}" }
+                else { IslamicAudio.replay(c); "আবার তিলাওয়াত" }
+            }
+            "open_collection" -> {
+                val coll = collection.ifBlank { IslamicCore.collByName(query) ?: "nawawi" }
+                openLibrary(c, "hadith", 0, 0, coll)
+                val count = IslamicDb.hadithCount(c, coll)
+                if (count > 0) "সংকলন খোলা হয়েছে: $coll ($count entry)"
+                else "সংকলন ($coll) ডাউনলোড করা নেই; লাইব্রেরি খোলা হয়েছে ডাউনলোডের জন্য"
+            }
+            "tafsir" -> if (speakTafsirAsync(c, surah)) "তাফসির শোনানো হচ্ছে"
+                else { openLibrary(c, "tafsir", surah, 0, null); "তাফসির pack ডাউনলোড করা নেই; তাফসির পাতা খোলা হয়েছে" }
+            "stop" -> { IslamicAudio.stop(c); "পড়া বন্ধ করা হয়েছে" }
+            "next" -> { IslamicAudio.next(c); "পরের আয়াত" }
+            "previous" -> { IslamicAudio.previous(c); "আগের আয়াত" }
+            "search" -> ragContext(c, query).ifBlank { "লোকাল ইসলামিক DB-তে এই বিষয়ে কিছু পাওয়া যায়নি" }
+            else -> "অজানা action: $action"
+        }
+    }
+    /** লোকাল DB থেকে reference-সহ উৎস-পাঠ (RAG context); না পেলে খালি */
+    fun ragContext(c: Context, query: String): String {
+        if (!IslamicCore.isIslamicQuestion(query) && IslamicCore.searchTerms(query).isEmpty()) return ""
+        return try {
+            if (!IslamicDb.quranReady(c)) {
+                IslamicDb.ensureBundled(c)
+                return ""
+            }
+            val sb = StringBuilder()
+            val ayahs = IslamicDb.searchAyahs(c, query, 4)
+            for (a in ayahs) {
+                sb.append("- কুরআন ${a.titleBn} (জুয ${a.juz}): ${a.arabic}\n  বাংলা অর্থ (মুহিউদ্দীন খান): ${a.bengali}\n")
+            }
+            val hadiths = IslamicDb.searchHadith(c, query, null, 4)
+            for (h in hadiths) {
+                sb.append("- ${h.titleBn}")
+                if (h.bookName.isNotBlank()) sb.append(" (অধ্যায়: ${h.bookName})")
+                sb.append(" [মান: ${IslamicCore.gradeLabelBn(h.grades)}")
+                if (h.grades.isNotBlank()) sb.append(" — ${h.grades}")
+                sb.append("]: ")
+                if (h.bengali.isNotBlank()) sb.append(h.bengali.take(600))
+                else if (h.arabic.isNotBlank()) sb.append(h.arabic.take(600))
+                sb.append("\n")
+            }
+            val tafsirs = IslamicDb.searchTafsir(c, query, 2)
+            for (t in tafsirs) {
+                val edName = IslamicCore.tafsirIndex(t.edition)
+                    .let { if (it >= 0) IslamicCore.TAFSIR_BN[it] else t.edition }
+                sb.append("- তাফসির ($edName) সূরা ${IslamicCore.SURAH_BN[t.surah - 1]} ${t.surah}:${t.ayah}: ")
+                    .append(t.text.take(500)).append("\n")
+            }
+            sb.toString().trim()
+        } catch (_: Throwable) { "" }
+    }
+}
+
+/**
+ * RAG: ইসলাম-বিষয়ক প্রশ্নে আগে লোকাল DB থেকে আসল পাঠ খুঁজে AI prompt-এ reference-সহ দেওয়া হয়।
+ * DB-তে না থাকলে AI-কে স্পষ্ট বলতে নির্দেশ থাকে যে উৎস পাওয়া যায়নি — আয়াত/হাদিস বানানো নিষেধ।
+ */
+object IslamicRag {
+
+    /** Persona prompt-এ যোগ করার ব্লক; ইসলামিক প্রশ্ন না হলে খালি */
+    fun promptBlock(c: Context): String {
+        val lastUser = try {
+            ChatStore.recent(c, 6).lastOrNull { it.role == "user" }?.text.orEmpty()
+        } catch (_: Throwable) { "" }
+        if (lastUser.isBlank() || !IslamicCore.isIslamicQuestion(lastUser)) return ""
+        val ctx = IslamicCommands.ragContext(c, lastUser)
+        return """
+
+ইসলামিক জ্ঞান-ভান্ডার (Ratna Islamic Library, লোকাল DB):
+- ইসলাম-বিষয়ক উত্তরে আগে নিচের লোকাল উৎস ব্যবহার করো এবং প্রতিটি দাবির সঙ্গে সূত্র দাও (সূরা:আয়াত / সংকলন ও হাদিস নম্বর)।
+- কুরআনের আয়াত বা হাদিসের পাঠ নিজে বানাবে না; নিচে যা আছে শুধু সেটাই উদ্ধৃত করবে। নিচে উৎস না থাকলে স্পষ্ট বলবে লোকাল ভান্ডারে পাওয়া যায়নি, তারপর সাধারণ জ্ঞান থেকে সতর্কভাবে উত্তর দেবে — বানানো reference দেবে না।
+ইসলামিক লাইব্রেরির বই-তালিকা: মিশকাতুল মাসাবিহ, রিয়াদুস সালিহিন, আল-আদাবুল মুফরাদ আরবি মূল পাঠ download pack হিসেবে আছে (বাংলা অনুবাদ Not Available); বাংলা তাফসির ইবনে কাসিরসহ তাফসির pack আছে। কোনো বই অ্যাপে না থাকলে সেটা স্পষ্ট বলবে, আছে বলে দাবি করবে না।
+- হাদিসের মান আলাদা করে বলবে: সহিহ / হাসান / দঈফ / অজানা (grading উৎসে না থাকলে অজানা); মতভেদ থাকলে দুই মতই নিরপেক্ষভাবে বলবে, এক পক্ষকে চূড়ান্ত বলে চাপিয়ে দেবে না।
+- লোকাল ভান্ডারে উৎস না থাকলে ঠিক এভাবে বলবে: "লোকাল ইসলামিক ভান্ডারে এই বিষয়ে তথ্য পাওয়া যায়নি।" তারপর প্রয়োজনে সাধারণ জ্ঞান থেকে সতর্ক উত্তর দেবে।
+- আঞ্চলিক ভাষা চালু থাকলে উত্তর সেই ভাষাতেই দেবে, কিন্তু আরবি পাঠ ও reference অপরিবর্তিত রাখবে।
+${if (ctx.isBlank()) "(এই প্রশ্নে লোকাল DB-তে মিল পাওয়া যায়নি — উৎস unavailable বলে স্পষ্ট জানাবে।)" else "লোকাল উৎস:\n$ctx"}
+""".trimIndent()
+    }
+}

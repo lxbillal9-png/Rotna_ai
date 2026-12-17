@@ -11,8 +11,8 @@ android {
         applicationId = "com.ratna.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 33
-        versionName = "5.3"
+        versionCode = 41
+        versionName = "5.5"
         // Redmi 12C ইত্যাদি আধুনিক ফোন arm64; APK ছোট রাখতে শুধু এটি
         ndk { abiFilters += listOf("arm64-v8a") }
     }
@@ -30,6 +30,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    testOptions { unitTests.isReturnDefaultValues = true }
 }
 
 dependencies {
@@ -38,4 +39,7 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     // ব্যাকগ্রাউন্ড এজেন্ট (ব্যাটারি-বান্ধব নির্ধারিত কাজ)
     implementation("androidx.work:work-runtime:2.9.1")
+    // JVM ইউনিট টেস্ট (আঞ্চলিক নমুনা-ডেটাবেস)
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20231013")
 }

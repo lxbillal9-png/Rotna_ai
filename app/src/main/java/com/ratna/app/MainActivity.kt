@@ -201,6 +201,14 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
             }
             chips.addView(chip, Ui.lp(Ui.WRAP, Ui.WRAP).apply { marginEnd = Ui.dp(this@MainActivity, 8) })
         }
+        // ইসলামিক লাইব্রেরি (V40) — বিদ্যমান চিপ-সারিতেই একটি চিপ, ডিজাইন অপরিবর্তিত
+        val islamicChip = Ui.text(this, "ইসলামিক লাইব্রেরি", 13f, Color.WHITE).apply {
+            background = NeonRing(this@MainActivity, oval = false, radiusDp = 18f, strokeDp = 1.2f, fill = RTheme.alpha(Color.WHITE, 0.05f), glow = false,
+                colors = intArrayOf(RTheme.alpha(Neon.cyan, 0.75f), RTheme.alpha(Neon.purple, 0.75f)))
+            setPadding(Ui.dp(this@MainActivity, 14), Ui.dp(this@MainActivity, 8), Ui.dp(this@MainActivity, 14), Ui.dp(this@MainActivity, 8))
+            setOnClickListener { Ui.bounce(it); startActivity(Intent(this@MainActivity, IslamicLibraryActivity::class.java)) }
+        }
+        chips.addView(islamicChip, Ui.lp(Ui.WRAP, Ui.WRAP).apply { marginEnd = Ui.dp(this@MainActivity, 8) })
         val hs = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chips) }
         content.addView(hs, Ui.lp(Ui.MATCH, Ui.WRAP).apply { topMargin = Ui.dp(this@MainActivity, 8) })
 
@@ -337,6 +345,16 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
             addBubble(0, t)
             ChatStore.add(this, "user", t, notify = false)
             ChatStore.add(this, "model", remReply, notify = true)
+            scrollDown()
+            return
+        }
+        // ইসলামিক কমান্ড (সূরা পড়ো/হাদিস শোনাও/পড়া বন্ধ) — লোকাল, AI লাগে না
+        val islamicReply = IslamicCommands.handle(this, t)
+        if (islamicReply != null) {
+            input.setText("")
+            addBubble(0, t)
+            ChatStore.add(this, "user", t, notify = false)
+            ChatStore.add(this, "model", islamicReply, notify = true)
             scrollDown()
             return
         }

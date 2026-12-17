@@ -78,7 +78,8 @@ object MoreTools {
         val idx = Prefs.PERSONA_KEYS.indexOf(mode.lowercase().trim())
         if (idx < 0) return "অজানা ধরন '$mode'। আছে: " + Prefs.PERSONA_KEYS.joinToString(", ")
         Prefs.setPersona(c, idx)
-        return "ঠিক আছে — এখন থেকে " + Prefs.PERSONAS[idx].substringBefore(" (") + " ধরনে কথা বলো। নির্দেশ: " + Persona.styleFor(idx)
+        return "ঠিক আছে — এখন থেকে " + Prefs.PERSONAS[idx].substringBefore(" (") + " ধরনে কথা বলো। নির্দেশ: " + Persona.styleFor(idx) +
+            if (Regional.isActive(c)) " তবে ভাষার রূপে কেন্দ্রীয় আঞ্চলিক ভাষা নীতিই চূড়ান্ত — বাছাই করা আঞ্চলিক ভাষাতেই কথা বলো।" else ""
     }
 
     /** "তোমাকে কে বানিয়েছে, তার ছবি দেখাও" — নির্মাতার ছবি চ্যাটে দেখায় */

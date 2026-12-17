@@ -14,6 +14,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
+      - name: Regional + Banglish tests (JDK only)
+        run: |
+          sh tools/regional_test/run_tests.sh
+          sh tools/banglish_test/run_tests.sh
+      - name: Samples validator (Python)
+        run: python3 tools/validate_samples.py
+      - name: Islamic library tests (JDK + Python)
+        run: sh tools/islamic_test/run_tests.sh
       - name: Build
         id: build
         continue-on-error: true
@@ -32,6 +40,21 @@ jobs:
           echo "=========== লগের শেষ ৮০ লাইন ==========="
           tail -n 80 build.log
           exit 1
+      - name: Unit tests (RegionalSamplesTest; ফল লগে দেখুন)
+        continue-on-error: true
+        run: gradle testDebugUnitTest --console=plain --warning-mode=none > test.log 2>&1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        continue-on-error: true
+        with:
+          name: test-log
+          path: test.log
+          if-no-files-found: ignore
+      - name: Verify APK (regional dictionary assets packaged)
+        run: |
+          ls -l app/build/outputs/apk/debug/app-debug.apk
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -E "assets/regional/(samples_)?(sylheti|barishal|chattogram)\.json"
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -E "assets/islamic/(quran|hadith_bundled)\.tsv\.gz"
       - uses: actions/upload-artifact@v4
         with:
           name: Ratna-APK

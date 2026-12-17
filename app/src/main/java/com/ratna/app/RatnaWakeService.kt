@@ -128,6 +128,11 @@ class RatnaWakeService : Service() {
                 .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
                 .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
                 .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
+            // আঞ্চলিক ভাষা চালু থাকলে শনাক্তকরণে সেই ভাষার কমান্ড/মূল শব্দের biasing (Android 13+)
+            if (Build.VERSION.SDK_INT >= 33) {
+                val bias = Regional.sttBiasWords(this)
+                if (bias.isNotEmpty()) i.putExtra("android.speech.extra.BIASING_STRINGS", bias)
+            }
             r.startListening(i)
         } catch (_: Exception) { cycle(3000) }
     }
