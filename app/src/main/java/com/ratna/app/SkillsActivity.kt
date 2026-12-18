@@ -85,19 +85,19 @@ class SkillsActivity : AppCompatActivity() {
         section("জ্ঞান ও সহায়ক") {
             row("ছবি দেখে বোঝানো", "গ্যালারি থেকে ছবি বেছে দিন — রত্না বাংলায় বুঝিয়ে বলবে") { toHome("pick_image", "1") }
             row("ইসলামিক লাইব্রেরি", "কুরআন, হাদিস ও তিলাওয়াত পড়া/শোনা") {
-                startActivity(Intent(this, IslamicLibraryActivity::class.java))
+                startActivity(Intent(this@SkillsActivity, IslamicLibraryActivity::class.java))
             }
             row("রিমাইন্ডার", "দেখুন, যোগ করুন ও পরিচালনা করুন") {
-                startActivity(Intent(this, AgentCenterActivity::class.java).putExtra("page", "reminders"))
+                startActivity(Intent(this@SkillsActivity, AgentCenterActivity::class.java).putExtra("page", "reminders"))
             }
             row("AI Agent কন্ট্রোল সেন্টার", "স্মৃতি, চ্যাট-ইতিহাস, অটোমেশন, অনুমতি ও অ্যাক্টিভিটি") {
-                startActivity(Intent(this, AgentCenterActivity::class.java))
+                startActivity(Intent(this@SkillsActivity, AgentCenterActivity::class.java))
             }
         }
 
         section("ভাষা ও কথনভঙ্গি") {
             row("আঞ্চলিক ভাষা ও ব্যক্তিত্ব", "Regional Language, কণ্ঠ, Best Friend Mode, Banglish") {
-                startActivity(Intent(this, SettingsActivity::class.java).putExtra("goto", "character"))
+                startActivity(Intent(this@SkillsActivity, SettingsActivity::class.java).putExtra("goto", "character"))
             }
         }
     }
