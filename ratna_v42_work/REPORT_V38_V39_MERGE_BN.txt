@@ -1,0 +1,64 @@
+Ratna V38 + V39 মার্জ রিপোর্ট (Ratna_V38_V39_COMPLETE_FIXED)
+================================================================
+
+গুরুত্বপূর্ণ সততার কথা
+------------------------
+* এই ZIP "build-ready" বলে দাবি করা হচ্ছে না। যে পরিবেশে কাজটি হয়েছে সেখানে Kotlin compiler, Gradle,
+  Android SDK ও ইন্টারনেট ছিল না, তাই `gradle assembleDebug` এবং `gradle testDebugUnitTest` কখনো চালানো হয়নি।
+  প্রথমবার চালাবে GitHub Actions (.github/workflows/build.yml) বা আপনার নিজের মেশিন।
+* আপনার উল্লিখিত "Ratna_V38_V39_Regional_Merged_Patch.zip" আপলোডে ছিল না। আপলোড হয়েছিল দুটি ZIP:
+  Ratna_V38_Regional_Fixed.zip (RegionalCore.java/Regional.kt-সহ সম্পূর্ণ, নতুন ভিত্তি) এবং
+  Ratna_V39_Regional_Samples.zip (পুরোনো ভিত্তি; আলাদা RegionalLang.kt-নির্ভর নকশা)। মার্জ এই দুটি থেকে করা।
+
+মার্জের সিদ্ধান্ত
+-----------------
+* ভিত্তি = V38 (সম্পূর্ণ ও নতুন): RegionalCore.java, Regional.kt, Prefs.regionalLanguage()/setRegionalLanguage(),
+  Settings UI, Live/Chat/Persona, V38 অভিধান (sylheti/barishal/chattogram.json) অক্ষত।
+* V39 থেকে এসেছে শুধু নমুনা-ডেটাবেস অংশ: RegionalSamples.kt (+RegionalSampleCore), samples_*.json, ইউনিট টেস্ট, validator।
+* V39-এর RegionalLang.kt, Prefs.regional()/REGIONAL_IDS ("std/syl/bar/ctg"), V39-এর পুরোনো Persona/BanglishEngine/
+  Settings/Live ফাইল ইচ্ছা করেই নেওয়া হয়নি — নিলে V38-এর RegionalCore-এর সঙ্গে দ্বিতীয়, সাংঘর্ষিক ব্যবস্থা তৈরি হতো।
+* আইডি একটাই: standard | sylheti | barishal | chattogram। নমুনা-ফাইল: assets/regional/samples_<id>.json
+  (V39-এর samples_syl/bar/ctg.json পুনঃনামকরণ, "language" ঘর V38 আইডিতে)।
+
+নতুন ফাইল
+---------
+* app/src/main/java/com/ratna/app/RegionalSamples.kt
+* app/src/main/assets/regional/samples_sylheti.json (76), samples_barishal.json (76), samples_chattogram.json (22)
+* app/src/test/java/com/ratna/app/RegionalSamplesTest.kt
+* tools/validate_samples.py
+* REPORT_V38_V39_MERGE_BN.txt (এই ফাইল)
+
+পরিবর্তিত ফাইল
+---------------
+* PhoneCmd.kt     — parse()-এর শুরুতে ১ লাইন: আঞ্চলিক ভাষা সক্রিয় থাকলে RegionalSamples.phoneCmdFor(...) আগে চেষ্টা;
+                    না মিললে আগের Regional.commandRewrite পথ হুবহু আগের মতো।
+* Regional.kt     — promptBlock()-এ নমুনার বানান-ভেদ/STT-হিন্ট ও কাছাকাছি নমুনা যোগ (ব্যর্থ হলে বাদ, base ব্লক অক্ষত)।
+* app/build.gradle.kts — testOptions + testImplementation(junit 4.13.2, org.json 20231013)।
+* .github/workflows/build.yml — validate_samples.py ধাপ, testDebugUnitTest ধাপ (continue-on-error, লগ আপলোড),
+                    APK-তে samples_*.json প্যাকেজ হয়েছে কি না যাচাই।
+
+API সামঞ্জস্য (পড়ে মিলিয়ে দেখা)
+--------------------------------
+* PhoneCmd.Cmd(tool, args, okText, label="") — RegionalSamples এই কনস্ট্রাক্টরই ডাকে।
+* নমুনার সব command (open_app{name}, press{button=back|home|recents}, scroll{direction,times}, read_screen, tap_text{text})
+  Tools.kt-এর বিদ্যমান tool-নাম ও আর্গুমেন্ট-নামের সঙ্গে মেলানো হয়েছে।
+* Regional.selectedId/isActive/phrase, RegionalCore.isDialect/IDS/validId — সব V38-এ বিদ্যমান।
+* পুরো ট্রিতে ডুপ্লিকেট class/object নেই; RegionalLang-এর কোনো রেফারেন্স নেই (স্ক্রিপ্ট-চেক)।
+
+প্রকৃত ফলাফল
+-------------
+চালানো হয়েছে এবং পাস:
+  * sh tools/regional_test/run_tests.sh  → "Regional tests: 250 passed, 0 failed" (RegionalCore.java JDK 21 দিয়ে কম্পাইল করে)
+  * sh tools/banglish_test/run_tests.sh   → পাস: 196, ফেল: 0
+  * python3 tools/validate_samples.py     → সব যাচাই পাস (174 নমুনা; JSON বৈধ, ডুপ্লিকেট নেই)
+  * RegionalSamplesTest-এর যুক্তির Python অনুবাদ (একই assertion) → সব সত্য
+
+চালানো যায়নি (কোনো ফল দাবি করা হচ্ছে না):
+  * gradle assembleDebug (Kotlin সংকলন সহ সব .kt ফাইল)
+  * gradle testDebugUnitTest (আসল RegionalSamplesTest.kt)
+  * কোনো ডিভাইস/এমুলেটরে চালানো
+
+ডেটার সীমা
+----------
+* নমুনাগুলো কোনো নেটিভ বক্তা যাচাই করেননি (সব verified=false)। চাটগাঁইয়া নমুনা অল্প (22) ও সব confidence=low।
+* Android TTS-এ আলাদা আঞ্চলিক কণ্ঠ নেই (V38-এর নোট বহাল)।

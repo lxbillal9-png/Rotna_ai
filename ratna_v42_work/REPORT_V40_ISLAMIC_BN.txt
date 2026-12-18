@@ -1,0 +1,239 @@
+============================================================
+Ratna AI V40 — Islamic Knowledge Memory & Audio System
+রিপোর্ট (বাংলা) — 2026-12-17
+ভিত্তি: Ratna_V38_V39_COMPLETE_FIXED.zip (আপলোড করা প্রজেক্ট)
+নতুন version: versionCode 40, versionName 5.4
+============================================================
+
+সারসংক্ষেপ (সৎভাবে)
+-------------------
+এই সংস্করণে সম্পূর্ণ কুরআন (আরবি + বাংলা অর্থ) অ্যাপের ভেতরে অফলাইনে
+দেওয়া হয়েছে, ছোট দুটি হাদিস সংকলন bundle করা হয়েছে, বড় হাদিস
+সংকলন ও আরবি তাফসির download pack হিসেবে দেওয়া হয়েছে, আসল ক্বারির
+তিলাওয়াত stream/download করা যায়, বাংলা ভয়েস কমান্ড ও লোকাল DB-ভিত্তিক
+RAG যোগ হয়েছে। যা যাচাই করা মুক্ত উৎসে পাওয়া যায়নি (মিশকাত, রিয়াদুস
+সালিহিন, আদাবুল মুফরাদ, ইবনে কাসির/তাবারি তাফসির, বাংলা তাফসির,
+ধ্রুপদি বইয়ের পূর্ণ পাঠ) তা অ্যাপে নেই এবং অ্যাপের ভেতরেও স্পষ্টভাবে
+"নেই / incomplete" লেখা আছে — সম্পূর্ণ বলে দাবি করা হয়নি।
+কোনো ভুয়া/placeholder কুরআন বা হাদিস পাঠ দেওয়া হয়নি।
+
+বিদ্যমান যা অক্ষত আছে
+---------------------
+- মূল UI design, রং (RTheme), অর্ব/অবতার, চ্যাট, Gemini/provider,
+  API-key settings, phone control, accessibility, chat history,
+  ছেলে/মেয়ে কণ্ঠ, আঞ্চলিক ভাষা (Sylheti/Barishal/Chattogram) — বদলানো হয়নি।
+- পুরোনো ডাটাবেস (ratna_agent.db) একদম ছোঁয়া হয়নি; ইসলামিক ডেটা
+  আলাদা ফাইলে (ratna_islamic.db), তাই migration-এ পুরোনো ডেটা নষ্ট
+  হওয়ার ঝুঁকি নেই।
+- কোনো ফাইল delete করা হয়নি। নতুন dependency যোগ করা হয়নি
+  (Android-এর নিজস্ব SQLite + MediaPlayer + TTS ব্যবহার হয়েছে)।
+- কোনো API key/secret কোথাও বসানো হয়নি।
+
+যা সম্পূর্ণ (যাচাই করা)
+-----------------------
+1. সম্পূর্ণ আল-কুরআন — অফলাইন bundle
+   - 114 সূরা, 6236 আয়াত, 30 জুয — আরবি (Uthmani) + বাংলা অনুবাদ
+     (মুহিউদ্দীন খান) দুটোতেই সংখ্যা যাচাই করা (tools/validate_islamic.py)।
+   - প্রতি সূরার আয়াত-সংখ্যা প্রমিত তালিকার সঙ্গে মিলিয়ে দেখা হয়েছে;
+     কোনো আয়াতের আরবি/বাংলা পাঠ খালি নয়।
+   - সূরা ও জুয অনুযায়ী পড়া, আয়াত ধরে তিলাওয়াত/অর্থ/বুকমার্ক/তাফসির।
+   - নোট: Uthmani edition-এ বেশিরভাগ সূরার প্রথম আয়াতের আগে বিসমিল্লাহ
+     যুক্ত থাকে — পাঠ যেমন প্রকাশিত তেমনই রাখা হয়েছে (শুধু 1:1-এর
+     শুরুর BOM চিহ্ন বাদ)।
+
+2. হাদিস — bundle (অফলাইন)
+   - আরবাইন নববী: 42 হাদিস, আরবি + বাংলা।
+   - ৪০ হাদিসে কুদসি: 40 হাদিস, শুধু আরবি (বাংলা edition dataset-এ
+     নেই — HTTP 404 যাচাই করা; অ্যাপে স্পষ্ট লেখা আছে)।
+
+3. হাদিস — download pack (একবার নামালে অফলাইন)
+   নিচের সংখ্যা 2026-12-17 তারিখে dataset নামিয়ে নিজে গুনে যাচাই করা।
+   "খালি" মানে dataset-এর ওই entry-তে পাঠ খালি আছে — অ্যাপে খালি
+   বলেই দেখানো হয়, বানিয়ে ভরা হয় না।
+   - সহিহ বুখারি: 7589 entry (আরবি খালি 9, বাংলা খালি 60), grading নেই
+   - সহিহ মুসলিম: 7563 entry (খালি 203/203), grading নেই
+   - সুনান আবু দাউদ: 5274 entry (খালি 2/4), grading আছে
+   - জামি আত-তিরমিজি: 3998 entry (খালি 74/103), grading আছে
+   - সুনান আন-নাসাই: 5765 entry (খালি 86/109), grading আছে
+   - সুনান ইবনে মাজাহ: 4343 entry (খালি 5/7), grading আছে
+   - মুয়াত্তা মালিক: 1858 entry (খালি 29/109), grading আছে
+   - অধ্যায় (book/section) নাম, হাদিস নম্বর (দশমিক নম্বরসহ, যেমন 402.2),
+     আরবি পাঠ, বাংলা অনুবাদ সংরক্ষিত থাকে।
+   - grading থাকলে সহিহ/হাসান/দঈফ/মতভেদ/অজানা আলাদা করে দেখানো হয়,
+     কোন আলেমের মত তাও লেখা থাকে। বুখারি/মুসলিম/নববী/কুদসিতে dataset-এ
+     grading নেই বলে "মান দেওয়া নেই" দেখানো হয়।
+
+4. তাফসির — আরবি download pack
+   - তাফসির আল-মুয়াসসার, তাফসির আল-জালালাইন, তাফসির আল-কুরতুবি
+     (প্রতি আয়াতের তাফসির; ডাউনলোডের পর অফলাইনে আয়াতের কার্ড থেকে পড়া যায়)।
+
+5. লোকাল ডাটাবেস ও সার্চ (অফলাইন)
+   - SQLite (FTS4 থাকলে full-text, না থাকলে LIKE fallback)।
+   - বাংলা/আরবি শব্দ, সূরা:আয়াত (যেমন 2:255), হাদিস নম্বর/বিষয় দিয়ে সার্চ।
+   - বাংলা বানান-ভিন্নতা সামলানো হয়েছে (নামাজ/নামায, রোজা-র ভাঙা
+     Unicode রূপ ইত্যাদি)।
+   - বুকমার্ক, সাম্প্রতিক পড়া (Recently Read), চালিয়ে পড়া
+     (Continue Reading), download pack-এর অবস্থা সংরক্ষিত থাকে।
+
+6. অডিও
+   - আসল ক্বারির তিলাওয়াত: মিশারি রাশিদ আল-আফাসি, মাহমুদ খলিল
+     আল-হুসারি, মাহের আল-মুয়াইকলি, সাউদ আশ-শুরাইম (Islamic Network
+     CDN থেকে stream; প্রতিটি edition HTTP 200 যাচাই করা)।
+   - Play/Pause/Resume/Next/Previous/Replay/Stop, গতি 0.75×–1.5×,
+     background playback (foreground service + নোটিফিকেশন নিয়ন্ত্রণ)।
+   - সূরার অডিও ডাউনলোড করে অফলাইনে শোনা যায়।
+   - বাংলা অর্থ ও হাদিস ফোনের নিজস্ব TTS কণ্ঠে পড়া হয় — এটি ক্বারির
+     কণ্ঠ নয়, কণ্ঠ-অনুকরণও নয়; অ্যাপে সেটা লেখা আছে।
+   - বাংলা অনুবাদ-তিলাওয়াতের যাচাই করা অডিও edition পাওয়া যায়নি
+     (AlQuran Cloud-এ bn অডিও edition নেই)।
+
+7. বাংলা ভয়েস/টেক্সট কমান্ড (চ্যাটে লিখলেও, Live Voice টুল দিয়েও)
+   - "রত্না সূরা ইয়াসিন পড়ো", "সূরা বাকারা ২৫৫ আয়াতের অর্থ শোনাও",
+     "সহিহ বুখারির নামাজের হাদিস শোনাও", "তাফসির খুলে দাও",
+     "পরের আয়াত শোনাও", "আগের আয়াত", "পড়া বন্ধ করো", "পড়া চালাও",
+     "ইসলামিক লাইব্রেরি খোলো"।
+   - সংকলন ডাউনলোড না থাকলে রত্না সেটা স্পষ্ট বলে ও লাইব্রেরি খুলে দেয়।
+
+8. RAG (আগে লোকাল উৎস, তারপর AI)
+   - ইসলাম-বিষয়ক প্রশ্নে আগে লোকাল DB থেকে আসল আয়াত/হাদিস খুঁজে
+     reference-সহ AI prompt-এ দেওয়া হয় (চ্যাট ও Live Voice দুটোতেই)।
+   - নির্দেশ থাকে: আয়াত/হাদিস বানানো যাবে না, প্রতিটি উত্তরে সূত্র
+     (সূরা:আয়াত / সংকলন ও নম্বর) দিতে হবে, মান (সহিহ/হাসান/দঈফ/অজানা)
+     আলাদা বলতে হবে, মতভেদ ন্যায্যভাবে বলতে হবে, উৎস না থাকলে
+     "লোকাল ভান্ডারে পাওয়া যায়নি" স্পষ্ট বলতে হবে।
+   - আঞ্চলিক ভাষা চালু থাকলে উত্তর সেই ভাষায়, কিন্তু আরবি পাঠ ও
+     reference অপরিবর্তিত রাখার নির্দেশ আছে।
+
+9. Islamic Library UI
+   - মূল স্ক্রিনের চিপ-সারিতে "ইসলামিক লাইব্রেরি" চিপ (বিদ্যমান ডিজাইনেই)।
+   - আলাদা স্ক্রিনে: কুরআন, হাদিস, তাফসির, বইয়ের তালিকা, Audio,
+     Search, Bookmarks, Recently Read/Continue, উৎস ও লাইসেন্স।
+   - বিদ্যমান theme/রং (RTheme + VaultBg) ব্যবহার করা হয়েছে।
+
+যা incomplete (কারণসহ)
+------------------------
+- মিশকাতুল মাসাবিহ, রিয়াদুস সালিহিন, আল-আদাবুল মুফরাদ: যাচাই করা
+  মুক্ত আরবি+বাংলা dataset পাওয়া যায়নি, তাই পাঠ দেওয়া হয়নি।
+  অ্যাপে বইয়ের তালিকায় অনলাইন সূত্রের লিংক (sunnah.com) আছে।
+- তাফসির ইবনে কাসির, তাফসির আত-তাবারি, বাংলা তাফসির: যাচাই করা মুক্ত
+  পূর্ণ edition পাওয়া যায়নি — দেওয়া হয়নি, দাবিও করা হয়নি।
+- ধ্রুপদি ফিকহ/আকিদা/সিরাহ/সাহাবা/ইতিহাস/দোয়া/আখলাকের বই: আকার ও
+  লাইসেন্সের কারণে পূর্ণ পাঠ bundle হয়নি; তালিকা + সত্য অবস্থা +
+  অনলাইন সূত্রের লিংক দেওয়া হয়েছে (অফলাইন নয়)।
+- বড় হাদিস সংকলন APK-তে bundle নয় (একেকটি আরবি+বাংলা 10–25MB);
+  download pack হিসেবে আছে। ডাউনলোড না করলে সেই পাঠ অফলাইনে নেই —
+  অ্যাপ সেটা স্পষ্ট দেখায়।
+- হাদিস dataset-এ বাংলা অনুবাদকের নাম দেওয়া নেই (সীমাবদ্ধতা);
+  গুরুত্বপূর্ণ হাদিস sunnah.com-এ মিলিয়ে নেওয়ার পরামর্শ অ্যাপে আছে।
+- কিছু হাদিস entry-তে পাঠ খালি (উপরের সংখ্যা দেখুন) — dataset-এরই
+  অবস্থা; খালি বলেই দেখানো হয়।
+- তিলাওয়াত অডিও bundle নয়; stream বা সূরা ধরে ডাউনলোড।
+- আসল ফোনে পরীক্ষা (তিলাওয়াত বাজা, TTS, Live Voice কমান্ড) এই
+  পরিবেশে করা যায়নি — ফোনে যাচাই বাকি।
+
+উৎস ও লাইসেন্স inventory
+-------------------------
+- কুরআন আরবি (quran-uthmani) + বাংলা (bn.bengali, মুহিউদ্দীন খান):
+  AlQuran Cloud API। শর্ত (alquran.cloud/terms-and-conditions): কুরআনের
+  পাঠ freely ব্যবহার/সংরক্ষণ/দেখানো যায়, অপরিবর্তিত রাখতে হবে;
+  অনুবাদের কপিরাইট অনুবাদকের, নামসহ কৃতিত্ব দিতে হবে (অ্যাপে দেওয়া আছে)।
+  Tanzil পাঠ CC BY 3.0, verbatim, tanzil.net-এর লিংকসহ (অ্যাপে আছে)।
+- হাদিস: fawazahmed0/hadith-api (GitHub), jsDelivr CDN। লাইসেন্স:
+  The Unlicense (public domain)। বাংলা অনুবাদকের নাম dataset-এ নেই।
+- আরবি তাফসির: AlQuran Cloud tafsir edition (ar.muyassar, ar.jalalayn,
+  ar.qurtubi)।
+- তিলাওয়াত: Islamic Network CDN (cdn.islamic.network)। শর্ত: ব্যক্তিগত/
+  শিক্ষামূলক ব্যবহারে stream/download; কপিরাইট ক্বারিদের, বাণিজ্যিক
+  পণ্যে তারা সরাতে বলতে পারেন। ক্বারির নাম অ্যাপে দেখানো হয়।
+- বিস্তারিত: app/src/main/assets/islamic/SOURCES.txt
+
+ঠিক কোন ফাইল বদলেছে/যোগ হয়েছে
+--------------------------------
+নতুন ফাইল:
+- app/src/main/java/com/ratna/app/IslamicCore.java (সূরা metadata,
+  কমান্ড পার্সার, grading, ক্বারি/সংকলন তালিকা — pure Java)
+- app/src/main/java/com/ratna/app/IslamicDb.kt (SQLite DB, bundle import,
+  সার্চ, বুকমার্ক/recent, hadith/tafsir download pack)
+- app/src/main/java/com/ratna/app/IslamicAudio.kt (তিলাওয়াত player +
+  background service)
+- app/src/main/java/com/ratna/app/IslamicCommands.kt (বাংলা কমান্ড + RAG)
+- app/src/main/java/com/ratna/app/IslamicLibraryActivity.kt (লাইব্রেরি UI)
+- app/src/main/assets/islamic/quran.tsv.gz (6236 আয়াত, ~738KB)
+- app/src/main/assets/islamic/hadith_bundled.tsv.gz (নববী 42 + কুদসি 40)
+- app/src/main/assets/islamic/SOURCES.txt
+- app/src/test/java/com/ratna/app/IslamicCoreTest.kt
+- tools/islamic_test/IslamicTest.java, tools/islamic_test/run_tests.sh
+- tools/validate_islamic.py
+- REPORT_V40_ISLAMIC_BN.txt (এই রিপোর্ট)
+
+বদলানো ফাইল (ছোট hook, ডিজাইন/ফিচার অপরিবর্তিত):
+- app/src/main/java/com/ratna/app/MainActivity.kt (লাইব্রেরি চিপ +
+  টেক্সট কমান্ড hook)
+- app/src/main/java/com/ratna/app/Persona.kt (RAG prompt ব্লক ×2 +
+  islamic_library টুল ঘোষণা)
+- app/src/main/java/com/ratna/app/Tools.kt (islamic_library dispatch)
+- app/src/main/java/com/ratna/app/OfflineBrain.kt (অফলাইন কমান্ড hook)
+- app/src/main/java/com/ratna/app/RatnaApp.kt (bundle DB pre-warm)
+- app/src/main/AndroidManifest.xml (IslamicLibraryActivity,
+  IslamicAudioService, mediaPlayback permission)
+- app/build.gradle.kts (versionCode 40, versionName 5.4)
+- .github/workflows/build.yml (Islamic test ধাপ + APK asset যাচাই)
+
+Build ও test — আসল ফলাফল
+--------------------------
+- Islamic JVM test: 35 passed, 0 failed
+  (sh tools/islamic_test/run_tests.sh — JDK 17 দিয়ে চালানো)
+- Data validator: OK — 114 সূরা, 6236 আয়াত, 30 জুয, bundle হাদিস
+  নববী=42 কুদসি=40, কুরআনের কোনো পাঠ খালি নয়
+  (python3 tools/validate_islamic.py)
+- আগের test: Regional 250 passed, Banglish 196 passed, samples
+  validator পাস — regression পাওয়া যায়নি।
+- নতুন Kotlin ফাইলগুলো kotlinc 1.9.24 দিয়ে android.jar (API 34)-এর
+  বিরুদ্ধে compile করে যাচাই করা হয়েছে (androidx/app-এর ছোট stub
+  দিয়ে): compile সফল, কোনো error নেই। এই যাচাইয়ে দুটি আসল ভুল
+  ধরা পড়ে ঠিক করা হয়েছে (AlertDialog.setItems-এর type, lambda-র
+  ভেতরে ভুল receiver)।
+- সম্পূর্ণ Gradle assembleDebug এই sandbox-এ চালানো যায়নি: Gradle
+  daemon-এর loopback socket যোগাযোগ sandbox-এ blocked
+  ("Could not receive a message from the daemon") — আগের সংস্করণেও
+  একই সমস্যা ছিল। JDK 17, Gradle 8.7, Android SDK platform 34 ও
+  build-tools নামিয়ে চেষ্টা করা হয়েছে; daemon ছাড়া চালানোর
+  চেষ্টাও একই জায়গায় আটকেছে। তাই APK build সফল বলে দাবি করা
+  হচ্ছে না — GitHub Actions-এ build করে যাচাই করতে হবে (নিচে নির্দেশ)।
+- আসল ফোনে তিলাওয়াত/TTS/Live Voice পরীক্ষা হয়নি (ফোন নেই এই পরিবেশে)।
+
+Termux-এ প্রয়োগের নির্দেশ
+----------------------------
+ZIP-টি ফোনে নামিয়ে:
+  pkg update && pkg install -y unzip openjdk-17 gradle python
+  cd ~/storage/downloads
+  unzip Ratna_V40_Islamic_Library.zip -d RatnaV40
+  cd RatnaV40
+  sh tools/islamic_test/run_tests.sh
+  python3 tools/validate_islamic.py
+APK বানাতে Android SDK লাগবে; ফোনে সহজ পথ GitHub Actions (নিচে)।
+আগের প্রজেক্টে শুধু নতুন ফাইল বসাতে চাইলে উপরের "নতুন ফাইল" তালিকার
+ফাইলগুলো কপি করে বদলানো ফাইলগুলোর hook অংশ মিলিয়ে নিন — পুরো ZIP
+ব্যবহার করাই নিরাপদ।
+
+GitHub Actions নির্দেশ
+------------------------
+1. এই ZIP-এর সব ফাইল repo-তে (https://github.com/lxbillal9-png/Rotna_ai)
+   push করুন (এই রিপোর্টসহ)। credential না থাকায় এখান থেকে push করা হয়নি।
+2. .github/workflows/build.yml নিজে থেকেই চলবে (push বা workflow_dispatch):
+   Regional+Banglish test, samples validator, Islamic test, তারপর
+   gradle assembleDebug, APK-তে regional ও islamic asset আছে কিনা যাচাই,
+   শেষে Ratna-APK artifact।
+3. Actions ট্যাবে build সবুজ হলে artifact থেকে app-debug.apk নামিয়ে
+   ফোনে ইনস্টল করুন। লাল হলে build-log artifact-এর ভুলের লাইন পাঠালে
+   ঠিক করে দেওয়া যাবে।
+4. ফোনে পরীক্ষা: লাইব্রেরি চিপ → সূরা ইয়াসিন → তিলাওয়াত; চ্যাটে লিখুন
+   "সূরা মুলক পড়ো", "পড়া বন্ধ করো"; হাদিস পাতা থেকে একটি সংকলন
+   ডাউনলোড করে অফলাইনে (বিমান মোডে) খুলে দেখুন।
+
+পরের ধাপের পরামর্শ (ঐচ্ছিক)
+------------------------------
+- GitHub Actions build সবুজ হলে ফোনে উপরের পরীক্ষাগুলো করা।
+- মিশকাত/রিয়াদুস সালিহিনের জন্য যাচাই করা মুক্ত বাংলা dataset পেলে
+  একই download-pack কাঠামোতে যোগ করা যাবে।
+- বাংলা তাফসিরের লাইসেন্স-স্পষ্ট edition পেলে তাফসির pack-এ যোগ করা যাবে।

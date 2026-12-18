@@ -1,0 +1,298 @@
+Ratna AI (V37) — প্রথম প্রজেক্ট অডিট রিপোর্ট
+==========================================
+তারিখ: 2026-12-15
+ইনপুট: Ratna_V37_Final_Audit.zip (1.7 MB, 102টি ফাইল)
+নিয়ম মেনে: কোনো ফাইল মোছা হয়নি, UI ডিজাইন বদলানো হয়নি, পুরোনো ফিচার অক্ষত,
+শুধু একটি ছোট ও নিশ্চিত বাগ ঠিক করা হয়েছে। কোনো API Key/Password/Secret এই
+রিপোর্টে নেই।
+
+------------------------------------------------------------
+১. যা পরীক্ষা করা হয়েছে
+------------------------------------------------------------
+- ZIP নিরাপত্তা: path traversal / zip-slip / symlink যাচাই — কোনো সমস্যা পাওয়া যায়নি।
+  মূল আপলোড ফাইল অপরিবর্তিত রাখা হয়েছে; আলাদা original ও working কপিতে কাজ হয়েছে।
+- ফাইল তালিকা (মোট 102টি): Kotlin 58টি, Java 3টি (অ্যাপে 2টি + টেস্টে 1টি),
+  XML 8টি, Gradle Kotlin DSL 3টি, properties 2টি, GitHub workflow 1টি,
+  txt 6টি, MP3 9টি, PNG 5টি, JPG 4টি, TSV 1টি, shell script 1টি, .gitignore 1টি।
+  অ্যাপ সোর্স (Kotlin+Java) মোট প্রায় 12,322 লাইন।
+- সব Kotlin, XML, Gradle (root build.gradle.kts, app/build.gradle.kts,
+  settings.gradle.kts, gradle.properties, gradle-wrapper.properties) এবং
+  AndroidManifest.xml পরীক্ষা করা হয়েছে। Version catalog (libs.versions.toml) নেই।
+- বিশেষভাবে পরীক্ষা: AI Provider (Providers.kt, ProviderChat.kt), Gemini API
+  (GeminiApi.kt, GemSwitch.kt, GemDialog.kt, LiveClient.kt, ChatEngine.kt-এর
+  provider অংশ, KeyVault.kt, Prefs.kt-এর key অংশ), Voice Engine
+  (RatnaLiveService.kt, RatnaWakeService.kt, RatnaAudio.kt, VoiceDemo.kt),
+  Phone Control (PhoneCmd.kt) এবং Accessibility Service (RatnaAccess.kt,
+  accessibility_service_config.xml)।
+- Gradle স্ক্রিপ্টে অস্বাভাবিক/ক্ষতিকর কমান্ড (exec, download, delete ইত্যাদি)
+  খোঁজা হয়েছে — পাওয়া যায়নি। স্ক্রিপ্টগুলো সাধারণ Android/Kotlin সেটআপ।
+- Secret স্ক্যান: হার্ডকোডেড API key-এর পরিচিত প্যাটার্ন (AIza…, sk-…, ghp_…,
+  AKIA…, private key, Bearer literal) কোনো সোর্স/কনফিগ ফাইলে পাওয়া যায়নি।
+  কোডে Log./println ব্যবহার নেই (grep যাচাই), তাই key লগে যাওয়ার প্রমাণ নেই।
+- Manifest-এর সব activity/service/receiver-এর corresponding Kotlin ফাইল আছে।
+- TODO/FIXME/placeholder মন্তব্য পাওয়া যায়নি।
+
+ভালো দিক (প্রমাণসহ):
+- Gemini/provider key URL-এ নয়, header-এ যায় (GeminiApi.kt:48,
+  ChatEngine.kt:59,77, LiveClient.kt:48)।
+- Provider key Android Keystore AES-GCM-এ সংরক্ষিত (Prefs.kt:198-210,
+  KeyVault.kt:33-45); manifest-এ allowBackup="false" (AndroidManifest.xml:44)।
+- মডেল-তালিকা Google থেকে এনে ক্যাশ করা হয়, হার্ডকোডেড নাম শুধু fallback
+  (GeminiApi.kt:44-54, ChatEngine.kt:136-150)।
+- Wake service-এ SpeechRecognizer ঠিকমতো cancel/destroy করা হয়
+  (RatnaWakeService.kt:230-232,239); MP3 player completion/error-এ release হয়
+  (RatnaAudio.kt:27-28,37-41)।
+- Foreground service type manifest ও কোডে মিলে যায় (microphone:
+  RatnaLiveService.kt:162-163, RatnaWakeService.kt:98-99; specialUse:
+  RatnaWatchService.kt:80)।
+
+------------------------------------------------------------
+২. যা পাওয়া গেছে (বাগ / অসম্পূর্ণ / অকার্যকর) — এবার ঠিক করা হয়নি
+------------------------------------------------------------
+নিচেরগুলো শুধু রিপোর্ট করা হলো; "একটি মাত্র বাগ" নিয়মের কারণে এবার বদলানো হয়নি।
+লাইন নম্বর মূল (অপরিবর্তিত) কোড অনুযায়ী।
+
+ক. Build/প্রজেক্ট কাঠামো
+1) gradlew স্ক্রিপ্ট ও gradle-wrapper.jar প্রজেক্টে নেই — শুধু
+   gradle/wrapper/gradle-wrapper.properties আছে (Gradle 8.7 নির্দেশ করে)।
+   ফলে "./gradlew assembleDebug" চলবে না। GitHub Actions workflow
+   (.github/workflows/build.yml) setup-gradle দিয়ে সরাসরি "gradle" চালায়,
+   তাই সেখানে সমস্যা নেই। Termux-এ "pkg install gradle" করে
+   "gradle assembleDebug" চালাতে হবে, অথবা পরের ধাপে wrapper যোগ করতে হবে।
+2) app/build.gradle.kts:14-15 — versionCode 33, versionName "5.3"; প্রজেক্টের
+   নাম V37 হলেও version তথ্য পুরোনো। কার্যকারিতায় সমস্যা নয়, তবে বিভ্রান্তিকর।
+3) AndroidManifest.xml:45 — usesCleartextTraffic="true"। Local provider-এর
+   http সার্ভারের জন্য দরকার হতে পারে, কিন্তু সব হোস্টের জন্য cleartext খোলা থাকে।
+4) Release build debug key দিয়ে সাইন করা (app/build.gradle.kts:25-28) —
+   নিজের ব্যবহারের জন্য ঠিক আছে, Play Store-এর জন্য নয় (মন্তব্যেও তা বলা আছে)।
+
+খ. AI Provider / Gemini
+5) Prefs.kt:80-82 — Keystore encrypt ব্যর্থ হলে Gemini key plain-text হিসেবে
+   SharedPreferences-এ সেভ হয়; অন্য provider-এর ক্ষেত্রে সেভই হয় না
+   (Prefs.kt:198,207)। নীতি দুই রকম। MODE_PRIVATE ও allowBackup=false থাকায়
+   ঝুঁকি সীমিত, তবু অসামঞ্জস্য।
+6) GemDialog.kt:85-96 — key লেখার EditText-এ password variation নেই; বিদ্যমান
+   key খুললেই পুরোটা পর্দায় দেখা যায়, কীবোর্ড শিখে নিতে পারে।
+7) ProviderChat.kt:95-97 — chat() শুধু configured যাচাই করে, consent
+   (Providers.usable, Providers.kt:37) বা offline mode যাচাই করে না। মূল চ্যাট
+   পথে TaskRouter যাচাই করে বলে বর্তমান চ্যাট নিরাপদ; কিন্তু test()/listModels()
+   (ProviderChat.kt:154-211) এই স্তরে consent ছাড়াই key পাঠায়। ডিজাইন-ঝুঁকি।
+8) ProviderChat.kt:41 ও Prefs.kt:217 — Local provider-এ scheme না দিলে http://
+   ধরা হয় এবং local-এর consent সবসময় true। দূরের public সার্ভারের ঠিকানা দিলে
+   চ্যাট-ইতিহাস অনুমতি-প্রশ্ন ছাড়াই সেখানে যেতে পারে; ঠিকানা যাচাই/সতর্কতা নেই।
+9) ChatEngine.kt:468-488 — Gemini ছবি ব্যর্থ হলে prompt তৃতীয় পক্ষের image
+   সার্ভিসে যায়, ব্যবহারকারীকে জানানো হয় না। আবার ChatEngine.kt:491-492 —
+   Gemini key না থাকলে আগেই ফিরে যায়, ফলে "বিনা-চাবির" fallback
+   (ChatEngine.kt:517-518) key-হীন ব্যবহারকারীর জন্য অকার্যকর (অসম্পূর্ণ ফিচার)।
+10) GeminiApi.kt:57-59 — 400/401/403 মানেই BAD_KEY, বাকি সব NET। ফলে 429
+    (কোটা শেষ) বা 500 হলে ব্যবহারকারী "ইন্টারনেট সমস্যা" দেখেন; 403-এর অন্য
+    কারণেও "Key গ্রহণ হয়নি" দেখায়।
+11) ChatEngine.kt:44,133,179,185-187 — thinkingOff/toolsBroken global flag;
+    একবার কোনো মডেল 400 দিলে অ্যাপ রিস্টার্ট না করা পর্যন্ত সব চ্যাটে
+    টুল/thinking বন্ধ থাকে, মডেল বদলালেও ফেরে না।
+12) Timeout জমে দীর্ঘ অপেক্ষা: ChatEngine.kt:149-এ সর্বোচ্চ ৮টি মডেল পরপর
+    চেষ্টা হয় (stream read 45s/call 240s, ChatEngine.kt:37-38); ProviderChat
+    test()-এ মোট প্রায় 6.5 মিনিট পর্যন্ত ব্লক হতে পারে
+    (ProviderChat.kt:26-33,188-211)। Gemini-র timeout হার্ডকোডেড
+    (GeminiApi.kt:16-এ 12s), ব্যবহারকারীর timeout সেটিং শুধু অন্য provider-এ।
+13) ProviderChat.kt:172-176 — test সফল কিনা ঠিক হয় রিপোর্ট-লেখায় "✗" আছে
+    কিনা দেখে; local-এ মডেল-তালিকা ব্যর্থ কিন্তু চ্যাট সফল হলেও "fail" রেকর্ড হয়।
+14) LiveClient.kt:45,47-49,76-82 — connect()-এ closedNotified reset হয় না,
+    পুরোনো socket বন্ধ হয় না; একই instance দ্বিতীয়বার connect করলে onClosed
+    আর আসবে না। বর্তমান caller-রা প্রতিবার নতুন instance বানায় (grep যাচাই),
+    তাই এটি latent (সুপ্ত) বাগ। এছাড়া ws.send()-এর return মান উপেক্ষিত
+    (LiveClient.kt:121-150) — সংযোগ ছিন্ন থাকলে tool-উত্তর নীরবে হারাতে পারে।
+15) GeminiApi.kt:20,27-41 — extractKey ভুল token-কে key ভাবতে পারে বা
+    বন্ধনীতে মোড়া বৈধ key ছাড়তে পারে; বাক্যের শেষের full-stop key-তে জুড়ে
+    যেতে পারে।
+16) অকার্যকর/অব্যবহৃত: Providers.kt:10-20-এর needsKey ফিল্ড কোথাও ব্যবহৃত হয়
+    না; ProviderChat.kt:95-99-এর modelOverride কোনো caller দেয় না।
+    Pagination উপেক্ষিত (ProviderChat.kt:157,162-164; GeminiApi.kt:47)।
+    OpenAI-compat পথে max_tokens/streaming নেই, finish_reason উপেক্ষিত —
+    কাটা উত্তর সম্পূর্ণ বলে দেখাতে পারে (ProviderChat.kt:117,123-150)।
+17) মডেল-নামের বৈধতা (অনুমান, যাচাই হয়নি): Providers.kt:15,
+    ChatEngine.kt:48-49, Prefs.kt:48-52-এর default/preview মডেল নামগুলো
+    বর্তমানে বৈধ কিনা API কল ছাড়া বলা যায় না। মডেল-তালিকা+fallback থাকায়
+    ঝুঁকি কম।
+
+গ. Voice / Phone Control / Accessibility / সাধারণ
+18) সারা প্রজেক্টে প্রায় 99টি খালি catch ব্লক (catch { }) আছে — অনেক জায়গায়
+    ইচ্ছাকৃত (cleanup), কিন্তু আসল ত্রুটি নীরবে হারিয়ে যাওয়ার ঝুঁকি থাকে,
+    ডিবাগ কঠিন হয়।
+19) কম্পাইলার warning (মোট 12টি, baseline ও পরিবর্তিত দুই ক্ষেত্রেই একই):
+    - SelfAnalysis.kt:134,140 — "i == null" শর্ত সবসময় false (মৃত শর্ত)।
+    - BanglishEngine.kt:69, Reminders.kt:294 — redundant initializer।
+    - ChatEngine.kt:189 — অপ্রয়োজনীয় cast; ChatEngine.kt:273 — অপ্রয়োজনীয় !!।
+    - DeviceInfo.kt:31, Diagnostics.kt:86 — অব্যবহৃত parameter।
+    - Deprecated API: AgentCenterActivity.kt:193, GemDialog.kt:127,
+      Tools.kt:227-228 (acceptRingingCall/endCall)।
+20) RatnaAccess.kt-এ AccessibilityNodeInfo recycle করা হয় না (grep-এ recycle
+    নেই)। আধুনিক Android-এ এটি বাধ্যতামূলক নয়, তবে দীর্ঘ ব্যবহারে মেমরি চাপ
+    বাড়তে পারে (অনুমান)।
+21) ic_launcher.xml ও ic_launcher_round.xml হুবহু একই (adaptive icon-এর
+    ক্ষেত্রে স্বাভাবিক, সমস্যা নয়)।
+
+------------------------------------------------------------
+৩. ঠিক করা একটিমাত্র বাগ
+------------------------------------------------------------
+ফাইল: app/src/main/java/com/ratna/app/ProviderChat.kt (baseUrl, LOCAL শাখা)
+আগের লাইন: 41-42
+
+আগে:
+    val u = Prefs.localUrl(c).trim().trimEnd('/')
+    val withScheme = if (u.startsWith("http://") || u.startsWith("https://")) u else "http://$u"
+    if (withScheme.contains("/v1")) withScheme else "$withScheme/v1"
+
+সমস্যা (প্রমাণযোগ্য):
+- হোস্টনেমে "v1" থাকলে (যেমন http://v1server:11434) contains("/v1") সত্য হয়ে
+  যায়, ফলে দরকারি "/v1" যোগ হয় না — অনুরোধ যায় ভুল ঠিকানায়
+  (http://v1server:11434/chat/completions), সার্ভার 404 দিতে পারে।
+- বড় হাতের scheme দিলে (HTTP://192.168.1.10:11434) startsWith মেলে না,
+  ফলে ঠিকানা হয় http://HTTP://192.168.1.10:11434/v1 — সম্পূর্ণ অবৈধ।
+
+পরে:
+    val u = Prefs.localUrl(c).trim().trimEnd('/')
+    val withScheme = if (u.contains("://")) u else "http://$u"
+    // শুধু পথ (path) অংশে "/v1" খুঁজি — হোস্টনেমে "v1" থাকলে (যেমন v1server)
+    // আগের কোড ভুল করে /v1 যোগ করা বাদ দিত, আর বড় হাতের "HTTP://" দিলে ঠিকানা ভেঙে যেত।
+    val path = withScheme.substringAfter("://").substringAfter('/', "")
+    if ("/$path".contains("/v1")) withScheme else "$withScheme/v1"
+
+কেন নিরাপদ: সঠিক ইনপুটে আচরণ একদম আগের মতো থাকে — 11টি কেসে লজিক অনুকরণে
+যাচাই করা হয়েছে। উদাহরণ: "192.168.1.10:11434" → http://192.168.1.10:11434/v1
+(আগের মতো); "http://192.168.1.10:11434/v1" → অপরিবর্তিত;
+"https://host.example/api/v1" → অপরিবর্তিত;
+"http://host:11434/v1beta" ও ".../v1beta/openai" → অপরিবর্তিত;
+শুধু ভুল কেস দুটি ঠিক হয়েছে: "HTTP://192.168.1.10:11434" →
+HTTP://192.168.1.10:11434/v1 এবং "http://v1server:11434" →
+http://v1server:11434/v1।
+
+পরিবর্তিত ফাইলের তালিকা (কোড): শুধু ProviderChat.kt (2 লাইন বদলে 5 লাইন,
+মন্তব্যসহ)। এছাড়া এই REPORT_BN.txt নতুন যোগ করা হয়েছে। আর কোনো ফাইল
+বদলানো/মোছা হয়নি; UI ও পুরোনো ফিচার অক্ষত।
+
+------------------------------------------------------------
+৪. Build Result (সত্যি অবস্থা)
+------------------------------------------------------------
+গুরুত্বপূর্ণ: এই পরিবেশে সম্পূর্ণ Gradle Build ("gradle assembleDebug")
+সফলভাবে চালানো যায়নি — মিথ্যা করে সফল বলা হচ্ছে না। কারণ প্রজেক্টের কোড নয়,
+পরিবেশের সীমাবদ্ধতা:
+
+- পরিবেশে শুরুতে Java/Android SDK ছিল না। সেটআপ করা হয়েছে: Temurin JDK 17,
+  Gradle 8.7 (wrapper properties-এর সংস্করণ অনুযায়ী), Android SDK platform 34
+  ও build-tools 34.0.0। sdkmanager proxy-র কারণে ব্যর্থ হওয়ায় SDK প্যাকেজ
+  সরাসরি ডাউনলোড করে বসানো হয়েছে।
+- Gradle চালালে daemon-এর সঙ্গে যোগাযোগ ব্যর্থ হয়:
+  "Could not receive a message from the daemon" /
+  "Unexpected type tag 109"। যাচাই করে দেখা গেছে এই sandbox-এ direct TCP
+  সংযোগ বন্ধ (other_tcp = Deny), তাই Gradle daemon-এর localhost socket
+  আটকে যায়। খালি ডিরেক্টরিতেও একই ব্যর্থতা হয় — অর্থাৎ এটি প্রজেক্ট-নিরপেক্ষ
+  পরিবেশগত সমস্যা।
+
+বিকল্প যাচাই যা সফল হয়েছে (baseline = মূল কোড, working = ফিক্সসহ কোড):
+1) Kotlin কম্পাইল: kotlinc 1.9.24 (প্রজেক্টের Kotlin সংস্করণ) দিয়ে সব 61টি
+   সোর্স ফাইল (58 Kotlin + 2 Java + aapt2-তৈরি R.java) android.jar ও
+   dependency classpath সহ কম্পাইল — baseline ও working দুটোতেই exit code 0,
+   0 error, একই 12টি warning, 391টি .class ফাইল তৈরি। অর্থাৎ ফিক্সে নতুন
+   কম্পাইল ত্রুটি আসেনি এবং মূল কোডও কম্পাইল হয়।
+2) রিসোর্স/ম্যানিফেস্ট: aapt2 compile (অ্যাপ + সব dependency res) ও aapt2 link
+   সফল (AAPT_LINK_OK) — XML, drawable, adaptive icon, accessibility config ও
+   manifest ঠিক আছে। (Manual link-এ AGP-র বদলে package attribute বসাতে
+   হয়েছে, যা AGP namespace থেকে নিজে করে; প্রজেক্টের manifest বদলানো হয়নি।)
+3) Banglish টেস্ট: tools/banglish_test/run_tests.sh চালানো হয়েছে —
+   পাস 196, ফেল 0।
+4) ফিক্সের লজিক: উপরের 11টি কেসে অনুকরণে যাচাই (সঠিক ইনপুটে আগের আচরণ,
+   ভুল ইনপুটে সংশোধন)।
+5) যা যাচাই হয়নি: dex তৈরি/APK প্যাকেজিং ও ফোনে চালানো। Manual d8 চেষ্টায়
+   d8-এর নিজের internal error (NullPointerException) এসেছে dependency
+   classpath সাজানোর কারণে; এটিকে প্রজেক্টের ত্রুটি বলে দাবি করা হচ্ছে না,
+   আবার APK তৈরি সফলও বলা হচ্ছে না।
+
+আপনার build পথ:
+- GitHub Actions: এই ZIP-এর প্রজেক্ট push করলে .github/workflows/build.yml
+  Gradle 8.7 + JDK 17 দিয়ে assembleDebug চালিয়ে APK artifact দেবে
+  (workflow আগের মতোই আছে, বদলানো হয়নি)।
+- Termux: gradlew নেই বলে "pkg install gradle openjdk-17" করে প্রজেক্ট রুটে
+  "gradle assembleDebug" চালাতে হবে (Android SDK সেটআপও লাগবে)।
+
+------------------------------------------------------------
+৫. সারাংশ
+------------------------------------------------------------
+- প্রজেক্টের কাঠামো ও কোড সামগ্রিকভাবে সুসংগঠিত; secret ফাঁসের প্রমাণ নেই;
+  মূল কোড কম্পাইল হয় (kotlinc যাচাই) এবং Banglish টেস্ট 196/196 পাস।
+- এবার শুধু ProviderChat.kt-এর Local base URL বাগটি ঠিক করা হয়েছে।
+- পরের ধাপের জন্য প্রস্তাব (এবার করা হয়নি): gradle wrapper যোগ করা,
+  GemDialog-এ password variation, Gemini key plain-text fallback সরানো,
+  ProviderChat-এ consent যাচাই, LiveClient পুনঃব্যবহারের latent বাগ,
+  versionCode/versionName হালনাগাদ।
+
+------------------------------------------------------------
+৬. সম্পূরক ফাইন্ডিং (Voice/Phone/Accessibility ও সাধারণ স্ট্যাটিক অডিট)
+------------------------------------------------------------
+নিচেরগুলোও এবার ঠিক করা হয়নি ("একটি মাত্র বাগ" নিয়ম); পরের ধাপের জন্য
+অগ্রাধিকার অনুযায়ী সাজানো। লাইন নম্বর মূল কোড অনুযায়ী।
+
+গুরুতর/সম্ভাব্য কার্যকর বাগ:
+1) RatnaWakeService.kt:143,164-176 — wake-word debounce-এ listening চিরতরে
+   মরে যেতে পারে: ৪ সেকেন্ডের মধ্যে দ্বিতীয়বার "রত্না" শুনলে onWake()
+   early-return করে, কিন্তু check() true থাকে বলে নতুন cycle শুরু হয় না।
+   Notification-এ "শুনছে" দেখালেও আসলে শুনছে না।
+2) RatnaLiveService.kt:121-143 — beginForeground() ডাকা হয় RECORD_AUDIO
+   যাচাইয়ের আগে; startForeground ব্যর্থ হয়ে stopSelf() হলেও onStartCommand
+   এগিয়ে গিয়ে player/connect চালু করে (zombie service ঝুঁকি)। একই ধাঁচ
+   RatnaWakeService.kt:66-79,99-এ।
+3) RatnaAccess.kt:469,720 — প্রতিটি takeScreenshot-এ নতুন
+   single-thread executor তৈরি হয়, shutdown() নেই; প্রতি screenshot-এ
+   একটি করে thread leak হয়। (পরের ধাপের জন্য নিরাপদ ছোট ফিক্সের প্রার্থী:
+   finally-তে exec.shutdown()।)
+4) RatnaLiveService.kt:376,394-398,434,454,514 — live restart race: delayed
+   shutdown generation যাচাই ছাড়া নতুন session বন্ধ করতে পারে; blocking
+   AudioRecord.read/AudioTrack.write interrupt-এ থামে না (timing-নির্ভর, অনুমান)।
+5) RatnaLiveService.kt:414-418 — onDestroy অসম্পূর্ণ: system destroy করলে
+   client/thread/AudioTrack/WakeLock/audio focus cleanup হয় না।
+6) RatnaAccess.kt:46,297-299,571-580 — stale element id: window বদলালে
+   পুরনো coordinate-এ ট্যাপ পড়তে পারে। RatnaAccess.kt:109-115 — keyboard
+   নিজে নেমে গেলে ভুল GLOBAL_ACTION_BACK navigation ঘটাতে পারে।
+7) RatnaNotifService.kt:12-17,33-35 — onNotificationRemoved নেই; মুছে ফেলা
+   notification summary-তে থাকে, duplicate জমে। Notification text Gemini
+   Live-এ যাওয়ায় crafted notification দিয়ে prompt-injection ঝুঁকি (অনুমান)।
+8) RatnaWatchService.kt:53-63 — charging-এ এক লাফে একাধিক threshold পার হলে
+   শুধু সর্বনিম্নটার ঘোষণা বাজে, 100%-এরটা মিস হয়; chargeTalk বন্ধ অবস্থায়
+   charger লাগালে low-warning reset হয় না।
+9) CmdGuard.kt:65 — InterruptedException গিলে ফেলায় interrupt ফ্ল্যাগ হারায়;
+   কমান্ড duplicate চলার ঝুঁকি (পরের ধাপের ছোট ফিক্স প্রার্থী:
+   Thread.currentThread().interrupt())।
+10) VoiceDemo.kt:93-99 — audio পাওয়ার পর connection বন্ধ হলে track leak,
+    কোনো timeout নেই।
+
+Resource leak/threading:
+- RatnaLiveService.kt:446-448 — AEC/NoiseSuppressor/AGC release নেই;
+  :442-444 AudioRecord initialized না হলে release ছাড়া return;
+  :71,287 playQueue unbounded; :186,189 audio focus listener খালি।
+- RatnaWakeService.kt:180 — প্রতিবার নতুন ToneGenerator, release নেই;
+  :77 WakeLock timeout ছাড়া acquire (ব্যাটারি ঝুঁকি)।
+- RatnaAccess.kt:472-476,723-734 — bitmap recycle হয় না, HardwareBuffer
+  leak সম্ভব; :401-404 clipboard fallback আগের clipboard মুছে দেয়।
+- RatnaAudio.kt:20-31 — setDataSource throw করলে afd close হয় না; onError
+  identity যাচাই ছাড়া release করে; prepare() main thread-এ synchronous।
+
+অসম্পূর্ণ/অকার্যকর/মৃত কোড (grep-যাচাইকৃত):
+- অব্যবহৃত ফাংশন 10টি: Tools.kt:116 openApp (+ aliases ম্যাপ 103-110),
+  DeviceInfo.kt:101 wifiSettings, Prefs.kt:182,186,188 পুরোনো memory API,
+  RatnaAccess.kt:176,459,612,715 (waitForPackage/afterTap/typeText/
+  screenshotJpeg), RatnaLiveService.kt:374 isMuted।
+- অব্যবহৃত import 4টি: Diagnostics.kt:6, GemDialog.kt:14,
+  HudBackgroundView.kt:5, Prefs.kt:4।
+- assets/ratna_selfmap.txt:1 পুরোনো তথ্য দেয় ("5.2, কোড 32, 11023 লাইন"),
+  Diagnostics.kt:167-168 সেটাই দেখায় — ডায়াগনস্টিক ভুল তথ্য দেবে।
+- app/build.gradle.kts:24-এর Filament মন্তব্য stale (Filament এখন নেই)।
+- PhoneCmd.kt:64-69 — "type" শুধু English, বাংলা "লেখো X" নেই; URL regex
+  port-সহ ঠিকানা ধরতে পারে না (:39); শুধু "নিচে" বললেই scroll (:21-22)।
+- RatnaWakeService.kt:68,114,125 — bn-BD language pack supported কিনা যাচাই
+  হয় না; START_NOT_STICKY (:80) — system kill করলে wake নিজে ফেরে না।
+- খালি catch মোট 103টি (এক-লাইনে 100 + বহু-লাইনে 2 + কমেন্ট-মাত্র 1);
+  ঝুঁকিপূর্ণ: ChatStore.kt:44,57 (নষ্ট JSON পরে overwrite হতে পারে, অনুমান),
+  MemoryStore.kt:199 (backup ব্যর্থ হলেও মোছা চলতে থাকে),
+  BootReceiver.kt:12,20 (ব্যর্থতার কোনো চিহ্ন থাকে না)।
+- !! মাত্র 2টি (RatnaLiveService.kt:461, ChatEngine.kt:273), দুটোই কার্যত
+  নিরাপদ। TODO/FIXME 0টি। টেস্ট সোর্সসেট নেই (শুধু tools/banglish_test)।

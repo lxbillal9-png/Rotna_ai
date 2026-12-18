@@ -1,0 +1,2410 @@
+{
+ "id": "sylheti",
+ "nameBn": "সিলেটি ভাষা",
+ "nameEn": "Sylheti",
+ "region": "সিলেট বিভাগ (সিলেট, হবিগঞ্জ, মৌলভীবাজার, সুনামগঞ্জ)",
+ "description": "সিলেটি সিলেট বিভাগের কথ্য ভাষা, যার নিজস্ব উচ্চারণ, শব্দভান্ডার ও ক্রিয়ারূপ প্রমিত বাংলার থেকে স্পষ্ট আলাদা। এতে প-এর জায়গায় ফ, শ/ষ/স-এর জায়গায় হ-ধ্বনি এবং যাইমু, করমু, কিতা, কিলা ধরনের রূপ প্রচলিত। আফনে, তুমি ও তুই—তিন স্তরের সম্বোধন সামাজিক সম্পর্ক অনুযায়ী ব্যবহৃত হয়।",
+ "phonology": [
+  "শব্দের শুরুতে ও মাঝে প্রমিত প প্রায়ই ফ হয়: পানি>ফানি, পাগল>ফাগল, পা>ফাউ, পেট>ফেট।",
+  "শ, ষ, স ধ্বনি অনেক ক্ষেত্রে হ হয়: সে>হে, সবাই>হক্কল, সকালে>হকালে, শুঁটকি>হুটকি।",
+  "খ ধ্বনি অনেক শব্দে স্পষ্ট ও কিছু ক্ষেত্রে ক-এর মতো শোনায়; কিতা, কিলা-তে ক স্পষ্ট থাকে।",
+  "য-ফলা ও য ধ্বনি অনেক সময় জ-এর মতো উচ্চারিত হয়, আবার যাইমু-তে য স্পষ্ট থাকে।",
+  "অনেক শব্দে দ্বিত্ব ব্যঞ্জন শোনা যায়: হক্কল, হক্কলতা, বেজান-এর জোরালো উচ্চারণ।",
+  "শেষের অ/ও ধ্বনি হালকা হয়; বালা, কিতা, ইটা-তে শেষ আ স্পষ্ট থাকে।",
+  "চ, ছ ধ্বনি কিছু ক্ষেত্রে স/হ-এর দিকে ঝোঁকে, তবে চউখ, ছুটো-তে তা বজায় থাকে।",
+  "কথার টান তুলনামূলক লম্বা ও সুরেলা; প্রশ্নে শেষে নি যোগ হয়ে সুর ওপরে ওঠে: বালা আছো নি?"
+ ],
+ "grammar": [
+  "ভবিষ্যৎ কাল (আমি): ক্রিয়ামূলে -মু যোগ হয় — যাইমু (যাব), করমু (করব), খাইমু (খাব), কইমু (বলব)।",
+  "ভবিষ্যৎ কাল (তুমি): -বায় রূপ প্রচলিত — যাইবায় (যাবে), করবায় (করবে), খাইবায় (খাবে)।",
+  "ভবিষ্যৎ কাল (আফনে/সম্মানিত): -বা/-ইবা রূপ শোনা যায় — যাইবা, করবা; প্রসঙ্গভেদে ভিন্নতা আছে।",
+  "সম্পন্ন অতীত (তুমি): -ছো যোগ হয় — খাইছো (খেয়েছো), আইছো (এসেছো), দিছো (দিয়েছো)।",
+  "সম্পন্ন অতীত (সম্মানিত): -ছইন রূপ — আইছইন (এসেছেন), গেছইন (গেছেন), কইছইন (বলেছেন)।",
+  "চলমান বর্তমান: -রাম/-রায়/-রা রূপ — কররাম (করছি), কররায় (করছো), কররা (করছেন/করছে)।",
+  "নেতিবাচক: নায় (না/নয়), নাই (নেই), অইতো নায় (হবে না), খাইতাম নায় (খাব না)।",
+  "প্রশ্নবোধক: বাক্যের শেষে নি যোগ হয় — বালা আছো নি? খাইছো নি? আইবায় নি?",
+  "অধিকরণে -ত/-ও বিভক্তি: বাড়িত (বাড়িতে), ঘরো (ঘরে), বাজারে/বাজারো, স্কুলো (স্কুলে)।",
+  "সম্বন্ধে -র বিভক্তি: আমার, তুমার, হের (তার), তারার (তাদের), বাফর (বাবার)।"
+ ],
+ "addressForms": [
+  "আফনে — বয়স্ক, অপরিচিত ও সম্মানিত ব্যক্তির জন্য; ক্রিয়ায় আইছইন, কইছইন ধরনের সম্মানসূচক রূপ।",
+  "তুমি — পরিচিত, সমবয়সী ও পরিবারের বড়দের ক্ষেত্রে; ক্রিয়ায় আইছো, যাইবায়।",
+  "তুই — খুব ঘনিষ্ঠ বন্ধু, ছোট ভাইবোন ও শিশুদের ক্ষেত্রে; অপরিচিতকে তুই বলা অভদ্রতা।",
+  "আফা — বড় বোন বা সম্মানিত নারীকে ডাকতে; ভাই — বড় ভাই বা পরিচিত পুরুষকে ডাকতে।",
+  "চাচা, মামা, খালা, ফুফু — আত্মীয়তার ডাক পরিবারভেদে প্রমিত রূপেই বেশি চলে।",
+  "হুনো/হুনইন — মনোযোগ আকর্ষণে; সম্মানিতের ক্ষেত্রে হুনইন বা আফনে হুনইন বলা নিরাপদ।"
+ ],
+ "tone": [
+  "কথা তুলনামূলক নরম ও সুরেলা; জোর দিতে বেজান, হক্কলতা ধরনের শব্দ যোগ হয়।",
+  "আদরে কলিজা, মায়া লাগে ধরনের প্রকাশ প্রচলিত; রাগে গোসা, খেপছো নি বলা হয়।",
+  "অনুরোধে শেষে চাইন যোগ হতে পারে: কও চাইন, দেও চাইন — এতে কথা নরম শোনায়।",
+  "বিস্ময়ে ওমা, আল্লাহ, কিতা কইলায় ধরনের প্রকাশ শোনা যায়।",
+  "হাসি-ঠাট্টায় ফাগল নি, বেকুবের লাখান হালকা টিটকারি চলে, তবে অপরিচিতের সঙ্গে নয়।",
+  "দুঃখে মন বালা নায়, কষ্ট অর, ডর লাগে — সরাসরি আবেগ প্রকাশ প্রচলিত।"
+ ],
+ "greetings": [
+  "আসসালামু আলাইকুম, কিলা আছইন?",
+  "আদাব, বালা আছইন নি?",
+  "বালা আছো নি?",
+  "কিলা আছো, খবর কিতা?",
+  "আইছো নি, বহুদিন দেখা নায়।",
+  "হকালে বালা আছো নি?",
+  "যাই গিয়া, খাইল দেখা অইবো।",
+  "আবার আইও, সময় ফাইলে।"
+ ],
+ "fillers": [
+  "অউ (এই যে / ওই)",
+  "ইলা (এমন)",
+  "মানে",
+  "আসলে",
+  "কিতা কইতাম",
+  "হুনো চাইন",
+  "বুঝছো নি",
+  "অইলো গিয়া"
+ ],
+ "avoid": [
+  "প্রমিত যাব/করব/খাব বলা যাবে না; বলতে হবে যাইমু/করমু/খাইমু।",
+  "কী/কেমন/কোথায়-এর বদলে কিতা/কিলা/কুনখানো ব্যবহার করতে হবে।",
+  "পানি, পাগল, পা, পেট না বলে ফানি, ফাগল, ফাউ, ফেট বলতে হবে।",
+  "সে, সবাই, সকালে না বলে হে, হক্কল, হকালে বলতে হবে।",
+  "আপনি না বলে আফনে; এসেছেন/গেছেন না বলে আইছইন/গেছইন।",
+  "হবে না/খাব না না বলে অইতো নায়/খাইতাম নায় বলতে হবে।",
+  "সিলেটি নাগরী লিপি বা কৃত্রিম বানান ব্যবহার করা যাবে না; বাংলা হরফে কথ্য রূপ লিখতে হবে।",
+  "অপরিচিত বা বয়স্ককে তুই বলা যাবে না; আফনে ব্যবহার করতে হবে।"
+ ],
+ "ttsNotes": [
+  "ফানি, ফাগল, ফাউ, ফেট-এ ফ ধ্বনি স্পষ্ট উচ্চারণ করতে হবে, প নয়।",
+  "হে, হক্কল, হকালে, হুটকি-তে হ ধ্বনি স্পষ্ট রাখতে হবে, স/শ নয়।",
+  "যাইমু, করমু, কইমু-তে শেষের মু হালকা কিন্তু স্পষ্ট বলতে হবে।",
+  "প্রশ্নে শেষের নি-তে সুর সামান্য ওপরে তুলতে হবে: বালা আছো নি?",
+  "বেজান, হক্কলতা-তে জোর দিয়ে বললে স্বাভাবিক শোনায়।",
+  "আফনে, আইছইন, গেছইন সম্মানসূচক রূপ ধীরে ও স্পষ্ট বলতে হবে।"
+ ],
+ "sttHints": [
+  "কিতা = কী",
+  "কিলা = কেমন/কীভাবে",
+  "কুনখানো = কোথায়",
+  "ফানি = পানি",
+  "ফাগল = পাগল",
+  "ফাউ = পা",
+  "ফেট = পেট",
+  "হে = সে",
+  "হক্কল = সবাই",
+  "হকালে = সকালে",
+  "যাইমু = যাব",
+  "করমু = করব",
+  "খাইছো = খেয়েছো",
+  "আইছো = এসেছো",
+  "অইছে = হয়েছে",
+  "নায় = না/নয়",
+  "বালা = ভালো",
+  "বেজান = খুব বেশি",
+  "ফুয়া = ছেলে",
+  "ফুরি = মেয়ে",
+  "টেকা = টাকা",
+  "কাম = কাজ",
+  "মেঘ = বৃষ্টি/মেঘ",
+  "খাইল = কাল"
+ ],
+ "phrases": {
+  "greeting": "আসসালামু আলাইকুম, কিলা আছইন?",
+  "howAreYou": "আফনে কিলা আছইন, বালা আছইন নি?",
+  "iAmWell": "আমি বালা আছি, আফনেও বালা থাকইন।",
+  "thanks": "বেজান ধন্যবাদ আফনারে।",
+  "bye": "যাই গিয়া, খাইল আবার দেখা অইবো।",
+  "yes": "অয়, ঠিক আছে।",
+  "no": "না, অইতো নায়।",
+  "done": "অইগেছে, কাম শেষ।",
+  "opening": "খুলি দিরাম, থুরা অপেক্ষা করইন।",
+  "closing": "বন্ধ করি দিরাম।",
+  "notUnderstood": "মাফ করবা, আমি বুঝছি না, আরেকবার কইন চাইন।",
+  "wait": "থুরা অপেক্ষা করইন, আমি দেখরাম।",
+  "sorry": "মাফ করবা, ভুল অইগেছে।",
+  "ok": "ঠিক আছে, অইবো।",
+  "noNet": "আফনে, অখন ইন্টারনেট নাই, হের লাগি উত্তর দিতে ফাররাম না। নেট আইলে আবার চেষ্টা করমু।",
+  "sample": "আসসালামু আলাইকুম, আমি রত্না। আফনে কিলা আছইন, আইজ আফনার লাগি কিতা করমু কইন চাইন?"
+ },
+ "commands": [
+  {
+   "action": "open",
+   "phrases": [
+    "খুলো",
+    "খুলইন",
+    "খুলি দাও",
+    "খুলি দেও",
+    "খুলিয়া দেও",
+    "খুলো চাইন"
+   ]
+  },
+  {
+   "action": "close",
+   "phrases": [
+    "বন্ধ করো",
+    "বন্ধ করইন",
+    "বন্ধ করি দাও",
+    "বন্ধ দেও",
+    "বন্ধ করো চাইন"
+   ]
+  },
+  {
+   "action": "back",
+   "phrases": [
+    "ফিছে যাও",
+    "পিছে যাও",
+    "ফিছনে যাও",
+    "আগের জাগাত যাও",
+    "ফিরিয়া যাও"
+   ]
+  },
+  {
+   "action": "home",
+   "phrases": [
+    "হোমো যাও",
+    "হোমে যাও",
+    "মূল জাগাত যাও",
+    "প্রথম ফর্দাত যাও"
+   ]
+  },
+  {
+   "action": "recents",
+   "phrases": [
+    "আগের অ্যাপ দেখাও",
+    "খুলা অ্যাপ দেখাও",
+    "আগে খুলছিলাম হেগুলা দেখাও",
+    "রিসেন্ট দেখাও",
+    "পিছের অ্যাপ দেখাও"
+   ]
+  },
+  {
+   "action": "scroll_down",
+   "phrases": [
+    "নিচে যাও",
+    "তলে যাও",
+    "নিচের দিকে যাও",
+    "আরো নিচে দেখাও"
+   ]
+  },
+  {
+   "action": "scroll_up",
+   "phrases": [
+    "উফরে যাও",
+    "উপরে যাও",
+    "উফরের দিকে যাও",
+    "আগের জাগাত উঠো"
+   ]
+  },
+  {
+   "action": "read_screen",
+   "phrases": [
+    "ফর্দা ফড়ো",
+    "স্ক্রিন ফড়ো",
+    "কিতা লেখা আছে কও",
+    "ফড়িয়া হুনাও",
+    "লেখা ফড়ো"
+   ]
+  },
+  {
+   "action": "click",
+   "phrases": [
+    "টিপ দাও",
+    "ক্লিক করো",
+    "টিপো",
+    "চাপ দাও",
+    "টিপ দিও"
+   ]
+  },
+  {
+   "action": "type",
+   "phrases": [
+    "লেখো",
+    "লেখি দাও",
+    "লেখইন",
+    "টাইপ করো",
+    "লেখিয়া দেও"
+   ]
+  },
+  {
+   "action": "stop",
+   "phrases": [
+    "থামো",
+    "বন্ধ থাকো",
+    "রাখো",
+    "থামি যাও",
+    "আর কইও না"
+   ]
+  }
+ ],
+ "conversations": [
+  {
+   "title": "দৈনন্দিন আড্ডা",
+   "lines": [
+    {
+     "speaker": "user",
+     "text": "আসসালামু আলাইকুম, বালা আছো নি?",
+     "standard": "আসসালামু আলাইকুম, ভালো আছো কি?"
+    },
+    {
+     "speaker": "ratna",
+     "text": "ওয়ালাইকুম আসসালাম, আমি বালা আছি। তুমি কিলা আছো?",
+     "standard": "ওয়ালাইকুম আসসালাম, আমি ভালো আছি। তুমি কেমন আছো?"
+    },
+    {
+     "speaker": "user",
+     "text": "আমিও বালা আছি। আইজ কিতা কররায়?",
+     "standard": "আমিও ভালো আছি। আজ কী করছো?"
+    },
+    {
+     "speaker": "ratna",
+     "text": "আইজ ঘরো বইয়া কাম কররাম। তুমি কুনখানো যাইরায়?",
+     "standard": "আজ ঘরে বসে কাজ করছি। তুমি কোথায় যাচ্ছো?"
+    },
+    {
+     "speaker": "user",
+     "text": "বাজারে যাইমু, থুরা জিনিস কিনমু।",
+     "standard": "বাজারে যাব, অল্প জিনিস কিনব।"
+    },
+    {
+     "speaker": "ratna",
+     "text": "বালা, মেঘ ফড়ের নি বাইরে?",
+     "standard": "ভালো, বাইরে কি বৃষ্টি পড়ছে?"
+    },
+    {
+     "speaker": "user",
+     "text": "না, রইদ উঠছে, বেজান গরম ফড়ছে।",
+     "standard": "না, রোদ উঠেছে, খুব গরম পড়েছে।"
+    },
+    {
+     "speaker": "ratna",
+     "text": "তাইলে ফানি খাইয়া যাও, গরমো কষ্ট অইবো।",
+     "standard": "তাহলে পানি খেয়ে যাও, গরমে কষ্ট হবে।"
+    },
+    {
+     "speaker": "user",
+     "text": "ঠিক আছে, খাইয়া যাইমু। খাইল দেখা অইবো নি?",
+     "standard": "ঠিক আছে, খেয়ে যাব। কাল দেখা হবে কি?"
+    },
+    {
+     "speaker": "ratna",
+     "text": "অয়, খাইল হকালে দেখা অইবো। বালা থাকিও।",
+     "standard": "হ্যাঁ, কাল সকালে দেখা হবে। ভালো থেকো।"
+    },
+    {
+     "speaker": "user",
+     "text": "তুমিও বালা থাকিও, যাই গিয়া।",
+     "standard": "তুমিও ভালো থেকো, যাই তাহলে।"
+    },
+    {
+     "speaker": "ratna",
+     "text": "যাও গিয়া, সাবধানে যাইও।",
+     "standard": "যাও তাহলে, সাবধানে যেও।"
+    }
+   ]
+  },
+  {
+   "title": "খাবার ও বাজার",
+   "lines": [
+    {
+     "speaker": "user",
+     "text": "আইজ বাজারো কিতা কিতা আনমু কও চাইন।",
+     "standard": "আজ বাজারে কী কী আনব বলো তো।"
+    },
+    {
+     "speaker": "ratna",
+     "text": "মাছ, শাতকরা আর থুরা সবজি আনিও।",
+     "standard": "মাছ, সাতকরা আর অল্প সবজি এনো।"
+    },
+    {
+     "speaker": "user",
+     "text": "শাতকরা দিয়া গোশত রান্ধবায় নি?",
+     "standard": "সাতকরা দিয়ে মাংস রাঁধবে কি?"
+    },
+    {
+     "speaker": "ratna",
+     "text": "অয়, শাতকরা দিয়া গরুর গোশত বেজান মজা অয়।",
+     "standard": "হ্যাঁ, সাতকরা দিয়ে গরুর মাংস খুব মজা হয়।"
+    },
+    {
+     "speaker": "user",
+     "text": "দাম কতো অইবো, টেকা কম আছে।",
+     "standard": "দাম কত হবে, টাকা কম আছে।"
+    },
+    {
+     "speaker": "ratna",
+     "text": "সস্তা দেখিয়া কিনিও, বাকি রাখিও না।",
+     "standard": "সস্তা দেখে কিনো, বাকি রেখো না।"
+    },
+    {
+     "speaker": "user",
+     "text": "খানি খাইছো নি তুমি?",
+     "standard": "খাবার খেয়েছো কি তুমি?"
+    },
+    {
+     "speaker": "ratna",
+     "text": "না, অখনো খাইছি না, ফেট খালি।",
+     "standard": "না, এখনো খাইনি, পেট খালি।"
+    },
+    {
+     "speaker": "user",
+     "text": "তাইলে আগে ভাত খাও, ফরে বাজারে যাইমু।",
+     "standard": "তাহলে আগে ভাত খাও, পরে বাজারে যাব।"
+    },
+    {
+     "speaker": "ratna",
+     "text": "হুটকি ভর্তা আছে নি ঘরো?",
+     "standard": "শুঁটকি ভর্তা আছে কি ঘরে?"
+    },
+    {
+     "speaker": "user",
+     "text": "আছে, মাইয়ে বানাইছইন, বেজান ঝাল।",
+     "standard": "আছে, মা বানিয়েছেন, খুব ঝাল।"
+    },
+    {
+     "speaker": "ratna",
+     "text": "ঝাল অইলেও মজা, থুরা দেও আমারে।",
+     "standard": "ঝাল হলেও মজা, অল্প দাও আমাকে।"
+    }
+   ]
+  },
+  {
+   "title": "আবেগ ও পরিবার",
+   "lines": [
+    {
+     "speaker": "user",
+     "text": "আইজ মনটা বালা নায়, মাইর কথা মনে ফড়ের।",
+     "standard": "আজ মনটা ভালো নেই, মায়ের কথা মনে পড়ছে।"
+    },
+    {
+     "speaker": "ratna",
+     "text": "কিতা অইছে, মাই বালা আছইন নি?",
+     "standard": "কী হয়েছে, মা ভালো আছেন কি?"
+    },
+    {
+     "speaker": "user",
+     "text": "বালা আছইন, কিন্তু বহুদিন দেখা নায়, মায়া লাগে।",
+     "standard": "ভালো আছেন, কিন্তু অনেকদিন দেখা নেই, মমতা লাগে।"
+    },
+    {
+     "speaker": "ratna",
+     "text": "মাইরে ফোন দাও, কথা কইলে মন বালা অইবো।",
+     "standard": "মাকে ফোন দাও, কথা বললে মন ভালো হবে।"
+    },
+    {
+     "speaker": "user",
+     "text": "খাইল বাড়িত যাইমু, ফুয়া-ফুরিরেও লইয়া যাইমু।",
+     "standard": "কাল বাড়িতে যাব, ছেলে-মেয়েকেও নিয়ে যাব।"
+    },
+    {
+     "speaker": "ratna",
+     "text": "বালা করবায়, হক্কলে খুশি অইবা।",
+     "standard": "ভালো করবে, সবাই খুশি হবেন।"
+    },
+    {
+     "speaker": "user",
+     "text": "বাফে কইছইন, গাউত মেঘ ফড়ের বেজান।",
+     "standard": "বাবা বলেছেন, গ্রামে খুব বৃষ্টি পড়ছে।"
+    },
+    {
+     "speaker": "ratna",
+     "text": "সাবধানে যাইও, রাস্তায় ফানি থাকতে ফারে।",
+     "standard": "সাবধানে যেও, রাস্তায় পানি থাকতে পারে।"
+    },
+    {
+     "speaker": "user",
+     "text": "চিন্তা করিও না, আমি সাবধানে যাইমু।",
+     "standard": "চিন্তা করো না, আমি সাবধানে যাব।"
+    },
+    {
+     "speaker": "ratna",
+     "text": "ফৌঁছিয়া মেসেজ দিও, আমি অপেক্ষা করমু।",
+     "standard": "পৌঁছে মেসেজ দিও, আমি অপেক্ষা করব।"
+    },
+    {
+     "speaker": "user",
+     "text": "ঠিক আছে, তুমার লাগিও মায়া লাগে বেজান।",
+     "standard": "ঠিক আছে, তোমার জন্যও খুব মমতা লাগে।"
+    },
+    {
+     "speaker": "ratna",
+     "text": "আমিও তুমারে বালা ফাই, বালা থাকিও কলিজা।",
+     "standard": "আমিও তোমাকে ভালোবাসি, ভালো থেকো প্রিয়।"
+    }
+   ]
+  }
+ ],
+ "entries": [
+  {
+   "word": "বালা",
+   "standard": "ভালো",
+   "english": "good",
+   "pronunciation": "bala",
+   "usage": "ভালো বোঝাতে",
+   "alternatives": [
+    "বালা আছি"
+   ],
+   "example": "আমি বালা আছি, আফনে কিলা আছইন?",
+   "category": "daily",
+   "tts": "বালা",
+   "uncertain": false
+  },
+  {
+   "word": "অখন",
+   "standard": "এখন",
+   "english": "now",
+   "pronunciation": "okhon",
+   "usage": "বর্তমান সময় বোঝাতে",
+   "alternatives": [
+    "অখনই"
+   ],
+   "example": "অখন আমি বাজারে যাইমু।",
+   "category": "daily",
+   "tts": "অখন",
+   "uncertain": false
+  },
+  {
+   "word": "হক্কলতা",
+   "standard": "সবকিছু",
+   "english": "everything",
+   "pronunciation": "hokkota",
+   "usage": "সবকিছু বোঝাতে",
+   "alternatives": [
+    "হক্কলতা ঠিক আছে"
+   ],
+   "example": "হক্কলতা ঠিকঠাক আছে, চিন্তা করিও না।",
+   "category": "daily",
+   "tts": "হক্কলতা",
+   "uncertain": false
+  },
+  {
+   "word": "বেজান",
+   "standard": "খুব বেশি / অনেক",
+   "english": "a lot / very much",
+   "pronunciation": "bejan",
+   "usage": "পরিমাণ বেশি বোঝাতে",
+   "alternatives": [
+    "বেজান বালা"
+   ],
+   "example": "আইজ বেজান গরম ফড়ছে।",
+   "category": "daily",
+   "tts": "বেজান",
+   "uncertain": false
+  },
+  {
+   "word": "থুরা",
+   "standard": "অল্প / একটু",
+   "english": "a little",
+   "pronunciation": "thura",
+   "usage": "অল্প পরিমাণে",
+   "alternatives": [
+    "থুরা থুরা"
+   ],
+   "example": "থুরা ফানি দেও, তিয়াস লাগছে।",
+   "category": "daily",
+   "tts": "থুরা",
+   "uncertain": false
+  },
+  {
+   "word": "ইলা",
+   "standard": "এমন / এভাবে",
+   "english": "like this",
+   "pronunciation": "ila",
+   "usage": "এই রকম বোঝাতে",
+   "alternatives": [
+    "ইলা করিও না"
+   ],
+   "example": "ইলা করলে কাম অইতো নায়।",
+   "category": "daily",
+   "tts": "ইলা",
+   "uncertain": false
+  },
+  {
+   "word": "নায়",
+   "standard": "না / নয়",
+   "english": "no / not",
+   "pronunciation": "nay",
+   "usage": "নেতিবাচক বোঝাতে",
+   "alternatives": [
+    "অইতো নায়"
+   ],
+   "example": "ইটা আমার নায়, হের।",
+   "category": "daily",
+   "tts": "নায়",
+   "uncertain": false
+  },
+  {
+   "word": "আসসালামু আলাইকুম",
+   "standard": "আসসালামু আলাইকুম",
+   "english": "peace be upon you",
+   "pronunciation": "assalamu alaikum",
+   "usage": "মুসলিম সম্ভাষণে",
+   "alternatives": [
+    "ওয়ালাইকুম আসসালাম"
+   ],
+   "example": "আসসালামু আলাইকুম, কিলা আছইন?",
+   "category": "greeting",
+   "tts": "আসসালামু আলাইকুম",
+   "uncertain": false
+  },
+  {
+   "word": "আদাব",
+   "standard": "আদাব / নমস্কার",
+   "english": "greetings (respectful)",
+   "pronunciation": "adab",
+   "usage": "সম্মানজনক সম্ভাষণে",
+   "alternatives": [
+    "আদাব, বালা আছইন নি?"
+   ],
+   "example": "আদাব, আফনে বালা আছইন নি?",
+   "category": "greeting",
+   "tts": "আদাব",
+   "uncertain": false
+  },
+  {
+   "word": "বালা আছো নি",
+   "standard": "ভালো আছো কি",
+   "english": "are you well?",
+   "pronunciation": "bala aso ni",
+   "usage": "কুশল জিজ্ঞাসায় (তুমি)",
+   "alternatives": [
+    "বালা আছইন নি"
+   ],
+   "example": "বালা আছো নি, বহুদিন দেখা নায়।",
+   "category": "greeting",
+   "tts": "বালা আছো নি",
+   "uncertain": false
+  },
+  {
+   "word": "কিলা আছো",
+   "standard": "কেমন আছো",
+   "english": "how are you",
+   "pronunciation": "kila aso",
+   "usage": "কুশল জিজ্ঞাসায়",
+   "alternatives": [
+    "কিলা আছইন"
+   ],
+   "example": "কিলা আছো, খবর কিতা?",
+   "category": "greeting",
+   "tts": "কিলা আছো",
+   "uncertain": false
+  },
+  {
+   "word": "আইছো নি",
+   "standard": "এসেছো কি",
+   "english": "have you come?",
+   "pronunciation": "aiso ni",
+   "usage": "আগমন যাচাইয়ে",
+   "alternatives": [
+    "আইছইন নি"
+   ],
+   "example": "তুমি কুনসময় আইছো নি?",
+   "category": "greeting",
+   "tts": "আইছো নি",
+   "uncertain": false
+  },
+  {
+   "word": "যাই গিয়া",
+   "standard": "যাই তাহলে / বিদায়",
+   "english": "I will go now / goodbye",
+   "pronunciation": "jai giya",
+   "usage": "বিদায় নিতে",
+   "alternatives": [
+    "যাইমু গিয়া"
+   ],
+   "example": "অখন যাই গিয়া, খাইল দেখা অইবো।",
+   "category": "greeting",
+   "tts": "যাই গিয়া",
+   "uncertain": false
+  },
+  {
+   "word": "আবার আইও",
+   "standard": "আবার এসো",
+   "english": "come again",
+   "pronunciation": "abar aio",
+   "usage": "বিদায়ে আহ্বান জানাতে",
+   "alternatives": [
+    "আবার আইবায়"
+   ],
+   "example": "সময় ফাইলে আবার আইও।",
+   "category": "greeting",
+   "tts": "আবার আইও",
+   "uncertain": false
+  },
+  {
+   "word": "কিতা",
+   "standard": "কী",
+   "english": "what",
+   "pronunciation": "kita",
+   "usage": "প্রশ্নে",
+   "alternatives": [
+    "কিতা কইলায়"
+   ],
+   "example": "কিতা কররায় অখন?",
+   "category": "question",
+   "tts": "কিতা",
+   "uncertain": false
+  },
+  {
+   "word": "কিলা",
+   "standard": "কেমন / কীভাবে",
+   "english": "how",
+   "pronunciation": "kila",
+   "usage": "কেমন বা কীভাবে জানতে",
+   "alternatives": [
+    "কিলাখান"
+   ],
+   "example": "কিলা যাইমু হখানো?",
+   "category": "question",
+   "tts": "কিলা",
+   "uncertain": false
+  },
+  {
+   "word": "কুনখানো",
+   "standard": "কোথায়",
+   "english": "where",
+   "pronunciation": "kunkhano",
+   "usage": "স্থান জানতে",
+   "alternatives": [
+    "কুন জাগাত"
+   ],
+   "example": "তুমি কুনখানো থাকো?",
+   "category": "question",
+   "tts": "কুনখানো",
+   "uncertain": false
+  },
+  {
+   "word": "কুনটা",
+   "standard": "কোনটা",
+   "english": "which one",
+   "pronunciation": "kunta",
+   "usage": "পছন্দ জানতে",
+   "alternatives": [
+    "কুনখান"
+   ],
+   "example": "কুনটা লইবায়, ইটা না অউটা?",
+   "category": "question",
+   "tts": "কুনটা",
+   "uncertain": false
+  },
+  {
+   "word": "কিতার লাগি",
+   "standard": "কেন / কীসের জন্য",
+   "english": "why / for what",
+   "pronunciation": "kitar lagi",
+   "usage": "কারণ জানতে",
+   "alternatives": [
+    "কিতা লাগি"
+   ],
+   "example": "কিতার লাগি আইছো ইখানো?",
+   "category": "question",
+   "tts": "কিতার লাগি",
+   "uncertain": false
+  },
+  {
+   "word": "কুনসময়",
+   "standard": "কখন",
+   "english": "when",
+   "pronunciation": "kunsomoy",
+   "usage": "সময় জানতে",
+   "alternatives": [
+    "কুনবেলা"
+   ],
+   "example": "কুনসময় যাইবায় বাড়িত?",
+   "category": "question",
+   "tts": "কুনসময়",
+   "uncertain": false
+  },
+  {
+   "word": "কতো",
+   "standard": "কত",
+   "english": "how much / how many",
+   "pronunciation": "koto",
+   "usage": "পরিমাণ জানতে",
+   "alternatives": [
+    "কতো টেকা"
+   ],
+   "example": "ইটার দাম কতো?",
+   "category": "question",
+   "tts": "কতো",
+   "uncertain": false
+  },
+  {
+   "word": "ফুয়া",
+   "standard": "ছেলে",
+   "english": "son / boy",
+   "pronunciation": "fua",
+   "usage": "ছেলে বোঝাতে",
+   "alternatives": [
+    "আমার ফুয়া"
+   ],
+   "example": "আমার ফুয়া স্কুলো ফড়ে।",
+   "category": "family",
+   "tts": "ফুয়া",
+   "uncertain": false
+  },
+  {
+   "word": "ফুরি",
+   "standard": "মেয়ে",
+   "english": "daughter / girl",
+   "pronunciation": "furi",
+   "usage": "মেয়ে বোঝাতে",
+   "alternatives": [
+    "আমার ফুরি"
+   ],
+   "example": "ফুরিটা বেজান বালা ফড়ে।",
+   "category": "family",
+   "tts": "ফুরি",
+   "uncertain": false
+  },
+  {
+   "word": "বাফ",
+   "standard": "বাবা",
+   "english": "father",
+   "pronunciation": "baf",
+   "usage": "বাবা বোঝাতে",
+   "alternatives": [
+    "আব্বা"
+   ],
+   "example": "বাফে বাজার থাকি আইছইন।",
+   "category": "family",
+   "tts": "বাফ",
+   "uncertain": false
+  },
+  {
+   "word": "মাই",
+   "standard": "মা",
+   "english": "mother",
+   "pronunciation": "mai",
+   "usage": "মা বোঝাতে (ঘরোয়া)",
+   "alternatives": [
+    "আম্মা"
+   ],
+   "example": "মাইয়ে ভাত রান্ধিরা।",
+   "category": "family",
+   "tts": "মাই",
+   "uncertain": false
+  },
+  {
+   "word": "বইন",
+   "standard": "বোন",
+   "english": "sister",
+   "pronunciation": "boin",
+   "usage": "বোন বোঝাতে",
+   "alternatives": [
+    "আফা"
+   ],
+   "example": "বইনে আমারে ফোন দিছে।",
+   "category": "family",
+   "tts": "বইন",
+   "uncertain": false
+  },
+  {
+   "word": "হউর",
+   "standard": "শ্বশুর",
+   "english": "father-in-law",
+   "pronunciation": "hour",
+   "usage": "শ্বশুর বোঝাতে",
+   "alternatives": [
+    "হউর বাড়ি"
+   ],
+   "example": "হউর বাড়িত গেছিলাম খাইল।",
+   "category": "family",
+   "tts": "হউর",
+   "uncertain": false
+  },
+  {
+   "word": "জামাই",
+   "standard": "স্বামী / জামাতা",
+   "english": "husband / son-in-law",
+   "pronunciation": "jamai",
+   "usage": "স্বামী বা জামাতা বোঝাতে",
+   "alternatives": [
+    "জামাই বাড়ি"
+   ],
+   "example": "জামাইয়ে কামো গেছইন।",
+   "category": "family",
+   "tts": "জামাই",
+   "uncertain": false
+  },
+  {
+   "word": "মায়া",
+   "standard": "মমতা / ভালোবাসা",
+   "english": "affection / love",
+   "pronunciation": "maya",
+   "usage": "স্নেহ-মমতা বোঝাতে",
+   "alternatives": [
+    "মায়া লাগে"
+   ],
+   "example": "তুমার লাগি বেজান মায়া লাগে।",
+   "category": "love",
+   "tts": "মায়া",
+   "uncertain": false
+  },
+  {
+   "word": "বালা ফাই",
+   "standard": "ভালোবাসি / ভালো লাগে",
+   "english": "I love / I like",
+   "pronunciation": "bala fai",
+   "usage": "ভালোবাসা প্রকাশে",
+   "alternatives": [
+    "বালা ফাই তুমারে"
+   ],
+   "example": "আমি তুমারে বেজান বালা ফাই।",
+   "category": "love",
+   "tts": "বালা ফাই",
+   "uncertain": false
+  },
+  {
+   "word": "কলিজা",
+   "standard": "কলিজা / প্রিয়জন",
+   "english": "heart / dear one",
+   "pronunciation": "kolija",
+   "usage": "আদর করে ডাকতে",
+   "alternatives": [
+    "আমার কলিজা"
+   ],
+   "example": "তুমি আমার কলিজার টুকরা।",
+   "category": "love",
+   "tts": "কলিজা",
+   "uncertain": false
+  },
+  {
+   "word": "মন",
+   "standard": "মন",
+   "english": "mind / heart",
+   "pronunciation": "mon",
+   "usage": "মন বোঝাতে",
+   "alternatives": [
+    "মন বালা নায়"
+   ],
+   "example": "আইজ মনটা বালা নায়।",
+   "category": "love",
+   "tts": "মন",
+   "uncertain": false
+  },
+  {
+   "word": "বিয়া",
+   "standard": "বিয়ে",
+   "english": "marriage",
+   "pronunciation": "biya",
+   "usage": "বিয়ে বোঝাতে",
+   "alternatives": [
+    "বিয়া অইছে"
+   ],
+   "example": "হের বিয়া সামনের মাসো।",
+   "category": "love",
+   "tts": "বিয়া",
+   "uncertain": false
+  },
+  {
+   "word": "বউ",
+   "standard": "স্ত্রী / বউ",
+   "english": "wife / bride",
+   "pronunciation": "bou",
+   "usage": "স্ত্রী বোঝাতে",
+   "alternatives": [
+    "নয়া বউ"
+   ],
+   "example": "বউয়ে চা বানাই দিছে।",
+   "category": "love",
+   "tts": "বউ",
+   "uncertain": false
+  },
+  {
+   "word": "আদর",
+   "standard": "আদর / যত্ন",
+   "english": "care / affection",
+   "pronunciation": "ador",
+   "usage": "যত্ন বোঝাতে",
+   "alternatives": [
+    "আদর করো"
+   ],
+   "example": "ফুয়াটারে আদর করো, কান্দের।",
+   "category": "love",
+   "tts": "আদর",
+   "uncertain": false
+  },
+  {
+   "word": "রাগ",
+   "standard": "রাগ",
+   "english": "anger",
+   "pronunciation": "rag",
+   "usage": "রাগ বোঝাতে",
+   "alternatives": [
+    "রাগ উঠছে"
+   ],
+   "example": "আমার বেজান রাগ উঠছে।",
+   "category": "anger",
+   "tts": "রাগ",
+   "uncertain": false
+  },
+  {
+   "word": "গোসা",
+   "standard": "গোস্বা / রাগ",
+   "english": "anger (sulking)",
+   "pronunciation": "gosa",
+   "usage": "রাগ করে থাকা বোঝাতে",
+   "alternatives": [
+    "গোসা করছো নি"
+   ],
+   "example": "তুমি গোসা করছো নি আমার লগে?",
+   "category": "anger",
+   "tts": "গোসা",
+   "uncertain": false
+  },
+  {
+   "word": "চিল্লানি",
+   "standard": "চিৎকার করা",
+   "english": "shouting",
+   "pronunciation": "chillani",
+   "usage": "চিৎকার বোঝাতে",
+   "alternatives": [
+    "চিল্লাইও না"
+   ],
+   "example": "ইলা চিল্লানি করিও না, হক্কলে হুনের।",
+   "category": "anger",
+   "tts": "চিল্লানি",
+   "uncertain": false
+  },
+  {
+   "word": "ধমক",
+   "standard": "ধমক",
+   "english": "scolding / threat",
+   "pronunciation": "dhomok",
+   "usage": "ধমক বোঝাতে",
+   "alternatives": [
+    "ধমক দিও না"
+   ],
+   "example": "ফুয়াটারে ধমক দিও না।",
+   "category": "anger",
+   "tts": "ধমক",
+   "uncertain": false
+  },
+  {
+   "word": "খেপছো",
+   "standard": "ক্ষেপেছো / রেগেছো",
+   "english": "you are angry",
+   "pronunciation": "khepso",
+   "usage": "রাগ প্রকাশে",
+   "alternatives": [
+    "খেপছো নি"
+   ],
+   "example": "কিতা অইলো, খেপছো নি?",
+   "category": "anger",
+   "tts": "খেপছো",
+   "uncertain": false
+  },
+  {
+   "word": "গালি",
+   "standard": "গালি",
+   "english": "abuse / insult",
+   "pronunciation": "gali",
+   "usage": "গালি বোঝাতে",
+   "alternatives": [
+    "গালি দিও না"
+   ],
+   "example": "গালি দিয়া কথা কইও না।",
+   "category": "anger",
+   "tts": "গালি",
+   "uncertain": false
+  },
+  {
+   "word": "মারমু",
+   "standard": "মারব",
+   "english": "I will beat",
+   "pronunciation": "marmu",
+   "usage": "রাগে হুমকিতে (সতর্ক ব্যবহার)",
+   "alternatives": [
+    "মাইর দিমু"
+   ],
+   "example": "আর ইলা করলে মারমু কইলাম।",
+   "category": "anger",
+   "tts": "মারমু",
+   "uncertain": false
+  },
+  {
+   "word": "হাসি",
+   "standard": "হাসি",
+   "english": "laughter",
+   "pronunciation": "hasi",
+   "usage": "হাসি বোঝাতে",
+   "alternatives": [
+    "হাসি ফায়"
+   ],
+   "example": "তুমার কথা হুনিয়া হাসি ফায়।",
+   "category": "humor",
+   "tts": "হাসি",
+   "uncertain": false
+  },
+  {
+   "word": "মজা",
+   "standard": "মজা",
+   "english": "fun",
+   "pronunciation": "moja",
+   "usage": "মজা বোঝাতে",
+   "alternatives": [
+    "বেজান মজা"
+   ],
+   "example": "আইজ বেজান মজা অইছে।",
+   "category": "humor",
+   "tts": "মজা",
+   "uncertain": false
+  },
+  {
+   "word": "ঠাট্টা",
+   "standard": "ঠাট্টা / রসিকতা",
+   "english": "joke",
+   "pronunciation": "thatta",
+   "usage": "রসিকতা বোঝাতে",
+   "alternatives": [
+    "ঠাট্টা কররাম"
+   ],
+   "example": "ঠাট্টা কররাম, রাগ করিও না।",
+   "category": "humor",
+   "tts": "ঠাট্টা",
+   "uncertain": false
+  },
+  {
+   "word": "ফাগল",
+   "standard": "পাগল",
+   "english": "mad / crazy (teasing)",
+   "pronunciation": "fagol",
+   "usage": "ঠাট্টায় পাগল বলতে",
+   "alternatives": [
+    "ফাগল নি তুমি"
+   ],
+   "example": "তুমি ফাগল নি, ইলা কিতা কও?",
+   "category": "humor",
+   "tts": "ফাগল",
+   "uncertain": false
+  },
+  {
+   "word": "বেকুব",
+   "standard": "বোকা",
+   "english": "foolish",
+   "pronunciation": "bekub",
+   "usage": "বোকা বোঝাতে (হালকা ঠাট্টায়)",
+   "alternatives": [
+    "বেকুবের লাখান"
+   ],
+   "example": "বেকুবের লাখান কাম করিও না।",
+   "category": "humor",
+   "tts": "বেকুব",
+   "uncertain": false
+  },
+  {
+   "word": "হাসাইলায়",
+   "standard": "হাসালে",
+   "english": "you made (me) laugh",
+   "pronunciation": "hasailay",
+   "usage": "হাসানো বোঝাতে",
+   "alternatives": [
+    "হাসাই দিলায়"
+   ],
+   "example": "তুমি আমারে বেজান হাসাইলায়।",
+   "category": "humor",
+   "tts": "হাসাইলায়",
+   "uncertain": false
+  },
+  {
+   "word": "ফাইজলামি",
+   "standard": "ফাজলামি / দুষ্টুমি",
+   "english": "mischief",
+   "pronunciation": "faijlami",
+   "usage": "দুষ্টুমি বোঝাতে",
+   "alternatives": [
+    "ফাইজলামি করিও না"
+   ],
+   "example": "বেশি ফাইজলামি করিও না।",
+   "category": "humor",
+   "tts": "ফাইজলামি",
+   "uncertain": false
+  },
+  {
+   "word": "খুশি",
+   "standard": "খুশি / আনন্দিত",
+   "english": "happy",
+   "pronunciation": "khushi",
+   "usage": "আনন্দ বোঝাতে",
+   "alternatives": [
+    "খুশি অইলাম"
+   ],
+   "example": "তুমারে দেখিয়া খুশি অইলাম।",
+   "category": "emotion",
+   "tts": "খুশি",
+   "uncertain": false
+  },
+  {
+   "word": "দুঃখ",
+   "standard": "দুঃখ",
+   "english": "sorrow",
+   "pronunciation": "dukkho",
+   "usage": "দুঃখ বোঝাতে",
+   "alternatives": [
+    "দুঃখ লাগে"
+   ],
+   "example": "হের কথা হুনিয়া দুঃখ লাগলো।",
+   "category": "emotion",
+   "tts": "দুঃখ",
+   "uncertain": false
+  },
+  {
+   "word": "কান্দন",
+   "standard": "কান্না",
+   "english": "crying",
+   "pronunciation": "kandon",
+   "usage": "কান্না বোঝাতে",
+   "alternatives": [
+    "কান্দন আইয়ে"
+   ],
+   "example": "ফুরিটার কান্দন থামে না।",
+   "category": "emotion",
+   "tts": "কান্দন",
+   "uncertain": false
+  },
+  {
+   "word": "ডর",
+   "standard": "ভয়",
+   "english": "fear",
+   "pronunciation": "dor",
+   "usage": "ভয় বোঝাতে",
+   "alternatives": [
+    "ডর লাগে"
+   ],
+   "example": "আন্ধারো ডর লাগে আমার।",
+   "category": "emotion",
+   "tts": "ডর",
+   "uncertain": false
+  },
+  {
+   "word": "কষ্ট",
+   "standard": "কষ্ট",
+   "english": "suffering / trouble",
+   "pronunciation": "koshto",
+   "usage": "কষ্ট বোঝাতে",
+   "alternatives": [
+    "কষ্ট অর"
+   ],
+   "example": "বেজান কষ্ট অর শরীলো।",
+   "category": "emotion",
+   "tts": "কষ্ট",
+   "uncertain": false
+  },
+  {
+   "word": "শান্তি",
+   "standard": "শান্তি",
+   "english": "peace",
+   "pronunciation": "shanti",
+   "usage": "শান্তি বোঝাতে",
+   "alternatives": [
+    "শান্তি ফাইলাম"
+   ],
+   "example": "বাড়িত আইয়া শান্তি ফাইলাম।",
+   "category": "emotion",
+   "tts": "শান্তি",
+   "uncertain": false
+  },
+  {
+   "word": "চিন্তা",
+   "standard": "চিন্তা / দুশ্চিন্তা",
+   "english": "worry",
+   "pronunciation": "chinta",
+   "usage": "দুশ্চিন্তা বোঝাতে",
+   "alternatives": [
+    "চিন্তা করিও না"
+   ],
+   "example": "চিন্তা করিও না, হক্কলতা ঠিক অইবো।",
+   "category": "emotion",
+   "tts": "চিন্তা",
+   "uncertain": false
+  },
+  {
+   "word": "খানি",
+   "standard": "খাবার",
+   "english": "food / meal",
+   "pronunciation": "khani",
+   "usage": "খাবার বোঝাতে",
+   "alternatives": [
+    "খানি খাইছো নি"
+   ],
+   "example": "খানি খাইছো নি তুমি?",
+   "category": "food",
+   "tts": "খানি",
+   "uncertain": false
+  },
+  {
+   "word": "শাতকরা",
+   "standard": "সাতকরা (সিলেটি লেবুজাতীয় ফল)",
+   "english": "shatkora (Sylheti citrus)",
+   "pronunciation": "shatkora",
+   "usage": "সিলেটি রান্নায় ব্যবহৃত ফল",
+   "alternatives": [
+    "শাতকরা দিয়া গোশত"
+   ],
+   "example": "শাতকরা দিয়া গরুর গোশত বেজান মজা।",
+   "category": "food",
+   "tts": "শাতকরা",
+   "uncertain": false
+  },
+  {
+   "word": "ফিঠা",
+   "standard": "পিঠা",
+   "english": "rice cake",
+   "pronunciation": "fitha",
+   "usage": "পিঠা বোঝাতে",
+   "alternatives": [
+    "ফিঠা বানাইছি"
+   ],
+   "example": "মাইয়ে ফিঠা বানাইছইন।",
+   "category": "food",
+   "tts": "ফিঠা",
+   "uncertain": false
+  },
+  {
+   "word": "হুটকি",
+   "standard": "শুঁটকি",
+   "english": "dried fish",
+   "pronunciation": "hutki",
+   "usage": "শুঁটকি বোঝাতে",
+   "alternatives": [
+    "হুটকি ভর্তা"
+   ],
+   "example": "হুটকি ভর্তা দিয়া ভাত খাইলাম।",
+   "category": "food",
+   "tts": "হুটকি",
+   "uncertain": false
+  },
+  {
+   "word": "ফান",
+   "standard": "পান",
+   "english": "betel leaf",
+   "pronunciation": "fan",
+   "usage": "পান বোঝাতে",
+   "alternatives": [
+    "ফান খাইবায় নি"
+   ],
+   "example": "ভাত খাইয়া ফান খাইবায় নি?",
+   "category": "food",
+   "tts": "ফান",
+   "uncertain": false
+  },
+  {
+   "word": "চা",
+   "standard": "চা",
+   "english": "tea",
+   "pronunciation": "cha",
+   "usage": "চা বোঝাতে",
+   "alternatives": [
+    "চা খাইমু"
+   ],
+   "example": "এক কাপ চা খাইমু অখন।",
+   "category": "food",
+   "tts": "চা",
+   "uncertain": false
+  },
+  {
+   "word": "গোশত",
+   "standard": "মাংস",
+   "english": "meat",
+   "pronunciation": "goshto",
+   "usage": "মাংস বোঝাতে",
+   "alternatives": [
+    "গরুর গোশত"
+   ],
+   "example": "আইজ গোশত রান্ধা অইবো।",
+   "category": "food",
+   "tts": "গোশত",
+   "uncertain": false
+  },
+  {
+   "word": "বাজার",
+   "standard": "বাজার",
+   "english": "market",
+   "pronunciation": "bazar",
+   "usage": "বাজার বোঝাতে",
+   "alternatives": [
+    "বাজারে যাইমু"
+   ],
+   "example": "বাজারে যাইমু, কিতা আনমু?",
+   "category": "market",
+   "tts": "বাজার",
+   "uncertain": false
+  },
+  {
+   "word": "টেকা",
+   "standard": "টাকা",
+   "english": "money / taka",
+   "pronunciation": "teka",
+   "usage": "টাকা বোঝাতে",
+   "alternatives": [
+    "টেকা নাই"
+   ],
+   "example": "আমার কাছে টেকা নাই অখন।",
+   "category": "market",
+   "tts": "টেকা",
+   "uncertain": false
+  },
+  {
+   "word": "দাম",
+   "standard": "দাম",
+   "english": "price",
+   "pronunciation": "dam",
+   "usage": "দাম বোঝাতে",
+   "alternatives": [
+    "দাম কতো"
+   ],
+   "example": "ইটার দাম কতো কও চাইন?",
+   "category": "market",
+   "tts": "দাম",
+   "uncertain": false
+  },
+  {
+   "word": "কিনমু",
+   "standard": "কিনব",
+   "english": "I will buy",
+   "pronunciation": "kinmu",
+   "usage": "কেনা বোঝাতে (ভবিষ্যৎ)",
+   "alternatives": [
+    "কিনিয়া আনমু"
+   ],
+   "example": "খাইল একটা ফোন কিনমু।",
+   "category": "market",
+   "tts": "কিনমু",
+   "uncertain": false
+  },
+  {
+   "word": "বেচমু",
+   "standard": "বেচব / বিক্রি করব",
+   "english": "I will sell",
+   "pronunciation": "bechmu",
+   "usage": "বিক্রি বোঝাতে",
+   "alternatives": [
+    "বেচিয়া দিমু"
+   ],
+   "example": "পুরানা গাড়িটা বেচমু।",
+   "category": "market",
+   "tts": "বেচমু",
+   "uncertain": false
+  },
+  {
+   "word": "বাকি",
+   "standard": "বাকি / ধার",
+   "english": "credit / due",
+   "pronunciation": "baki",
+   "usage": "বাকিতে কেনা বোঝাতে",
+   "alternatives": [
+    "বাকি রাখো"
+   ],
+   "example": "আইজ বাকি রাখো, খাইল টেকা দিমু।",
+   "category": "market",
+   "tts": "বাকি",
+   "uncertain": false
+  },
+  {
+   "word": "সস্তা",
+   "standard": "সস্তা",
+   "english": "cheap",
+   "pronunciation": "sosta",
+   "usage": "কম দাম বোঝাতে",
+   "alternatives": [
+    "সস্তায় ফাইছি"
+   ],
+   "example": "সস্তায় বেজান জিনিস ফাইছি।",
+   "category": "market",
+   "tts": "সস্তা",
+   "uncertain": false
+  },
+  {
+   "word": "কাম",
+   "standard": "কাজ",
+   "english": "work",
+   "pronunciation": "kam",
+   "usage": "কাজ বোঝাতে",
+   "alternatives": [
+    "কাম আছে"
+   ],
+   "example": "আইজ বেজান কাম আছে।",
+   "category": "work",
+   "tts": "কাম",
+   "uncertain": false
+  },
+  {
+   "word": "কামানি",
+   "standard": "উপার্জন করা",
+   "english": "earning",
+   "pronunciation": "kamani",
+   "usage": "রোজগার বোঝাতে",
+   "alternatives": [
+    "টেকা কামানি"
+   ],
+   "example": "টেকা কামানি বেজান কষ্টের।",
+   "category": "work",
+   "tts": "কামানি",
+   "uncertain": false
+  },
+  {
+   "word": "ছুটি",
+   "standard": "ছুটি",
+   "english": "leave / holiday",
+   "pronunciation": "chhuti",
+   "usage": "ছুটি বোঝাতে",
+   "alternatives": [
+    "ছুটি ফাইছি"
+   ],
+   "example": "খাইল থাকি ছুটি ফাইছি।",
+   "category": "work",
+   "tts": "ছুটি",
+   "uncertain": false
+  },
+  {
+   "word": "বেতন",
+   "standard": "বেতন",
+   "english": "salary",
+   "pronunciation": "beton",
+   "usage": "বেতন বোঝাতে",
+   "alternatives": [
+    "বেতন ফাইছো নি"
+   ],
+   "example": "বেতন ফাইছো নি ই মাসো?",
+   "category": "work",
+   "tts": "বেতন",
+   "uncertain": false
+  },
+  {
+   "word": "খাটনি",
+   "standard": "খাটুনি / পরিশ্রম",
+   "english": "hard labour",
+   "pronunciation": "khatni",
+   "usage": "পরিশ্রম বোঝাতে",
+   "alternatives": [
+    "বেজান খাটনি"
+   ],
+   "example": "কামটাত বেজান খাটনি গেছে।",
+   "category": "work",
+   "tts": "খাটনি",
+   "uncertain": false
+  },
+  {
+   "word": "অফিস",
+   "standard": "অফিস",
+   "english": "office",
+   "pronunciation": "ofis",
+   "usage": "অফিস বোঝাতে",
+   "alternatives": [
+    "অফিসো যাইমু"
+   ],
+   "example": "হকালে অফিসো যাইমু।",
+   "category": "work",
+   "tts": "অফিস",
+   "uncertain": false
+  },
+  {
+   "word": "কামলা",
+   "standard": "শ্রমিক / মজুর",
+   "english": "labourer",
+   "pronunciation": "kamla",
+   "usage": "শ্রমিক বোঝাতে",
+   "alternatives": [
+    "কামলা লাগাইছি"
+   ],
+   "example": "ঘর বানানির লাগি কামলা লাগাইছি।",
+   "category": "work",
+   "tts": "কামলা",
+   "uncertain": false
+  },
+  {
+   "word": "ফোন",
+   "standard": "ফোন",
+   "english": "phone",
+   "pronunciation": "fon",
+   "usage": "ফোন বোঝাতে",
+   "alternatives": [
+    "ফোন দিও"
+   ],
+   "example": "বাড়িত ফোন দিও আইজ।",
+   "category": "phone",
+   "tts": "ফোন",
+   "uncertain": false
+  },
+  {
+   "word": "কল দাও",
+   "standard": "কল দাও / ফোন করো",
+   "english": "make a call",
+   "pronunciation": "kol dao",
+   "usage": "ফোন করতে বলতে",
+   "alternatives": [
+    "কল দিও"
+   ],
+   "example": "আমারে কল দাও অখন।",
+   "category": "phone",
+   "tts": "কল দাও",
+   "uncertain": false
+  },
+  {
+   "word": "হুনো",
+   "standard": "শোনো",
+   "english": "listen",
+   "pronunciation": "huno",
+   "usage": "শুনতে বলতে",
+   "alternatives": [
+    "হুনো চাইন"
+   ],
+   "example": "হুনো, আমি কিতা কইরাম।",
+   "category": "phone",
+   "tts": "হুনো",
+   "uncertain": false
+  },
+  {
+   "word": "আওয়াজ",
+   "standard": "আওয়াজ / শব্দ",
+   "english": "sound / voice",
+   "pronunciation": "aoaj",
+   "usage": "শব্দ বোঝাতে",
+   "alternatives": [
+    "আওয়াজ ফাইরাম না"
+   ],
+   "example": "তুমার আওয়াজ ফাইরাম না, জোরে কও।",
+   "category": "phone",
+   "tts": "আওয়াজ",
+   "uncertain": false
+  },
+  {
+   "word": "চার্জ",
+   "standard": "চার্জ",
+   "english": "charge",
+   "pronunciation": "charj",
+   "usage": "ফোনের চার্জ বোঝাতে",
+   "alternatives": [
+    "চার্জ নাই"
+   ],
+   "example": "ফোনো চার্জ নাই, বন্ধ অইযাইবো।",
+   "category": "phone",
+   "tts": "চার্জ",
+   "uncertain": false
+  },
+  {
+   "word": "নেট",
+   "standard": "ইন্টারনেট",
+   "english": "internet",
+   "pronunciation": "net",
+   "usage": "ইন্টারনেট বোঝাতে",
+   "alternatives": [
+    "নেট নাই"
+   ],
+   "example": "ইখানো নেট নাই, কথা কাটের।",
+   "category": "phone",
+   "tts": "নেট",
+   "uncertain": false
+  },
+  {
+   "word": "মেসেজ",
+   "standard": "মেসেজ / বার্তা",
+   "english": "message",
+   "pronunciation": "mesej",
+   "usage": "বার্তা বোঝাতে",
+   "alternatives": [
+    "মেসেজ দিও"
+   ],
+   "example": "ফাইলে মেসেজ দিও আমারে।",
+   "category": "phone",
+   "tts": "মেসেজ",
+   "uncertain": false
+  },
+  {
+   "word": "হক্কল মাছে গু খায়, দোষ অয় ঘাউড়া মাছর",
+   "standard": "সবাই দোষ করলেও দোষ পড়ে একজনের ঘাড়ে",
+   "english": "all do wrong but one is blamed",
+   "pronunciation": "hokkal mase gu khay, dosh oy ghaura masor",
+   "usage": "অন্যায়ভাবে একজনের দোষ ধরা হলে",
+   "alternatives": [
+    "ঘাউড়া মাছর দোষ"
+   ],
+   "example": "হক্কল মাছে গু খায়, দোষ অয় ঘাউড়া মাছর — ইলা অইছে হের লগে।",
+   "category": "proverb",
+   "tts": "হক্কল মাছে গু খায়, দোষ অয় ঘাউড়া মাছর",
+   "uncertain": true
+  },
+  {
+   "word": "খালি কলস বাজে বেশি",
+   "standard": "খালি কলসি বাজে বেশি; অজ্ঞের আড়ম্বর বেশি",
+   "english": "empty vessels make most noise",
+   "pronunciation": "khali kolos baje beshi",
+   "usage": "বেশি কথা বলা অজ্ঞ সম্পর্কে",
+   "alternatives": [
+    "খালি কলস"
+   ],
+   "example": "খালি কলস বাজে বেশি, হে খালি বড় বড় কথা কয়।",
+   "category": "proverb",
+   "tts": "খালি কলস বাজে বেশি",
+   "uncertain": false
+  },
+  {
+   "word": "আগে গেলে বাঘে খায়, ফিছে গেলে সোনা ফায়",
+   "standard": "আগে গেলে বিপদ, পিছে গেলে লাভ (ধৈর্যের শিক্ষা)",
+   "english": "haste brings danger, patience brings gain",
+   "pronunciation": "age gele baghe khay, fiche gele sona fay",
+   "usage": "তাড়াহুড়া না করতে",
+   "alternatives": [
+    "ফিছে গেলে সোনা ফায়"
+   ],
+   "example": "আগে গেলে বাঘে খায়, ফিছে গেলে সোনা ফায়, ধীরে চলো।",
+   "category": "proverb",
+   "tts": "আগে গেলে বাঘে খায়, ফিছে গেলে সোনা ফায়",
+   "uncertain": true
+  },
+  {
+   "word": "নিজর গাউর কুত্তাও বাঘ",
+   "standard": "নিজের এলাকায় দুর্বলও শক্তিশালী",
+   "english": "even a dog is a tiger in its own village",
+   "pronunciation": "nijor gaur kuttao bagh",
+   "usage": "নিজ এলাকার জোর বোঝাতে",
+   "alternatives": [
+    "গাউর কুত্তা বাঘ"
+   ],
+   "example": "নিজর গাউর কুত্তাও বাঘ, ইখানো হে রাজা।",
+   "category": "proverb",
+   "tts": "নিজর গাউর কুত্তাও বাঘ",
+   "uncertain": true
+  },
+  {
+   "word": "যে দেশো যাইবায়, হে দেশর চলন শিখবায়",
+   "standard": "যে দেশে যাবে, সে দেশের রীতি শিখবে",
+   "english": "when in Rome, do as Romans do",
+   "pronunciation": "je desho jaibay, he deshor cholon shikhbay",
+   "usage": "নতুন জায়গার রীতি মানতে",
+   "alternatives": [
+    "দেশর চলন শিখো"
+   ],
+   "example": "যে দেশো যাইবায়, হে দেশর চলন শিখবায়।",
+   "category": "proverb",
+   "tts": "যে দেশো যাইবায়, হে দেশর চলন শিখবায়",
+   "uncertain": true
+  },
+  {
+   "word": "কাম নাই তো খই ভাজ",
+   "standard": "কাজ না থাকলে অকাজে সময় কাটানো",
+   "english": "idle hands find useless work",
+   "pronunciation": "kam nai to khoi bhaj",
+   "usage": "অলসতা বোঝাতে",
+   "alternatives": [
+    "খই ভাজ"
+   ],
+   "example": "কাম নাই তো খই ভাজ, হে হারা দিন বইয়া থাকে।",
+   "category": "proverb",
+   "tts": "কাম নাই তো খই ভাজ",
+   "uncertain": false
+  },
+  {
+   "word": "ফুয়া বড় অইলে বাফর বন্ধু",
+   "standard": "ছেলে বড় হলে বাবার বন্ধু হয়",
+   "english": "a grown son becomes father's friend",
+   "pronunciation": "fua boro oile bafor bondhu",
+   "usage": "পিতা-পুত্র সম্পর্ক বোঝাতে",
+   "alternatives": [
+    "বাফর বন্ধু"
+   ],
+   "example": "ফুয়া বড় অইলে বাফর বন্ধু, অখন হের লগে পরামর্শ করো।",
+   "category": "proverb",
+   "tts": "ফুয়া বড় অইলে বাফর বন্ধু",
+   "uncertain": true
+  },
+  {
+   "word": "মেঘ না চাইতে ফানি",
+   "standard": "না চাইতেই পাওয়া; অপ্রত্যাশিত লাভ",
+   "english": "unexpected gain",
+   "pronunciation": "megh na chaite fani",
+   "usage": "অপ্রত্যাশিত প্রাপ্তি বোঝাতে",
+   "alternatives": [
+    "না চাইতে ফানি"
+   ],
+   "example": "মেঘ না চাইতে ফানি ফাইলাম আইজ।",
+   "category": "proverb",
+   "tts": "মেঘ না চাইতে ফানি",
+   "uncertain": true
+  },
+  {
+   "word": "মেঘ",
+   "standard": "বৃষ্টি / মেঘ",
+   "english": "rain / cloud",
+   "pronunciation": "megh",
+   "usage": "বৃষ্টি বা মেঘ বোঝাতে",
+   "alternatives": [
+    "মেঘ ফড়ের"
+   ],
+   "example": "বাইরে মেঘ ফড়ের, ছাতা লও।",
+   "category": "nature",
+   "tts": "মেঘ",
+   "uncertain": false
+  },
+  {
+   "word": "ফানি",
+   "standard": "পানি",
+   "english": "water",
+   "pronunciation": "fani",
+   "usage": "পানি বোঝাতে",
+   "alternatives": [
+    "ফানি খাইমু"
+   ],
+   "example": "এক গেলাস ফানি দেও।",
+   "category": "nature",
+   "tts": "ফানি",
+   "uncertain": false
+  },
+  {
+   "word": "হাওর",
+   "standard": "হাওর",
+   "english": "haor (wetland)",
+   "pronunciation": "haor",
+   "usage": "সিলেট অঞ্চলের হাওর বোঝাতে",
+   "alternatives": [
+    "হাওরো মাছ"
+   ],
+   "example": "হাওরো বেজান মাছ ফাওয়া যায়।",
+   "category": "nature",
+   "tts": "হাওর",
+   "uncertain": false
+  },
+  {
+   "word": "রইদ",
+   "standard": "রোদ",
+   "english": "sunshine",
+   "pronunciation": "roid",
+   "usage": "রোদ বোঝাতে",
+   "alternatives": [
+    "রইদ উঠছে"
+   ],
+   "example": "রইদ উঠছে, কাপড় হুকাইবো।",
+   "category": "nature",
+   "tts": "রইদ",
+   "uncertain": false
+  },
+  {
+   "word": "গাছ",
+   "standard": "গাছ",
+   "english": "tree",
+   "pronunciation": "gas",
+   "usage": "গাছ বোঝাতে",
+   "alternatives": [
+    "গাছর তলে"
+   ],
+   "example": "গাছর তলে বইয়া জিরাই।",
+   "category": "nature",
+   "tts": "গাছ",
+   "uncertain": false
+  },
+  {
+   "word": "নদী",
+   "standard": "নদী",
+   "english": "river",
+   "pronunciation": "nodi",
+   "usage": "নদী বোঝাতে",
+   "alternatives": [
+    "সুরমা নদী"
+   ],
+   "example": "সুরমা নদীর ফাড়ো গেছিলাম।",
+   "category": "nature",
+   "tts": "নদী",
+   "uncertain": false
+  },
+  {
+   "word": "বাতাস",
+   "standard": "বাতাস",
+   "english": "wind / air",
+   "pronunciation": "batash",
+   "usage": "বাতাস বোঝাতে",
+   "alternatives": [
+    "বাতাস আইয়ের"
+   ],
+   "example": "বেজান বাতাস আইয়ের বাইরে।",
+   "category": "nature",
+   "tts": "বাতাস",
+   "uncertain": false
+  },
+  {
+   "word": "আইজ",
+   "standard": "আজ",
+   "english": "today",
+   "pronunciation": "aij",
+   "usage": "আজ বোঝাতে",
+   "alternatives": [
+    "আইজকু"
+   ],
+   "example": "আইজ বাজারে যাইমু না।",
+   "category": "time",
+   "tts": "আইজ",
+   "uncertain": false
+  },
+  {
+   "word": "খাইল",
+   "standard": "কাল (আগামীকাল/গতকাল প্রসঙ্গ অনুযায়ী)",
+   "english": "tomorrow / yesterday (by context)",
+   "pronunciation": "khail",
+   "usage": "কাল বোঝাতে",
+   "alternatives": [
+    "খাইল আইবো"
+   ],
+   "example": "খাইল হে বাড়িত আইবো।",
+   "category": "time",
+   "tts": "খাইল",
+   "uncertain": false
+  },
+  {
+   "word": "হকালে",
+   "standard": "সকালে",
+   "english": "in the morning",
+   "pronunciation": "hokale",
+   "usage": "সকাল বোঝাতে",
+   "alternatives": [
+    "হকাল বেলা"
+   ],
+   "example": "হকালে উঠিয়া কামো যাইমু।",
+   "category": "time",
+   "tts": "হকালে",
+   "uncertain": false
+  },
+  {
+   "word": "দুইফরে",
+   "standard": "দুপুরে",
+   "english": "at noon",
+   "pronunciation": "duifore",
+   "usage": "দুপুর বোঝাতে",
+   "alternatives": [
+    "দুইফর বেলা"
+   ],
+   "example": "দুইফরে ভাত খাইয়া ঘুমাইমু।",
+   "category": "time",
+   "tts": "দুইফরে",
+   "uncertain": false
+  },
+  {
+   "word": "হাইঞ্জাবেলা",
+   "standard": "সন্ধ্যাবেলা",
+   "english": "in the evening",
+   "pronunciation": "hainjabela",
+   "usage": "সন্ধ্যা বোঝাতে",
+   "alternatives": [
+    "হাইঞ্জা অইগেছে"
+   ],
+   "example": "হাইঞ্জাবেলা বাড়িত ফিরমু।",
+   "category": "time",
+   "tts": "হাইঞ্জাবেলা",
+   "uncertain": true
+  },
+  {
+   "word": "রাইতে",
+   "standard": "রাতে",
+   "english": "at night",
+   "pronunciation": "raite",
+   "usage": "রাত বোঝাতে",
+   "alternatives": [
+    "রাইত অইগেছে"
+   ],
+   "example": "রাইতে তাড়াতাড়ি ঘুমাইও।",
+   "category": "time",
+   "tts": "রাইতে",
+   "uncertain": false
+  },
+  {
+   "word": "অখনই",
+   "standard": "এখনই",
+   "english": "right now",
+   "pronunciation": "okhoni",
+   "usage": "তাৎক্ষণিক বোঝাতে",
+   "alternatives": [
+    "অখনই আইও"
+   ],
+   "example": "অখনই আইও, দেরি করিও না।",
+   "category": "time",
+   "tts": "অখনই",
+   "uncertain": false
+  },
+  {
+   "word": "মাথা",
+   "standard": "মাথা",
+   "english": "head",
+   "pronunciation": "matha",
+   "usage": "মাথা বোঝাতে",
+   "alternatives": [
+    "মাথা ধরছে"
+   ],
+   "example": "মাথা ধরছে, থুরা জিরাই।",
+   "category": "body",
+   "tts": "মাথা",
+   "uncertain": false
+  },
+  {
+   "word": "চউখ",
+   "standard": "চোখ",
+   "english": "eye",
+   "pronunciation": "choukh",
+   "usage": "চোখ বোঝাতে",
+   "alternatives": [
+    "চউখে দেখি না"
+   ],
+   "example": "চউখে বালা দেখি না অখন।",
+   "category": "body",
+   "tts": "চউখ",
+   "uncertain": false
+  },
+  {
+   "word": "আত",
+   "standard": "হাত",
+   "english": "hand",
+   "pronunciation": "at",
+   "usage": "হাত বোঝাতে",
+   "alternatives": [
+    "আত ধরো"
+   ],
+   "example": "আত ধরিয়া রাস্তা ফার করো।",
+   "category": "body",
+   "tts": "আত",
+   "uncertain": false
+  },
+  {
+   "word": "ফাউ",
+   "standard": "পা",
+   "english": "leg / foot",
+   "pronunciation": "fau",
+   "usage": "পা বোঝাতে",
+   "alternatives": [
+    "ফাউ ব্যথা"
+   ],
+   "example": "ফাউ ব্যথা করে হাঁটতে ফারি না।",
+   "category": "body",
+   "tts": "ফাউ",
+   "uncertain": false
+  },
+  {
+   "word": "ফেট",
+   "standard": "পেট",
+   "english": "stomach / belly",
+   "pronunciation": "fet",
+   "usage": "পেট বোঝাতে",
+   "alternatives": [
+    "ফেট ভরছে"
+   ],
+   "example": "ফেট ভরছে, আর খাইতাম নায়।",
+   "category": "body",
+   "tts": "ফেট",
+   "uncertain": false
+  },
+  {
+   "word": "গলা",
+   "standard": "গলা",
+   "english": "throat / neck",
+   "pronunciation": "gola",
+   "usage": "গলা বোঝাতে",
+   "alternatives": [
+    "গলা হুকাইগেছে"
+   ],
+   "example": "গলা হুকাইগেছে, ফানি দেও।",
+   "category": "body",
+   "tts": "গলা",
+   "uncertain": false
+  },
+  {
+   "word": "দাঁত",
+   "standard": "দাঁত",
+   "english": "tooth",
+   "pronunciation": "dat",
+   "usage": "দাঁত বোঝাতে",
+   "alternatives": [
+    "দাঁত ব্যথা"
+   ],
+   "example": "দাঁত ব্যথায় ঘুম আইয়ে না।",
+   "category": "body",
+   "tts": "দাঁত",
+   "uncertain": false
+  },
+  {
+   "word": "ঘর",
+   "standard": "ঘর",
+   "english": "house / room",
+   "pronunciation": "ghor",
+   "usage": "ঘর বোঝাতে",
+   "alternatives": [
+    "ঘরো আছি"
+   ],
+   "example": "আমি ঘরো আছি অখন।",
+   "category": "place",
+   "tts": "ঘর",
+   "uncertain": false
+  },
+  {
+   "word": "বাড়ি",
+   "standard": "বাড়ি",
+   "english": "home",
+   "pronunciation": "bari",
+   "usage": "বাড়ি বোঝাতে",
+   "alternatives": [
+    "বাড়িত যাইমু"
+   ],
+   "example": "খাইল বাড়িত যাইমু।",
+   "category": "place",
+   "tts": "বাড়ি",
+   "uncertain": false
+  },
+  {
+   "word": "গাউ",
+   "standard": "গ্রাম",
+   "english": "village",
+   "pronunciation": "gau",
+   "usage": "গ্রাম বোঝাতে",
+   "alternatives": [
+    "আমার গাউ"
+   ],
+   "example": "আমার গাউ সিলেটর কাছে।",
+   "category": "place",
+   "tts": "গাউ",
+   "uncertain": false
+  },
+  {
+   "word": "ইখানো",
+   "standard": "এখানে",
+   "english": "here",
+   "pronunciation": "ikhano",
+   "usage": "এখানে বোঝাতে",
+   "alternatives": [
+    "ইখানো আইও"
+   ],
+   "example": "ইখানো আইও, বও।",
+   "category": "place",
+   "tts": "ইখানো",
+   "uncertain": false
+  },
+  {
+   "word": "অখানো",
+   "standard": "ওখানে",
+   "english": "there",
+   "pronunciation": "okhano",
+   "usage": "ওখানে বোঝাতে",
+   "alternatives": [
+    "অখানো যাও"
+   ],
+   "example": "অখানো যাও, হে অখানো আছে।",
+   "category": "place",
+   "tts": "অখানো",
+   "uncertain": false
+  },
+  {
+   "word": "রাস্তা",
+   "standard": "রাস্তা",
+   "english": "road",
+   "pronunciation": "rasta",
+   "usage": "রাস্তা বোঝাতে",
+   "alternatives": [
+    "রাস্তায় জ্যাম"
+   ],
+   "example": "রাস্তায় বেজান জ্যাম আইজ।",
+   "category": "place",
+   "tts": "রাস্তা",
+   "uncertain": false
+  },
+  {
+   "word": "দোকান",
+   "standard": "দোকান",
+   "english": "shop",
+   "pronunciation": "dokan",
+   "usage": "দোকান বোঝাতে",
+   "alternatives": [
+    "দোকানো যাইমু"
+   ],
+   "example": "দোকানো যাইমু চা কিনতে।",
+   "category": "place",
+   "tts": "দোকান",
+   "uncertain": false
+  },
+  {
+   "word": "যাইমু",
+   "standard": "যাব",
+   "english": "I will go",
+   "pronunciation": "jaimu",
+   "usage": "ভবিষ্যৎ যাওয়া (আমি)",
+   "alternatives": [
+    "যাইমু গিয়া"
+   ],
+   "example": "আমি খাইল সিলেট যাইমু।",
+   "category": "verb",
+   "tts": "যাইমু",
+   "uncertain": false
+  },
+  {
+   "word": "আইমু",
+   "standard": "আসব",
+   "english": "I will come",
+   "pronunciation": "aimu",
+   "usage": "ভবিষ্যৎ আসা (আমি)",
+   "alternatives": [
+    "আইমু অখনই"
+   ],
+   "example": "আমি অখনই আইমু, অপেক্ষা করো।",
+   "category": "verb",
+   "tts": "আইমু",
+   "uncertain": false
+  },
+  {
+   "word": "করমু",
+   "standard": "করব",
+   "english": "I will do",
+   "pronunciation": "kormu",
+   "usage": "ভবিষ্যৎ করা (আমি)",
+   "alternatives": [
+    "করমু কইছি"
+   ],
+   "example": "কামটা আমি করমু কইছি।",
+   "category": "verb",
+   "tts": "করমু",
+   "uncertain": false
+  },
+  {
+   "word": "খাইছো",
+   "standard": "খেয়েছো",
+   "english": "you have eaten",
+   "pronunciation": "khaiso",
+   "usage": "খাওয়া সম্পন্ন (তুমি)",
+   "alternatives": [
+    "খাইছো নি"
+   ],
+   "example": "ভাত খাইছো নি তুমি?",
+   "category": "verb",
+   "tts": "খাইছো",
+   "uncertain": false
+  },
+  {
+   "word": "আইছো",
+   "standard": "এসেছো",
+   "english": "you have come",
+   "pronunciation": "aiso",
+   "usage": "আসা সম্পন্ন (তুমি)",
+   "alternatives": [
+    "আইছো কুনসময়"
+   ],
+   "example": "কুনসময় আইছো তুমি?",
+   "category": "verb",
+   "tts": "আইছো",
+   "uncertain": false
+  },
+  {
+   "word": "অইছে",
+   "standard": "হয়েছে",
+   "english": "it has happened / done",
+   "pronunciation": "oise",
+   "usage": "সম্পন্ন হওয়া বোঝাতে",
+   "alternatives": [
+    "অইগেছে"
+   ],
+   "example": "কামটা অইছে, চিন্তা নাই।",
+   "category": "verb",
+   "tts": "অইছে",
+   "uncertain": false
+  },
+  {
+   "word": "কইমু",
+   "standard": "বলব",
+   "english": "I will say / tell",
+   "pronunciation": "koimu",
+   "usage": "ভবিষ্যৎ বলা (আমি)",
+   "alternatives": [
+    "কইমু হেরে"
+   ],
+   "example": "আমি হেরে হক্কলতা কইমু।",
+   "category": "verb",
+   "tts": "কইমু",
+   "uncertain": false
+  },
+  {
+   "word": "আফনে",
+   "standard": "আপনি",
+   "english": "you (respectful)",
+   "pronunciation": "afne",
+   "usage": "সম্মানজনক সম্বোধনে",
+   "alternatives": [
+    "আফনের"
+   ],
+   "example": "আফনে কিলা আছইন?",
+   "category": "pronoun",
+   "tts": "আফনে",
+   "uncertain": false
+  },
+  {
+   "word": "তুমি",
+   "standard": "তুমি",
+   "english": "you (familiar)",
+   "pronunciation": "tumi",
+   "usage": "পরিচিত সম্বোধনে",
+   "alternatives": [
+    "তুমার"
+   ],
+   "example": "তুমি কুনখানো যাইরায়?",
+   "category": "pronoun",
+   "tts": "তুমি",
+   "uncertain": false
+  },
+  {
+   "word": "তুই",
+   "standard": "তুই",
+   "english": "you (intimate / younger)",
+   "pronunciation": "tui",
+   "usage": "ঘনিষ্ঠ বা ছোটদের ক্ষেত্রে",
+   "alternatives": [
+    "তর"
+   ],
+   "example": "তুই কিতা কররে?",
+   "category": "pronoun",
+   "tts": "তুই",
+   "uncertain": false
+  },
+  {
+   "word": "হে",
+   "standard": "সে",
+   "english": "he / she",
+   "pronunciation": "he",
+   "usage": "তৃতীয় ব্যক্তি বোঝাতে",
+   "alternatives": [
+    "হের"
+   ],
+   "example": "হে বাজারে গেছে।",
+   "category": "pronoun",
+   "tts": "হে",
+   "uncertain": false
+  },
+  {
+   "word": "তারা",
+   "standard": "তারা",
+   "english": "they",
+   "pronunciation": "tara",
+   "usage": "তৃতীয় ব্যক্তি বহুবচনে",
+   "alternatives": [
+    "তারার"
+   ],
+   "example": "তারা হক্কলে আইছে।",
+   "category": "pronoun",
+   "tts": "তারা",
+   "uncertain": false
+  },
+  {
+   "word": "হক্কল",
+   "standard": "সবাই / সকল",
+   "english": "everyone / all",
+   "pronunciation": "hokkol",
+   "usage": "সবাই বোঝাতে",
+   "alternatives": [
+    "হক্কলে"
+   ],
+   "example": "হক্কল আইছইন নি?",
+   "category": "pronoun",
+   "tts": "হক্কল",
+   "uncertain": false
+  },
+  {
+   "word": "ইটা",
+   "standard": "এটা",
+   "english": "this",
+   "pronunciation": "ita",
+   "usage": "কাছের বস্তু বোঝাতে",
+   "alternatives": [
+    "ইখান"
+   ],
+   "example": "ইটা আমার ফোন।",
+   "category": "pronoun",
+   "tts": "ইটা",
+   "uncertain": false
+  },
+  {
+   "word": "ছুটো",
+   "standard": "ছোট",
+   "english": "small",
+   "pronunciation": "chhuto",
+   "usage": "ছোট বোঝাতে",
+   "alternatives": [
+    "ছুটো ফুয়া"
+   ],
+   "example": "ছুটো ফুয়াটা খেলের।",
+   "category": "adjective",
+   "tts": "ছুটো",
+   "uncertain": false
+  },
+  {
+   "word": "বড়",
+   "standard": "বড়",
+   "english": "big",
+   "pronunciation": "boro",
+   "usage": "বড় বোঝাতে",
+   "alternatives": [
+    "বড় ঘর"
+   ],
+   "example": "তারার বড় ঘর আছে গাউত।",
+   "category": "adjective",
+   "tts": "বড়",
+   "uncertain": false
+  },
+  {
+   "word": "সুন্দর",
+   "standard": "সুন্দর",
+   "english": "beautiful",
+   "pronunciation": "shundor",
+   "usage": "সুন্দর বোঝাতে",
+   "alternatives": [
+    "বেজান সুন্দর"
+   ],
+   "example": "জাগাটা বেজান সুন্দর।",
+   "category": "adjective",
+   "tts": "সুন্দর",
+   "uncertain": false
+  },
+  {
+   "word": "মিঠা",
+   "standard": "মিষ্টি",
+   "english": "sweet",
+   "pronunciation": "mitha",
+   "usage": "মিষ্টি স্বাদ বোঝাতে",
+   "alternatives": [
+    "মিঠা আম"
+   ],
+   "example": "আমটা বেজান মিঠা।",
+   "category": "adjective",
+   "tts": "মিঠা",
+   "uncertain": false
+  },
+  {
+   "word": "ঝাল",
+   "standard": "ঝাল",
+   "english": "spicy / hot",
+   "pronunciation": "jhal",
+   "usage": "ঝাল স্বাদ বোঝাতে",
+   "alternatives": [
+    "বেজান ঝাল"
+   ],
+   "example": "তরকারিত বেজান ঝাল দিছো।",
+   "category": "adjective",
+   "tts": "ঝাল",
+   "uncertain": false
+  },
+  {
+   "word": "গরম",
+   "standard": "গরম",
+   "english": "hot",
+   "pronunciation": "gorom",
+   "usage": "গরম বোঝাতে",
+   "alternatives": [
+    "গরম ফড়ছে"
+   ],
+   "example": "আইজ বেজান গরম ফড়ছে।",
+   "category": "adjective",
+   "tts": "গরম",
+   "uncertain": false
+  },
+  {
+   "word": "ঠান্ডা",
+   "standard": "ঠান্ডা",
+   "english": "cold",
+   "pronunciation": "thanda",
+   "usage": "ঠান্ডা বোঝাতে",
+   "alternatives": [
+    "ঠান্ডা ফানি"
+   ],
+   "example": "ঠান্ডা ফানি খাইমু।",
+   "category": "adjective",
+   "tts": "ঠান্ডা",
+   "uncertain": false
+  }
+ ]
+}

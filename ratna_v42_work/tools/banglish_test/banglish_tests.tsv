@@ -1,0 +1,223 @@
+// ফরম্যাট: লেখা <TAB> INTENT <TAB> চেক(;) <TAB> lastApp
+#contacts: Joy Rahman|Baba|Sathi|Rana|Mona|Rahim|জয়|Ammu
+// ---------- প্রয়োজনীয় ১৩টি উদাহরণ ----------
+Tumi kemon acho?	CONVERSATION	talk=howareyou
+Amar sathe kotha bolo.	CONVERSATION	talk=talk
+Joy ke IMO te call koro.	CALL_OTHER	app=IMO;contact=Joy;conf>=0.8
+WhatsApp e babar chat kholo.	OPEN_CHAT	app=WhatsApp;rel=baba;conf>=0.8
+Amar phone er battery koto?	BATTERY	conf>=0.8
+Ektu aste bolo.	CONVERSATION	talk=style
+Oi app ta bondho koro.	CLOSE_APP	app=YouTube;conf>=0.8	YouTube
+Amar jonno YouTube chalu koro.	OPEN_APP	app=YouTube;conf>=0.8
+Tumi Joy ke WhatsApp e call dao	CALL_WHATSAPP	contact=Joy;conf>=0.8
+Joy er WhatsApp chat kholo	OPEN_CHAT	contact=Joy;app=WhatsApp;conf>=0.8
+Facebook ta kholo	OPEN_APP	app=Facebook;conf>=0.8
+Amake ekta reminder dao	REMINDER	conf>=0.8
+Amar kotha bujhte parcho?	CONVERSATION	talk=understand
+// ---------- বানানের বৈচিত্র্য ----------
+whatsap e Joy ke kol dao	CALL_WHATSAPP	contact=Joy
+joy ke whatsapp e call koro	CALL_WHATSAPP	contact=joy
+Joy ke Whatsapp-e call dao	CALL_WHATSAPP	contact=Joy
+Joy ke hoatsapp e call dao	CALL_WHATSAPP	contact=Joy
+Joy ke WhatsApp e video call dao	CALL_WHATSAPP	contact=Joy;video=1
+fb kholo	OPEN_APP	app=Facebook
+fesbuk khulo	OPEN_APP	app=Facebook
+Facebook kholun	OPEN_APP	app=Facebook
+facebook ta khule dao	OPEN_APP	app=Facebook
+utube chalu koro	OPEN_APP	app=YouTube
+insta kholo	OPEN_APP	app=Instagram
+kholo Facebook	OPEN_APP	app=Facebook
+Tumi kmn aso	CONVERSATION	talk=howareyou
+tumi kemun achho?	CONVERSATION	talk=howareyou
+tmi kmon acho	CONVERSATION	talk=howareyou
+ami tomar kotha bujhi na	CONVERSATION	talk=understand
+amr kotha bujte paro?	CONVERSATION	talk=understand
+// ---------- বাংলা হরফ ও মিশ্র ----------
+ফেসবুক খোলো	OPEN_APP	app=Facebook
+ইউটিউব চালু করো	OPEN_APP	app=YouTube
+Facebook খোলো	OPEN_APP	app=Facebook
+Joy কে WhatsApp এ call করো	CALL_WHATSAPP	contact=Joy
+জয়কে হোয়াটসঅ্যাপে কল দাও	CALL_WHATSAPP	contact=জয়
+তুমি কেমন আছো?	CONVERSATION	talk=howareyou
+আমার ফোনের ব্যাটারি কত?	BATTERY
+টর্চ জ্বালাও	TORCH	on=1
+// ---------- English ----------
+open Facebook please	OPEN_APP	app=Facebook
+call Joy on WhatsApp	CALL_WHATSAPP	contact=Joy
+please call Joy	CALL_PHONE	contact=Joy
+torch on	TORCH	on=1
+what is my battery	BATTERY
+// ---------- ফোনের কাজ ----------
+torch jalao	TORCH	on=1
+torch bondho koro	TORCH	on=0
+tourch nibhao	TORCH	on=0
+Ektu torch ta jalao to	TORCH	on=1
+volume 50 koro	VOLUME	percent=50
+awaj komao	VOLUME	dir=down
+awaj besi koro	VOLUME	dir=up
+volume full koro	VOLUME	percent=100
+sound ta bondho koro	VOLUME	percent=0
+ekhon koyta baje?	TIME
+somoy koto?	TIME
+aj ki tarikh?	DATE
+amar phone er obostha dekhao	STATUS
+battery koto ache	BATTERY
+charge koto	BATTERY
+wifi on koro	SETTINGS_PAGE	page=wifi
+bluetooth chalu koro	SETTINGS_PAGE	page=bluetooth
+// ---------- রিমাইন্ডার / অ্যালার্ম / টাইমার ----------
+10 minute por mone koriye dao pani khete	REMINDER	bn~10 মিনিট পরে
+kal shokal 8 tay doctor er kache jete mone koriye dao	REMINDER	bn~কাল সকাল 8টায়
+Amake 5 minute pore reminder dao	REMINDER	bn~5 মিনিট পরে
+kal shokal 7 tay alarm dao	ALARM	bn~কাল
+5 minute er timer chalu koro	TIMER
+dosh minute por mone koriye dao	REMINDER	bn~10 মিনিট
+kal shokal 7 ta alarm dao	ALARM	bn~সকাল 7টা
+kal shokal 7:30 e alarm dao	ALARM	bn~7:30টায়
+aj raat 10 tay mone koriye dao ghumate jabo	REMINDER	bn~রাত 10টায়
+// ---------- নোট / টাস্ক / স্মৃতি ----------
+note koro: dudh kinbo	NOTE_ADD	text=dudh kinbo
+amar note gulo dekhao	NOTES_LIST
+task add koro: bazar kora	TASK_ADD	text=bazar kora
+mone rakho amar jonmodin 5 march	REMEMBER	text=amar jonmodin 5 march
+// ---------- নাম / সংখ্যা অক্ষত ----------
+Sathi ke call koro	CALL_PHONE	contact=Sathi
+Rana er WhatsApp chat kholo	OPEN_CHAT	contact=Rana
+Mona ke call koro	CALL_PHONE	contact=Mona
+sathi ke call koro	CALL_PHONE	contact=sathi
+Rahim ke WhatsApp e call dao	CALL_WHATSAPP	contact=Rahim
+01711223344 e call dao	CALL_PHONE	number=01711223344
++8801711223344 ke call koro	CALL_PHONE	number=+8801711223344
+Joy Rahman ke call koro	CALL_PHONE	contact=Joy Rahman
+Joyke call koro	CALL_PHONE	contact=Joy
+babake call koro	CALL_PHONE	rel=baba
+ammu ke WhatsApp e call dao	CALL_WHATSAPP	rel=ma
+Ratna tumi Joy ke call dao	CALL_PHONE	contact=Joy
+hello ratna joy ke whatsapp e call dao	CALL_WHATSAPP	contact=joy
+call call Joy ke koro	CALL_PHONE	contact=Joy
+// ---------- মেসেজ ----------
+Joy ke WhatsApp e message pathao: ami aschi	SEND_MESSAGE	contact=Joy;app=WhatsApp;text=ami aschi
+Joy ke message pathao	SEND_MESSAGE	missing=text;conf<0.8
+Rahim ke sms koro: kal dekha hobe	SEND_MESSAGE	app=SMS;text=kal dekha hobe
+// ---------- গান ----------
+Arijit er gaan chalao	PLAY	query=Arijit
+YouTube e Tum Hi Ho gaan chalao	PLAY	query=Tum Hi Ho;app=YouTube
+gaan bondho koro	MEDIA
+gaan chalao	MEDIA
+// ---------- প্রশ্ন ≠ নির্দেশ ----------
+Facebook ki?	UNKNOWN
+Facebook kivabe kholte hoy?	UNKNOWN
+Facebook ta kholte paro?	OPEN_APP	app=Facebook
+Joy ke call korte parbe?	CALL_PHONE	contact=Joy
+Tumi ki call korte paro?	CONVERSATION	talk=capability
+Joy ke call koro na	CALL_PHONE	conf<0.8
+Joy ke call korchi	UNKNOWN
+Facebook kholechi	UNKNOWN
+// ---------- কথোপকথন ----------
+Assalamualaikum	CONVERSATION	talk=greeting
+Dhonnobad	CONVERSATION	talk=thanks
+tumi ke?	CONVERSATION	talk=identity
+tomar nam ki?	CONVERSATION	talk=identity
+tumi ki korcho?	CONVERSATION	talk=doing
+ki khobor?	CONVERSATION	talk=howareyou
+// ---------- বড় হাতের লেখা ----------
+Amar Phone Er Battery Koto	BATTERY
+Joy Ke WhatsApp E Call Dao	CALL_WHATSAPP	contact=Joy
+Facebook Ta Kholo	OPEN_APP	app=Facebook
+// ---------- ভয়েস-স্টাইল (ছোট হাতের, যতিচিহ্নহীন) ----------
+amar phone er battery koto ache bolo	BATTERY
+oi app ta bondho kore dao	CLOSE_APP	app=Facebook	Facebook
+bondho koro	CLOSE_APP	missing=app
+// ---------- সাধারণ ইংরেজি, বাংলা-প্রশ্ন যা কাজ নয় ----------
+tell me a joke	UNKNOWN
+what is the capital of France	UNKNOWN
+আজকের আবহাওয়া কেমন	UNKNOWN
+// ---------- দ্বিতীয় দফা: কঠিন ও ভুল-ট্রিগার পরীক্ষা ----------
+#contacts: Joy Rahman|Baba|Sathi|Rana|Mona|Rahim|Ammu|Ami|Sunny Leone|Boro Bhai|Kamal
+Ratna amar phone er battery koto ache?	BATTERY
+bhai ke call koro	CALL_PHONE	rel=bhai
+Boro bhai ke call koro	CALL_PHONE	rel=bhai;contact=Boro bhai
+Mom ke call koro	CALL_PHONE	rel=ma
+Ami ke call koro	CALL_PHONE	contact=Ami
+Sunny Leone ke call koro	CALL_PHONE	contact=Sunny Leone
+Kamal ke WhatsApp e call dao	CALL_WHATSAPP	contact=Kamal
+kholo kholo facebook kholo	OPEN_APP	app=Facebook
+Facebook open koro	OPEN_APP	app=Facebook
+WhatsApp e Rahim er chat open koro	OPEN_CHAT	contact=Rahim;app=WhatsApp
+Pathao kholo	OPEN_APP	app=Pathao
+amar bhai ke WhatsApp e message pathao: ami ashchi	SEND_MESSAGE	rel=bhai;text=ami ashchi;app=WhatsApp
+salam, torch jalao	TORCH	on=1
+hello ratna facebook kholo	OPEN_APP	app=Facebook
+tumi ki amar battery dekhte paro?	BATTERY
+WhatsApp ta bondho kore dao	CLOSE_APP	app=WhatsApp
+Joy ke ekta call dao	CALL_PHONE	contact=Joy
+Joy ke ektu call koro to	CALL_PHONE	contact=Joy
+tumi ki amake call korte parbe	CONVERSATION	talk=capability
+// ---- অবশ্যই কাজ চালানো উচিত নয় ----
+amar Facebook e ekta problem hocche	UNKNOWN
+Facebook khulche na	UNKNOWN
+amar ei phone ta bondho koro	UNKNOWN
+Rahim er number dao	UNKNOWN
+ami tomake bhalobashi	UNKNOWN
+ki korbo	UNKNOWN
+Joy ke call korbo	UNKNOWN
+Joy ke call korechi	UNKNOWN
+Facebook kholo na	OPEN_APP	conf<0.8
+YouTube ki kore?	UNKNOWN
+kon app ta kholbo	UNKNOWN
+WhatsApp keno kaj korche na	UNKNOWN
+Facebook e kivabe login korbo	UNKNOWN
+// ---- নাম যেন শব্দ-ভেবে বদলে না যায় ----
+Tuhin ke call koro	CALL_PHONE	contact=Tuhin
+Sumon ke WhatsApp e call dao	CALL_WHATSAPP	contact=Sumon
+Nodi ke call dao	CALL_PHONE	contact=Nodi
+Kona ke call koro	CALL_PHONE	contact=Kona
+Babu ke call koro	CALL_PHONE	contact=Babu
+Mitu er WhatsApp chat kholo	OPEN_CHAT	contact=Mitu
+Ratan ke call dao	CALL_PHONE	contact=Ratan
+// ---- সংখ্যা/ইমেইল/উদ্ধৃতি অক্ষত ----
+01711-223344 ke call koro	CALL_PHONE	number=01711-223344
+Joy ke message pathao "ami 5 minute e aschi"	SEND_MESSAGE	text=ami 5 minute e aschi
+note koro: Rahim er number 01711223344	NOTE_ADD	text=Rahim er number 01711223344
+BN	WhatsApp e 01711223344 ke call dao	WhatsApp-এ 01711223344-কে কল দাও
+BN	mail koro joy@example.com e	mail করো joy@example.com-এ
+// ---------- স্বাভাবিক বাংলা রূপ ----------
+BN	Amar phone er battery koto?	আমার ফোনের ব্যাটারি কত?
+BN	Joy ke WhatsApp e call dao	Joy-কে WhatsApp-এ কল দাও
+BN	Facebook ta kholo	Facebook খোলো
+BN	Tumi Joy ke WhatsApp e call dao	তুমি Joy-কে WhatsApp-এ কল দাও
+// ---------- নিশ্চিতকরণ ----------
+CONFIRM	ha	YES
+CONFIRM	hya	YES
+CONFIRM	haa ji	YES
+CONFIRM	ji	YES
+CONFIRM	thik ache	YES
+CONFIRM	yes	YES
+CONFIRM	okay	YES
+CONFIRM	হ্যাঁ	YES
+CONFIRM	na	NO
+CONFIRM	na na thak	NO
+CONFIRM	thamo	NO
+CONFIRM	না	NO
+CONFIRM	cancel	NO
+CONFIRM	Joy ke call koro	
+CONFIRM	ha ami Rahim ke call dite chai	
+// ---------- কন্টাক্ট মেলানো ----------
+#contacts: Joy Rahman|Baba|Sathi|Rana|Mona|Rahim|Ammu
+FIND	Joy		EXACT:Joy Rahman
+FIND	Joyy		EXACT:Joy Rahman
+FIND	Rahim		EXACT:Rahim
+FIND	Rohim		CLOSE:Rahim
+FIND	Sathii		EXACT:Sathi
+FIND	Zzzz		NONE:
+FIND	baba	baba	EXACT:Baba
+FIND	ma	ma	EXACT:Ammu
+FIND	Raana		EXACT:Rana
+FIND	Jon		NONE:
+#contacts: Joy Rahman|জয়|Mom|Ammu|রহিম|আব্বু
+FIND	Joy		AMBIGUOUS:জয়
+FIND	Rahim		CLOSE:রহিম
+FIND	Rohim		EXACT:রহিম
+FIND	জয়		EXACT:জয়
+FIND	ma	ma	AMBIGUOUS:Mom
+FIND	baba	baba	EXACT:আব্বু

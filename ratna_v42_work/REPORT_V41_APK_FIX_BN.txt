@@ -1,0 +1,127 @@
+============================================================
+Ratna V41 — GitHub Actions APK Packaging Failure Fix
+রিপোর্ট (বাংলা) — 2026-12-17
+ভিত্তি: Ratna_V41_Islamic_Library.zip (versionCode 41 / versionName 5.5, অপরিবর্তিত)
+ব্যর্থ run: https://github.com/lxbillal9-png/Rotna_ai/actions/runs/49974168102
+============================================================
+
+সারসংক্ষেপ
+----------
+কারণ পাওয়া গেছে ও প্রমাণিত হয়েছে, fix করা হয়েছে, এবং এই sandbox-এই
+আসল Gradle assembleDebug চালিয়ে APK তৈরি ও যাচাই করা হয়েছে।
+GitHub-এ push করা হয়নি (credential নেই) — push-এর পর Actions run
+সবুজ হওয়া এখনো যাচাই বাকি, তবে Verify ধাপের ব্যর্থতার কারণ দূর হয়েছে
+এবং একই যাচাই local APK-তে পাস করেছে।
+
+প্রকৃত কারণ (প্রমাণসহ)
+----------------------
+সমস্যা workflow-এর grep-এ ছিল না, asset push-এও ছিল না।
+AAPT / Android Gradle Plugin-এর asset packaging ".gz" extension-এর
+asset ফাইল নীরবে DECOMPRESS করে extension ছাড়া APK-তে রাখে:
+
+  source:  assets/islamic/quran.tsv.gz          (754,926 bytes)
+  APK-তে:  assets/islamic/quran.tsv             (3,564,790 bytes, decompressed)
+  source:  assets/islamic/hadith_bundled.tsv.gz (31,520 bytes)
+  APK-তে:  assets/islamic/hadith_bundled.tsv    (159,394 bytes, decompressed)
+
+তাই Verify ধাপে "assets/islamic/(quran|hadith_bundled)\.tsv\.gz"
+খুঁজে পাওয়া যায়নি। Regional JSON ঠিক ছিল, কারণ সেগুলো .gz নয়।
+
+আরও গুরুতর: শুধু workflow ব্যর্থ হয়নি — অ্যাপ runtime-এও
+IslamicDb.assets.open("islamic/quran.tsv.gz") ব্যর্থ হতো, ফলে
+bundle কুরআন/হাদিস DB-তে import হতো না। অর্থাৎ এই fix ছাড়া
+APK install হলেও অফলাইন কুরআন কাজ করত না।
+
+প্রমাণ (তিন স্তরে)
+------------------
+1. aapt পরীক্ষা (build-tools 34.0.0): ছোট APK বানিয়ে দেখা গেছে
+   aapt package ".gz" asset decompress করে নাম বদলে দেয়
+   (quran.tsv), কিন্তু ".gzip" নাম হুবহু অক্ষত ও Stored থাকে।
+   aapt2 সরাসরি link-এ ".gz" অক্ষত থাকলেও AGP-র packaging
+   (mergeDebugAssets/compressDebugAssets) aapt-এর আচরণই করে।
+2. আসল Gradle build (অপরিবর্তিত V41): assembleDebug সফল,
+   APK 7.3MB, কিন্তু listing-এ assets/islamic/quran.tsv ও
+   hadith_bundled.tsv (extension ছাড়া) — পুরোনো grep ব্যর্থ
+   (exit 1), ঠিক GitHub Actions-এর মতোই পুনরুৎপাদিত।
+   AGP intermediate-এও mergeDebugAssets/islamic/quran.tsv দেখা গেছে।
+3. noCompress পরীক্ষা: aapt -0 gz (androidResources.noCompress-এর
+   সমতুল্য) দিলেও decompression বন্ধ হয়নি — তাই বিকল্প (ক)
+   কাজ করে না, rename-ই (খ) সঠিক সমাধান।
+
+সমাধান (ন্যূনতম পরিবর্তন)
+--------------------------
+- Asset rename (বিষয়বস্তু হুবহু একই, শুধু extension):
+    quran.tsv.gz          -> quran.tsv.gzip
+    hadith_bundled.tsv.gz -> hadith_bundled.tsv.gzip
+- সব reference update: IslamicDb.kt (runtime path + সতর্কতা
+  comment), IslamicCoreTest.kt, tools/validate_islamic.py,
+  assets/islamic/SOURCES.txt।
+- app/build.gradle.kts: androidResources { noCompress += "gzip" }
+  — dataset APK-তে Stored থাকে, AssetManager সরাসরি gzip stream দেয়।
+- নতুন tools/verify_apk_assets.py: APK-র ভিতরে asset আছে কিনা,
+  gzip integrity (সম্পূর্ণ decompress + CRC), কুরআন 114 সূরা /
+  6236 আয়াত / 30 জুয, হাদিস nawawi=42 / qudsi=40, regional JSON,
+  এবং ভুল ".gz"/extension-ছাড়া entry থাকলে ব্যর্থ।
+- Workflow Verify ধাপ: listing apk-listing.txt-তে সংরক্ষণ,
+  ".gzip" grep, gzip -t, verify_apk_assets.py, সব verify.log-এ।
+  Verify ব্যর্থ হলেও (if: always()) APK "Ratna-APK" artifact ও
+  "diagnostics" artifact (build.log, test.log, verify.log,
+  apk-listing.txt) আপলোড হবে।
+
+পরিবর্তিত ফাইলের তালিকা (মোট ৯টি)
+---------------------------------
+1. app/src/main/assets/islamic/quran.tsv.gz -> quran.tsv.gzip (rename)
+2. app/src/main/assets/islamic/hadith_bundled.tsv.gz -> hadith_bundled.tsv.gzip (rename)
+3. app/src/main/java/com/ratna/app/IslamicDb.kt (path + comment)
+4. app/src/test/java/com/ratna/app/IslamicCoreTest.kt (path)
+5. app/src/main/assets/islamic/SOURCES.txt (path উল্লেখ)
+6. app/build.gradle.kts (noCompress "gzip" + comment)
+7. tools/validate_islamic.py (filename)
+8. tools/verify_apk_assets.py (নতুন)
+9. .github/workflows/build.yml (Verify + artifact ধাপ)
+কোনো source/dataset মোছা হয়নি। UI, voice, phone control,
+regional, database, settings, version (41/5.5) অপরিবর্তিত।
+
+Test ফলাফল (আসল, এই sandbox-এ চালানো)
+---------------------------------------
+- Regional tests: 250 passed, 0 failed
+- Banglish tests: 196 passed, 0 failed
+- Samples validator: পাস
+- Islamic core tests: 86 passed, 0 failed
+- Quran validator: OK — 114 সূরা, 6236 আয়াত, 30 জুয
+- Hadith bundled: nawawi=42, qudsi=40, খালি আরবি নেই
+- DB migration test: OK (V40->V41, chat-clear isolation)
+- gzip -t দুটো dataset-এই: OK
+- Unit test (IslamicCoreTest + RegionalSamplesTest): JUnit সরাসরি
+  চালিয়ে OK (10 tests)। Gradle testDebugUnitTest executor এই
+  sandbox-এ worker-socket সীমাবদ্ধতায় মারা যায় (কোনো test result
+  তৈরি হয়নি) — GitHub Actions-এ এই সীমাবদ্ধতা নেই, সেখানে
+  workflow-র unit test ধাপ চলবে।
+- Gradle assembleDebug (fixed project): সফল, APK তৈরি
+  (Gradle 8.7, AGP 8.5.2, JDK 17, SDK 34; daemon socket blocked
+  থাকায় in-process launcher দিয়ে চালানো হয়েছে)
+- Fixed APK যাচাই: assets/islamic/quran.tsv.gzip (754,926, Stored)
+  ও hadith_bundled.tsv.gzip (31,520, Stored) আছে, নতুন grep পাস,
+  verify_apk_assets.py OK (114/6236/30, nawawi 42, qudsi 40,
+  gzip valid), versionCode 41 / versionName 5.5।
+  APK আকার 6.8MB (আগের 7.3MB — decompressed পাঠ আর দ্বিগুণ নয়)।
+
+GitHub Actions — পরের ধাপ (তোমার কাজ)
+--------------------------------------
+1. এই ZIP-এর সব ফাইল repo-তে push করো। বিশেষ করে:
+   - পুরোনো app/src/main/assets/islamic/*.tsv.gz দুটো মুছে
+     নতুন *.tsv.gzip দুটো যোগ হয়েছে কিনা নিশ্চিত হও
+     (git status-এ rename/delete+add দেখাবে)।
+   - .github/workflows/build.yml ও tools/verify_apk_assets.py।
+2. Actions run শেষ হলে দেখো: Verify ধাপ সবুজ, "Ratna-APK"
+   artifact আছে। ব্যর্থ হলেও "diagnostics" artifact-এ
+   verify.log ও apk-listing.txt পাবে — সেটা পাঠালে দেখব।
+3. APK ফোনে install করে Islamic Library খুলে কুরআন সূরা
+   তালিকা আসে কিনা পরীক্ষা করো (runtime import-এর আসল প্রমাণ)।
+
+সৎ সীমাবদ্ধতা
+-------------
+- GitHub Actions run আমি নিজে চালাতে পারিনি (push credential নেই);
+  local build + একই verify script পাস করায় Verify ধাপ পাস করার
+  কথা, তবে Actions সবুজ না দেখা পর্যন্ত সেটা দাবি করা হচ্ছে না।
+- ফোনে install/runtime পরীক্ষা বাকি।

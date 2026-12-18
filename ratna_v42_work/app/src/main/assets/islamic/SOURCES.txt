@@ -1,0 +1,102 @@
+Ratna AI — Islamic Library: sources, licences and verified inventory
+Verified: 2026-12-17
+
+1. QURAN (bundled offline, assets/islamic/quran.tsv.gzip)
+   - Arabic: Uthmani text, edition "quran-uthmani", via AlQuran Cloud API
+     (https://api.alquran.cloud/v1/quran/quran-uthmani).
+   - Bengali translation: Muhiuddin Khan, edition "bn.bengali", via AlQuran Cloud
+     (https://api.alquran.cloud/v1/quran/bn.bengali).
+   - Verified counts: 114 surahs, 6236 ayahs in BOTH editions, juz 1-30 present,
+     per-surah ayah counts match the standard table.
+   - AlQuran Cloud terms (https://alquran.cloud/terms-and-conditions): the Quran
+     text may be used, stored and shown freely, kept exactly as it is; translations
+     remain the copyright of their translators and the translator must be credited
+     by name (done in the app UI). Tanzil Quran text is CC BY 3.0, verbatim copies
+     only, with source indicated and a link to https://tanzil.net (shown in app).
+   - Note: the uthmani edition prefixes the bismillah to the first ayah of most
+     surahs; the text is kept verbatim as published. Only a leading BOM character
+     in 1:1 was removed during packaging.
+
+2. HADITH (bundled small collections + download packs)
+   - Dataset: fawazahmed0/hadith-api on GitHub, served via jsDelivr CDN
+     (https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/...).
+   - Licence: The Unlicense (public domain dedication) in the repository.
+   - Limitation: the dataset does not name the Bengali translator. This is stated
+     in the app; users are advised to cross-check important hadith on sunnah.com.
+   - Verified 2026-12-17 (entry counts incl. entries whose text is empty in the
+     dataset itself; empty entries are shown as empty, never filled in):
+       Sahih al-Bukhari   ara 7589 (9 empty)   ben 7589 (60 empty)   grades: none in dataset
+       Sahih Muslim       ara 7563 (203 empty) ben 7563 (203 empty)  grades: none in dataset
+       Sunan Abi Dawud    ara 5274 (2 empty)   ben 5274 (4 empty)    grades: yes
+       Jami at-Tirmidhi   ara 3998 (74 empty)  ben 3998 (103 empty)  grades: yes
+       Sunan an-Nasa'i    ara 5765 (86 empty)  ben 5765 (109 empty)  grades: yes
+       Sunan Ibn Majah    ara 4343 (5 empty)   ben 4343 (7 empty)    grades: yes
+       Muwatta Malik      ara 1858 (29 empty)  ben 1858 (109 empty)  grades: yes
+       Forty Nawawi       ara 42 (0 empty)     ben 42 (0 empty)      grades: none; BUNDLED
+       Forty Qudsi        ara 40 (0 empty)     ben: NO Bengali edition (HTTP 404); BUNDLED (Arabic only)
+   - Large collections are download packs (each Arabic+Bengali pair is roughly
+     10-25 MB); after download they work offline in the local database.
+   - NOT included (no verified open Bengali+Arabic edition found): Mishkat
+     al-Masabih, Riyad as-Salihin, Al-Adab al-Mufrad. The app marks them as not
+     included and links to sunnah.com for online reading. They are NOT claimed
+     to be complete or offline.
+
+3. TAFSIR (Arabic download packs)
+   - AlQuran Cloud tafsir editions: ar.muyassar (King Fahad Quran Complex),
+     ar.jalalayn (al-Mahalli & as-Suyuti), ar.qurtubi (Tafseer Al Qurtubi).
+   - NOT included: Tafsir Ibn Kathir, Tafsir at-Tabari, and Bengali tafsir — no
+     verified freely usable complete edition was found; not claimed as included.
+
+4. CLASSICAL BOOKS (catalog only)
+   - Fiqh, aqeedah, seerah, sahabah, history, dua and ethics titles are listed in
+     the app with their true status (not bundled) and links to online sources
+     (sunnah.com, altafsir.com, shamela.ws). Full texts are not bundled because of
+     size and licence; nothing is presented as complete offline content.
+
+5. AUDIO
+   - Recitation: Islamic Network CDN (https://cdn.islamic.network/quran/audio/64/
+     {edition}/{globalAyah}.mp3), real recordings by named qaris (Mishary Rashid
+     Alafasy, Mahmoud Khalil Al-Husary, Maher Al-Muaiqly, Saood ash-Shuraym;
+     HTTP 200 verified 2026-12-17). Per AlQuran Cloud terms, recitations may be
+     streamed/downloaded for personal and educational use; copyright remains with
+     the reciters and they may ask for removal from a commercial product.
+   - No voice imitation of any qari. Bengali meaning/hadith reading uses the
+     phone's own TTS voice and is labelled as such; no verified Bengali
+     translation audio edition was found (AlQuran Cloud has no bn audio edition).
+
+6. V41 ADDITIONS (verified 2026-12-17)
+   - Mishkat al-Masabih (6234 entries, numbers 1-6265, 31 numbers have no separate
+     entry), Riyad as-Salihin (1895 entries, numbers 61/501/1892 have no separate
+     heading, 10 numbering typos corrected by sequence, 2 duplicate/unnumbered),
+     Al-Adab al-Mufrad (1338 entries, numbers 1-1322, 21 duplicate numbers,
+     5 numbers absent): Arabic original text only from the OpenITI corpus
+     (https://openiti.org/documentation/ — "OpenITI is published under the
+     CC BY-NC-SA 4.0 license"), files:
+       Mishkat: OpenITI/0750AH 0741KhatibTabrizi.MishkatMasabih.Shamela0008360-ara1
+         (editor Muhammad Nasiruddin al-Albani; his grading is kept where present,
+          6117/6234 entries graded; "lam tutam dirasatuh" = not studied = unknown)
+       Riyad: OpenITI/0700AH 0676Nawawi.RiyadSalihin.Shamela0012014-ara1.mARkdown
+         (editor Shu'ayb al-Arna'ut; no grading in this edition = unknown)
+       Adab: OpenITI/0275AH 0256Bukhari.AdabMufrad.Shamela0012991-ara1
+         (editor Muhammad Fu'ad Abd al-Baqi; al-Albani grading lines kept,
+          1327/1338 entries graded)
+     Bengali translation: Not Available for all three (no verified open Bengali
+     edition found; AhmedBaset/hadith-json has no licence and was NOT used).
+     CC BY-NC-SA 4.0 = attribution, non-commercial, share-alike.
+   - Bengali tafsir (Ibn Kathir/Tawheed Publication, Ahsanul Bayaan/Bayaan
+     Foundation, Al-Mukhtasar/Tafsir Center, Abu Bakr Zakaria/King Fahd Complex)
+     and Arabic Tafsir Ibn Kathir + Tafsir at-Tabari: download packs from
+     spa5k/tafsir_api (MIT-licensed repository; underlying source QUL/quran.com,
+     translator/publisher credited in the app, personal non-commercial use).
+     Each verified 2026-12-17: 6236 entries, 0 empty. Sizes approx: bn Ibn Kathir
+     87MB, ar Ibn Kathir 86MB, ar Tabari 59MB, bn Zakaria 14MB, bn Ahsanul Bayaan
+     10MB, bn Mukhtasar 5MB. Tafsir Fathul Majid (bn) had only 204 entries in the
+     dataset and was NOT included.
+   - Arabic books (OpenITI, CC BY-NC-SA 4.0, Arabic only): Al-Aqidah
+     al-Wasitiyya (Ibn Taymiyya), Minhaj al-Talibin (an-Nawawi, Shafi'i fiqh),
+     Al-Adhkar (an-Nawawi). Other classical books (seerah, sahabah, history,
+     etc.) are catalogued as Online Only with links; full texts are not bundled
+     and are not claimed to be included.
+   - Download packs support pause/resume/cancel/progress/retry, SHA-256 +
+     entry-count integrity verification, duplicate prevention and low-storage
+     warning. Chat clear never deletes the Islamic database (separate file).

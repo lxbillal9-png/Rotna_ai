@@ -1,0 +1,161 @@
+============================================================
+Ratna V41 — Islamic Library Native Voice Reading Fix
+রিপোর্ট (বাংলা) — 2026-12-17
+ভিত্তি: Ratna_V41_Islamic_Library_Fixed.zip (versionCode 41 / 5.5, অপরিবর্তিত)
+============================================================
+
+সারসংক্ষেপ
+----------
+সমস্যা ছিল: লাইব্রেরি থেকে Play করলে ক্বারির তিলাওয়াত ঠিকই চলত, কিন্তু
+"রত্না, সূরা ফাতিহা বলো" বললে পাঠ রত্নার নিজের নির্বাচিত Assistant
+Voice-এ যেত না — হয় ক্বারির রেকর্ডিং বাজত, নয়তো সাধারণ ফোন-TTS।
+এখন conversational পাঠ রত্নার বিদ্যমান Voice pipeline দিয়েই যায়।
+নতুন Voice Engine বানানো হয়নি, নতুন Settings Screen যোগ হয়নি,
+Library UI / Play-Pause / Audio Player অপরিবর্তিত আছে।
+
+বিদ্যমান Voice pipeline audit (আগে যা ছিল)
+------------------------------------------
+1. Live Voice: Gemini Live (LiveClient WebSocket) + Persona.buildSetup-এ
+   speechConfig.prebuiltVoiceConfig.voiceName = Prefs.liveVoice()
+   (Settings-এ বাছাই করা ৩০টি Gemini কণ্ঠের একটি; Best Friend Mode-এ
+   ছেলের কণ্ঠ)। মাইক RatnaLiveService-এ: VOICE_COMMUNICATION source,
+   AcousticEchoCanceler/NoiseSuppressor/AGC চালু, রত্না বলার সময়
+   mic gate (fullDuplex বন্ধ থাকলে), headset থাকলে barge-in।
+2. ফোন-TTS fallback: RegionalTts (Android TextToSpeech, bn-BD) — Live
+   অডিও ব্যর্থ হলে লেখা উত্তর পড়ে; নির্বাচিত ছেলে/মেয়ে কণ্ঠের পছন্দ
+   অনুযায়ী bn কণ্ঠ বাছাই (নামে ইঙ্গিত থাকলে) ও pitch (ছেলে 0.88,
+   মেয়ে 1.04); dialect চালু থাকলে উচ্চারণ-বান্ধব রূপ (ttsText)।
+3. Islamic command আগে যেত: PLAY_SURAH -> IslamicAudio (ক্বারির
+   রেকর্ডিং, Islamic Network CDN); অর্থ/হাদিস -> সরাসরি RegionalTts
+   (একটি মাত্র আয়াত/হাদিস, সাধারণ TTS কণ্ঠে)। Live কণ্ঠে পাঠের
+   কোনো পথ ছিল না — এটাই ছিল মূল সমস্যা।
+
+এখন যা হয়েছে
+-------------
+কমান্ডের অর্থ আলাদা করা হয়েছে (IslamicCore.parse):
+- "সূরা ফাতিহা বলো" / "সূরা ইয়াসিন পড়ে শোনাও" -> READ_SURAH (আরবি),
+  রত্নার নিজের কণ্ঠে।
+- "সূরা ফাতিহার বাংলা অর্থ বলো" -> পুরো সূরার বাংলা অর্থ আয়াত ধরে।
+- "সূরা ফাতিহা আর বাংলা অর্থ দুটোই বলো" / "কুরআন আরবি ও বাংলা
+  দুটোই পড়ো" -> Both মোড: প্রতি আয়াতে আগে আরবি, তারপর বাংলা।
+- "সূরা ইয়াসিন পড়ো" / "তিলাওয়াত শোনাও" -> আগের মতোই ক্বারির
+  রেকর্ডিং (Library player অপরিবর্তিত)।
+- হাদিসও একই pipeline: বাংলা পরিচিতি (নাম + মান) তারপর পাঠ;
+  "আরবিতে বলো" বললে আরবি মূল পাঠ; বাংলা অনুবাদ না থাকলে আরবি
+  মূল পাঠ + "বাংলা অনুবাদ Not Available" স্পষ্ট বলা হয়।
+- তাফসির পড়ে শোনানোও একই reader-এ, অংশে অংশে।
+
+পাঠের মাধ্যম (IslamicVoiceReader, নতুন ফাইল):
+- Live Voice চালু থাকলে: সেই সেশনের নির্বাচিত Gemini কণ্ঠেই পাঠ।
+  প্রতি আয়াত আলাদা segment হিসেবে কড়া "হুবহু পড়ো" নির্দেশসহ
+  পাঠানো হয় (IslamicCore.liveReadPrompt); মডেল অন্য কথা বললে
+  শেষ হওয়া পর্যন্ত অপেক্ষা; segment শেষ (turnComplete + playback
+  শেষ) হলে পরের আয়াত। পুরো সূরা একসঙ্গে কখনো পাঠানো হয় না।
+- Live না থাকলে/অফলাইনে: বিদ্যমান RegionalTts-ই, তবে এখন
+  language-aware (speakLang): বাংলা অংশ নির্বাচিত ছেলে/মেয়ে
+  পছন্দের বাংলা কণ্ঠে, আরবি অংশ আরবি locale/কণ্ঠে ধীর গতিতে
+  (0.85), পাঠ অপরিবর্তিত (dialect রূপ বসে না)। ফোনে আরবি TTS
+  কণ্ঠ না থাকলে স্পষ্ট error জানানো হয় — বাংলায় চুপচাপ চলে
+  যাওয়া বা মিথ্যা সফল বার্তা নয়।
+- Live অডিও না এলে/সংযোগ ছিঁড়লে একই segment ফোন-TTS-এ চালিয়ে
+  যাওয়া হয় এবং ব্যবহারকারীকে জানানো হয়। উত্তরের বার্তাতেও
+  কোন কণ্ঠে পড়া হচ্ছে সত্যভাবে লেখা থাকে।
+
+নিয়ন্ত্রণ (কথা ও টেক্সট দুই পথেই):
+- "থামো" / "পড়া বন্ধ করো" -> পাঠ বন্ধ (Live generation-এর বাকি
+  অডিও turn শেষ পর্যন্ত ফেলে দেওয়া হয়)।
+- "পজ করো" -> বিরতি; "পড়া চালাও" -> বর্তমান আয়াত শুরু থেকে আবার।
+- "পরের আয়াত" / "আগের আয়াত" -> Both মোডেও আয়াত ধরে লাফ
+  (বাংলা অংশ এড়িয়ে পরের আয়াতের আরবি থেকে)।
+- "আবার পড়ো" -> চললে বর্তমান আয়াত আবার; থামানো/শেষ হলে পুরো
+  পাঠ শুরু থেকে।
+- Live-এ মাঝখানে ব্যবহারকারী কথা বললে (interrupted) পাঠ pause
+  থাকে, জোর করে TTS চালানো হয় না; "পড়া চালাও" বললে আবার চলে।
+
+Echo / নিজেকে শোনা প্রতিরোধ:
+- বিদ্যমান mic gate + AEC অক্ষত। বাড়তি: পাঠের segment বাজলে
+  fullDuplex চালু থাকলেও mic gate থাকে (headset থাকলে barge-in
+  চলবে); segment-এর ফাঁকে (Live-এ ৭০০ms) gate খোলে যাতে "থামো"
+  বলা যায়। মাইকে ধরা transcript চলমান পাঠের প্রতিধ্বনি হলে
+  (IslamicCore.isEcho) সেটি ব্যবহারকারীর কথা হিসেবে ধরা হয় না।
+
+সংঘর্ষ রোধ:
+- পাঠ শুরু হলে ক্বারি তিলাওয়াত থামে; Library থেকে তিলাওয়াত
+  শুরু হলে পাঠ থামে। দুটো একসঙ্গে বাজে না। Library-র নিজের
+  Play/Pause/অর্থ-শোনো বোতাম আগের মতোই আছে।
+
+পরিবর্তিত ফাইলের তালিকা (মোট ১০টি + এই রিপোর্ট)
+------------------------------------------------
+1. app/src/main/java/com/ratna/app/IslamicVoiceReader.kt (নতুন)
+   — পাঠের queue চালনা, Live/TTS backend, নিয়ন্ত্রণ।
+2. app/src/main/java/com/ratna/app/IslamicCore.java
+   — VoiceMode, READ_SURAH কমান্ড, segment/queue অবস্থা-যন্ত্র,
+     liveReadPrompt, isEcho; "ফাতিহার"-এর মতো বিভক্তি-সহ সূরা-নাম;
+     "বাংলা" norm-জনিত false positive ঠিক (বলো != বাংলা)।
+3. app/src/main/java/com/ratna/app/IslamicCommands.kt
+   — READ_SURAH/অর্থ/হাদিস/তাফসির reader-এ routing, নিয়ন্ত্রণ
+     reader বনাম player, tool-এ read_surah/pause/resume/mode।
+4. app/src/main/java/com/ratna/app/RatnaLiveService.kt
+   — verbatim segment পাঠানো ও সমাপ্তি-শনাক্তকরণ, cancel/drain,
+     echo transcript filter, পাঠ চলাকালে mic gate, shutdown-এ
+     পাঠ বন্ধ।
+5. app/src/main/java/com/ratna/app/Regional.kt
+   — RegionalTts.speakLang (ar/bn), আরবি locale/কণ্ঠ/গতি,
+     ভাষা অনুযায়ী ছেলে/মেয়ে কণ্ঠ বাছাই। পুরোনো speak() অক্ষত।
+6. app/src/main/java/com/ratna/app/IslamicAudio.kt
+   — তিলাওয়াত শুরু হলে পাঠ থামানো (এক লাইন guard)।
+7. app/src/main/java/com/ratna/app/Persona.kt
+   — islamic_library টুলের বর্ণনা: read_surah বনাম play_surah
+     পার্থক্য + mode প্যারামিটার।
+8. app/src/main/java/com/ratna/app/Tools.kt
+   — mode আর্গুমেন্ট পাঠানো।
+9. app/src/test/java/com/ratna/app/IslamicCoreTest.kt
+   — voiceReadingCommands unit test।
+10. tools/islamic_test/IslamicTest.java
+    — ৩৩টি নতুন JVM test (৭ scenario, queue, echo, prompt)।
+কোনো ফাইল মোছা হয়নি। UI, Islamic DB/data, Phone Control,
+Regional, Banglish, settings, version (41/5.5) অপরিবর্তিত।
+
+Test ফলাফল (আসল, এই sandbox-এ চালানো)
+----------------------------------------
+- Islamic JVM tests: 119 passed, 0 failed (আগের 86 + নতুন 33:
+  ৭টি scenario parsing — ফাতিহা আরবি/বাংলা/Both, ইয়াসিন পড়ে শোনাও,
+  থামো, আবার পড়ো, পরের আয়াত; Library play অপরিবর্তিত; segment
+  ক্রম Both=আরবি তারপর বাংলা; queue next/prev/repeat/pause/resume/
+  stop/restart/finish; echo guard; Live verbatim নির্দেশ)।
+- Quran validator: OK — 114 সূরা, 6236 আয়াত, 30 জুয; bundled
+  hadith nawawi=42, qudsi=40, খালি পাঠ নেই।
+- DB migration test: OK (V40->V41, chat-clear isolation)।
+- Regional tests: 250 passed, 0 failed (regression নেই)।
+- Banglish tests: 196 passed, 0 failed।
+- Samples validator: পাস।
+- Unit tests (IslamicCoreTest + RegionalSamplesTest, নতুন
+  voiceReadingCommands সহ): JUnit সরাসরি চালিয়ে OK (11 tests)।
+  Gradle testDebugUnitTest executor এই sandbox-এ worker-socket
+  সীমাবদ্ধতায় মারা যায় (test compile সফল, কোনো test failure নয়)
+  — GitHub Actions-এ এই সীমাবদ্ধতা নেই।
+- kotlinc compile: সব 70 source (নতুন IslamicVoiceReader সহ)
+  0 error।
+- Gradle assembleDebug: সফল (Gradle 8.7, AGP 8.5.2, JDK 17,
+  SDK 34)। Sandbox-এ Java network/daemon socket policy-তে
+  blocked থাকায় in-process launcher + local Maven mirror দিয়ে
+  offline build করা হয়েছে; project-এর build config অপরিবর্তিত।
+- APK যাচাই: Ratna_V41_Voice_debug.apk 6.8MB, versionCode 41 /
+  versionName 5.5; ভিতরে assets/islamic/quran.tsv.gzip ও
+  hadith_bundled.tsv.gzip Stored, verify_apk_assets.py OK
+  (114/6236/30, nawawi 42, qudsi 40, gzip valid), regional
+  JSON assets আছে।
+
+সৎ সীমাবদ্ধতা / বাকি যাচাই
+---------------------------
+- Live কণ্ঠে পাঠ মডেল-ভিত্তিক: প্রতি segment কড়া হুবহু-পড়ার
+  নির্দেশ দেওয়া হয়, তবু Gemini মডেল কোনো শব্দ বাদ/বদল করবে না
+  তার নিশ্চয়তা দেওয়া যায় না। হুবহু আরবি পাঠের নিশ্চয়তা চাইলে
+  ক্বারির রেকর্ডিং (Library player) বা অফলাইন আরবি TTS-ই ভরসা।
+- আসল ফোনে runtime পরীক্ষা বাকি: Live চালু অবস্থায় "সূরা ফাতিহা
+  বলো" (আরবি), "বাংলা অর্থ বলো", "দুটোই বলো", মাঝপথে "থামো",
+  "পরের আয়াত", "আবার পড়ো"; Live বন্ধ অবস্থায় ফোনে আরবি TTS
+  কণ্ঠ আছে কিনা; headset ছাড়া echo আচরণ।
+- GitHub-এ push করা হয়নি (credential নেই) — push-এর পর Actions
+  run সবুজ হওয়া যাচাই বাকি। Workflow অপরিবর্তিত ও ঠিক আছে
+  (Islamic test ধাপে নতুন test-গুলোও চলবে)।

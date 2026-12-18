@@ -1,0 +1,45 @@
+Ratna AI — Best Friend Mode Update
+=================================
+
+এই আপডেটে Settings-এর মধ্যে আলাদা “Best Friend Mode · বন্ধুত্বের মিষ্টি ভাষা” বিভাগ যোগ করা হয়েছে।
+
+যা আছে:
+- মূল Best Friend Mode সুইচ
+- চ্যাটে বন্ধুর মতো কথা: আলাদা সুইচ
+- Live Voice-এ বন্ধুর স্টাইল: আলাদা সুইচ; নতুন Live Voice সেশন থেকে প্রযোজ্য
+- Banglish বোঝা, আঞ্চলিক ভাষা/স্ল্যাং, খুনসুটি, আবেগের সময় সাপোর্ট, নিজে থেকে আলাপ এগোনো: আলাদা সুইচ
+- মজার ভাষার মাত্রা: হালকা/মাঝারি/বেশি
+- Puck ছেলের কণ্ঠের নমুনা শোনার অপশন
+
+প্রথমবার প্রতিটি সহায়ক অপশন চালু (ON) থাকে; মূল সুইচ বন্ধ থাকলে সেগুলো কার্যকর হয় না। মূল সুইচ বন্ধ করলে আগের persona এবং সংরক্ষিত voice নির্বাচন অক্ষত থাকে। Live Voice-এ ছেলের কণ্ঠের জন্য Puck fallback ব্যবহৃত হয়, কিন্তু সংরক্ষিত voice বদলায় না।
+
+ইনস্টল/বিল্ড:
+1. ZIP Extract করে Rotna_ai-main ফোল্ডারের ভেতরের প্রকল্প ব্যবহার করুন।
+2. GitHub-এ প্রকল্পের মূল root-এ app/, gradle/, build.gradle.kts, settings.gradle.kts এবং .github/ থাকবে—Rotna_ai-main নামে আরেকটি nested folder-এর ভেতরে নয়।
+3. GitHub Actions থেকে Debug APK build করুন।
+
+নোট: এই পরিবেশে Android SDK/Gradle build চালানো হয়নি; তাই APK build সফল বলে দাবি করা হচ্ছে না। GitHub Actions build দিয়ে compile যাচাই করতে হবে।
+
+
+=== Advanced আপগ্রেড (V34) ===
+পরিবর্তিত ফাইল:
+- app/src/main/java/com/ratna/app/Persona.kt
+    • FRIEND_ADVANCED নিয়ম যোগ: স্থায়ী ব্যক্তিত্ব, পরিস্থিতি-মাফিক গালি, ঝগড়াটে/তর্কপ্রিয় বন্ধু, বকাঝকার সঙ্গে নির্ভুল কাজ, আঞ্চলিক কথ্য বাংলা + Banglish, কণ্ঠে নকল-রাগ/বিরক্তি/হাসি, জরুরি অবস্থায় গালি বন্ধ।
+    • "মজার ভাষার মাত্রা" (হালকা/মাঝারি/বেশি) এখন সত্যিই সেই অনুযায়ী প্রম্পটে কাজ করে ("বেশি" আগে ভুলে সংযত ছিল)।
+    • Live Voice প্রম্পট এখন "Live Voice-এ বন্ধুর স্টাইল" সুইচ দেখে (আগে ভুলবশত চ্যাট-সুইচ দেখত)।
+- app/src/main/java/com/ratna/app/FriendStyle.kt (নতুন): শেষ বার্তার পরিস্থিতি চেনা (জরুরি/সিরিয়াস/দুঃখ/রাগ/খুশি/কাজ/আড্ডা) এবং সাম্প্রতিক উত্তরে ব্যবহৃত গালি ধরে সেগুলো এড়ানোর হিন্ট।
+অপরিবর্তিত: Main Voice, সংরক্ষিত Live Voice নির্বাচন, Settings UI, AI Chat, Accessibility, Phone Control, টুল।
+নোট: এই পরিবেশে Android SDK/Gradle নেই, তাই কম্পাইল চালানো যায়নি — GitHub Actions-এ Debug APK build করে যাচাই করুন।
+
+
+=== Phone Control Reliability (V35) ===
+মূল কারণ: (১) একই কল দুইবার চলা ঠেকানোর ব্যবস্থা ছিল না (Live-এ একই টুল-কল আইডি/হুবহু একই কল আবার এলে আবার চলত); (২) স্ক্রল/প্রেস/টাইপ/ট্যাপ শুধু "অ্যাকশন পাঠানো গেছে" দেখেই "হয়েছে" বলত, ফল যাচাই হতো না; (৩) open_app/open_url শুধু startActivity সফল হলেই "খোলা হয়েছে" বলত; (৪) read_screen রুট null হলে বা ফাঁকা হলে একবারেই হাল ছাড়ত; (৫) BanglishEngine.friendly() ব্যর্থ ফলেও ডিফল্ট সফলতার বার্তা দেখাতে পারত; (৬) সরল কমান্ডেও AI-র লম্বা পথ।
+পরিবর্তিত/নতুন ফাইল: CmdGuard.kt (নতুন), PhoneCmd.kt (নতুন), RatnaAccess.kt, Tools.kt, AppFinder.kt, AgentTools.kt, BanglishEngine.kt, RatnaLiveService.kt, Persona.kt।
+নোট: Android SDK/Gradle না থাকায় এই পরিবেশে কম্পাইল ও APK বিল্ড চালানো যায়নি — GitHub Actions-এ Debug APK বিল্ড করে ফোনে যাচাই করুন।
+
+
+=== Admin Mode অপসারণ + নতুন আইকন (V36) ===
+সরানো: AdminSession.kt, AdminCommands.kt, AdminPin.kt, PinVerifier.kt; Settings-এর "Account & Mode / Admin Security" অংশ; verify_admin_pin ও set_access_mode টুল; PIN/মোড কমান্ড (চ্যাট, অফলাইন, লাইভ); প্রম্পট থেকে অ্যাডমিন/বস-বিলাল অংশ; Live মাইক-লুপের PIN-ক্যাপচার অংশ।
+নতুন/নাম বদল: Net.kt (ইন্টারনেট যাচাই), AdminConfirm → ActionConfirm (কল/এসএমএস/হোয়াটসঅ্যাপের আগের "হ্যাঁ" যাচাই — অক্ষত), AdminTools → SelfTools।
+আইকন: res/drawable-nodpi/ic_launcher_fg.png (নতুন), mipmap-anydpi-v26/ic_launcher.xml ও ic_launcher_round.xml আপডেট; পুরোনো ic_ratna_fg.xml মুছেছে।
+নোট: Android SDK/Gradle না থাকায় এই পরিবেশে কম্পাইল/APK বিল্ড চালানো যায়নি।

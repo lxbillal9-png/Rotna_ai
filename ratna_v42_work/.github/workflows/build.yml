@@ -1,0 +1,96 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+      - name: Regional + Banglish tests (JDK only)
+        run: |
+          sh tools/regional_test/run_tests.sh
+          sh tools/banglish_test/run_tests.sh
+      - name: Samples validator (Python)
+        run: python3 tools/validate_samples.py
+      - name: Islamic library tests (JDK + Python)
+        run: sh tools/islamic_test/run_tests.sh
+      - name: Phone control command tests (JDK only)
+        run: sh tools/phone_test/run_tests.sh
+      - name: Daily features tests (JDK only)
+        run: sh tools/daily_test/run_tests.sh
+      - name: Build
+        id: build
+        continue-on-error: true
+        run: gradle assembleDebug --console=plain --warning-mode=none > build.log 2>&1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
+      - name: Errors (ভুলগুলো এখানে দেখুন)
+        if: steps.build.outcome == 'failure'
+        run: |
+          echo "=========== ভুলের তালিকা ==========="
+          grep -E "^e: |error:|What went wrong|Execution failed|Unresolved|Could not" -A3 build.log | head -80
+          echo "=========== লগের শেষ ৮০ লাইন ==========="
+          tail -n 80 build.log
+          exit 1
+      - name: Unit tests (RegionalSamplesTest; ফল লগে দেখুন)
+        continue-on-error: true
+        run: gradle testDebugUnitTest --console=plain --warning-mode=none > test.log 2>&1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        continue-on-error: true
+        with:
+          name: test-log
+          path: test.log
+          if-no-files-found: ignore
+      - name: Verify APK (assets packaged + Islamic dataset integrity)
+        id: verify
+        run: |
+          set -o pipefail
+          {
+            ls -l app/build/outputs/apk/debug/app-debug.apk
+            unzip -l app/build/outputs/apk/debug/app-debug.apk > apk-listing.txt
+            grep -E "assets/regional/(samples_)?(sylheti|barishal|chattogram)\.json" apk-listing.txt
+            # ".gzip" extension ইচ্ছাকৃত: ".gz" asset AAPT decompress করে নাম বদলে দেয়
+            grep -E "assets/islamic/(quran|hadith_bundled)\.tsv\.gzip" apk-listing.txt
+            gzip -t app/src/main/assets/islamic/quran.tsv.gzip
+            gzip -t app/src/main/assets/islamic/hadith_bundled.tsv.gzip
+            python3 tools/verify_apk_assets.py app/build/outputs/apk/debug/app-debug.apk
+          } 2>&1 | tee verify.log
+      # Verify ব্যর্থ হলেও APK artifact উঠবে, যাতে পরীক্ষা করা যায়
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Ratna-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diagnostics
+          path: |
+            build.log
+            test.log
+            verify.log
+            apk-listing.txt
+          if-no-files-found: ignore
+      - name: Release APK (দ্রুত/কম গরম; ঐচ্ছিক)
+        continue-on-error: true
+        run: gradle assembleRelease --console=plain --warning-mode=none
+      - uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: Ratna-APK-release
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: ignore

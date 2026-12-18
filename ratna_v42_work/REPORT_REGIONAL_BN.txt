@@ -1,0 +1,238 @@
+============================================================
+Ratna AI — Regional Language Live Conversation System
+বাংলা বাস্তবায়ন, টেস্ট ও বিল্ড রিপোর্ট
+ভাষা: সিলেটি, বরিশালের, চট্টগ্রামের (চাটগাঁইয়া) + প্রমিত বাংলা (Default)
+ভিত্তি: V37 অডিটের working copy (ProviderChat.kt ফিক্সসহ)
+============================================================
+
+------------------------------------------------------------
+১. প্রথমে অডিট — বর্তমান আর্কিটেকচার যা পাওয়া গেছে
+------------------------------------------------------------
+- Live Voice: আলাদা STT/TTS ইঞ্জিন নেই। Gemini Live native-audio WebSocket
+  (LiveClient.kt + RatnaLiveService.kt) — মাইকের অডিও সরাসরি Gemini-তে যায়,
+  উত্তর অডিও আকারে আসে। systemInstruction ও কণ্ঠ (prebuilt voice, ছেলে/মেয়ে)
+  তৈরি হয় Persona.buildSetup()-এ। ইনপুট/আউটপুট transcription চালু আছে।
+- চ্যাট: ChatEngine.kt — Gemini পথে Persona.chatPrompt() systemInstruction হিসেবে,
+  অন্য provider (ProviderChat.kt) একই chatPrompt system হিসেবে পায়।
+  TaskRouter provider বাছে; অফলাইন/নেট-ত্রুটিতে OfflineBrain.kt fallback।
+- Settings: SettingsActivity.kt প্রোগ্রামাটিক UI (section/row/divider/GemDialog.choose
+  প্যাটার্ন)। সব পছন্দ Prefs.kt (SharedPreferences "ratna2")-তে।
+- ফোন-কমান্ডের দ্রুত পথ: BanglishEngine.handle() → PhoneCmd.parse() → Tools.run()
+  (CmdGuard ডুপ্লিকেট রোধসহ)। Live-এ কমান্ড AI টুল দিয়ে হয়।
+- Wake-word: RatnaWakeService.kt, Android on-device SpeechRecognizer, bn-BD।
+- ফোনের নিজস্ব TextToSpeech আগে প্রজেক্টে ছিল না।
+- হোম স্ক্রিনের avatar/ছবি/ডিজাইন: একদম ছোঁয়া হয়নি। কোনো ফাইল মোছা হয়নি।
+  Gemini/API key settings, chat system, voice selection অক্ষত।
+
+------------------------------------------------------------
+২. যা বাস্তবায়ন করা হয়েছে
+------------------------------------------------------------
+[Settings]
+- "কণ্ঠ ও ব্যক্তিত্ব" section-এ নতুন row: "আঞ্চলিক ভাষা (Regional Language)"।
+  অপশন: প্রমিত বাংলা (Default), সিলেটি ভাষা, বরিশালের ভাষা, চট্টগ্রামের ভাষা।
+  একবারে একটি active। বিদ্যমান GemDialog.choose প্যাটার্নই ব্যবহার করা হয়েছে,
+  UI redesign নয়।
+- নির্বাচন Prefs.regionalLanguage()-এ SharedPreferences-এ সেভ থাকে —
+  অ্যাপ বন্ধ করে আবার চালু করলেও বজায় থাকে (restart persistence)।
+- Live চলাকালীন ভাষা বদলালে চলমান সেশনেই switch নির্দেশ পাঠানো হয়
+  (RatnaLiveService.pushText + Regional.switchNote), পরের উত্তর থেকেই নতুন ভাষা।
+- আঞ্চলিক ভাষা চালু থাকলে Settings-এ "আঞ্চলিক কণ্ঠের নমুনা (ফোনের TTS)" row আসে।
+
+[Dialect Profile + Dictionary Database]
+- app/src/main/assets/regional/sylheti.json    — 141 entry (uncertain 7)
+- app/src/main/assets/regional/barishal.json   — 145 entry (uncertain 6)
+- app/src/main/assets/regional/chattogram.json — 142 entry (uncertain 12)
+  মোট 428 entry। প্রতিটি entry-তে: আঞ্চলিক শব্দ, প্রমিত অর্থ, ইংরেজি অর্থ,
+  উচ্চারণ নির্দেশনা, ব্যবহার, বিকল্প শব্দ, আঞ্চলিক উদাহরণ বাক্য, category,
+  TTS রূপ, uncertain চিহ্ন।
+- 20টি category: daily, greeting, question, family, love, anger, humor,
+  emotion, food, market, work, phone, proverb, nature, time, body, place,
+  verb, pronoun, adjective — প্রতিটিতে অন্তত 4টি, proverb অন্তত 6টি করে।
+- প্রতিটি profile-এ: phonology (উচ্চারণ বৈশিষ্ট্য), grammar (বাক্যগঠন/ক্রিয়ারূপ),
+  addressForms (সম্বোধন), tone (কথার টান/আবেগ), greetings, fillers, avoid,
+  ttsNotes, sttHints, তৈরি phrases (greeting/howAreYou/done/noNet/sample ইত্যাদি),
+  11টি ফোন-কমান্ডের আঞ্চলিক রূপ, এবং 3টি করে দীর্ঘ conversation example
+  (প্রতিটি 11-12 লাইন, প্রমিত অর্থসহ)।
+- ডেটা শুধু ফাইলে পড়ে নেই: Regional.kt runtime-এ assets থেকে লোড করে ক্যাশে রাখে,
+  RegionalCore.java (বিশুদ্ধ Java) তা দিয়ে normalize/retrieval/prompt/command চালায়।
+- অনিশ্চিত শব্দ বানিয়ে নিশ্চিত বলা হয়নি — uncertain:true দিয়ে চিহ্নিত।
+  বাস্তব স্থানীয় বক্তা দিয়ে যাচাই করা হয়নি (নিচে সীমাবদ্ধতা দেখুন)।
+
+[Live Voice — তিন স্তর]
+ক) Speech Recognition:
+   - Gemini Live native-audio-তে dialect-এর আলাদা language tag দেওয়ার
+     সমর্থিত উপায় setup-এ নেই (ভুল ফিল্ড দিলে সেশন ভাঙতে পারে, তাই দেওয়া হয়নি)।
+     এর বদলে systemInstruction-এ dialect-এর sttHints (শব্দ = প্রমিত অর্থ,
+     প্রতি ভাষায় 23-26টি), উচ্চারণ বৈশিষ্ট্য ও "না বুঝলে এই ভাষাতেই জিজ্ঞেস করো"
+     নির্দেশ যায় — মডেল আঞ্চলিক উচ্চারণ শুনে অর্থ ধরতে পারে।
+   - Wake-word Android STT-তে Android 13+ হলে EXTRA_BIASING_STRINGS দিয়ে
+     নির্বাচিত dialect-এর কমান্ড/মূল শব্দের biasing দেওয়া হয় (bn-BD tag অপরিবর্তিত,
+     কারণ Android-এ সিলেটি/বরিশালি/চাটগাঁইয়া আলাদা tag নেই)।
+   - চ্যাট/টেক্সট পথে আঞ্চলিক লেখা dictionary দিয়ে প্রমিত অর্থে normalize করে
+     মূল লেখার সঙ্গে "[আঞ্চলিক ভাষার প্রমিত অর্থ: ...]" জুড়ে AI-কে পাঠানো হয়,
+     যাতে সব provider অর্থ ঠিক ধরে। নাম/অ্যাপ/নম্বর বদলায় না।
+খ) AI Response Generation:
+   - Persona.systemPrompt() (Live) ও Persona.chatPrompt() (Gemini + সব provider)
+     দুটোতেই Regional.promptBlock() যুক্ত হয়: শব্দ/বাক্যগঠন/সম্বোধন/টান/আবেগের
+     নিয়ম, "প্রমিতে ফিরে যাবে না", সংক্ষিপ্ত স্বাভাবিক উত্তর, প্রসঙ্গ ধরা,
+     পাল্টা প্রশ্ন — ভাষার রূপে এই ব্লকের সর্বোচ্চ অগ্রাধিকার (ফোন-কন্ট্রোল,
+     নিরাপত্তা ও গোপনীয়তার নিয়ম আগের মতোই)।
+   - শুধু prompt নয়: ব্যবহারকারীর সর্বশেষ কথার সঙ্গে মিলিয়ে অভিধান থেকে
+     প্রাসঙ্গিক entry (শব্দ + অর্থ + উদাহরণ বাক্য) তুলে prompt-এ দেওয়া হয়
+     (retrieval; বিষয়ভিত্তিক category মিল + মূল শব্দভাণ্ডারের ঘূর্ণন)।
+     conversation example-এর একটি নমুনাও ঢঙ হিসেবে যায়।
+   - API error fallback-এও dialect বজায়: provider/Gemini HTTP error হলে আগে
+     OfflineBrain চেষ্টা হয়; অফলাইন উত্তর (সালাম/কেমন আছ/ধন্যবাদ/বিদায়/NO_NET)
+     নির্বাচিত dialect-এর তৈরি phrases-এ আসে। BanglishEngine-এর অফলাইন
+     canned reply-ও dialect phrases ব্যবহার করে।
+গ) Text To Speech:
+   - Live কণ্ঠ আগের Gemini prebuilt voice-ই (ছেলে/মেয়ে বাছাই অক্ষত);
+     prompt-এ dialect-এর ttsNotes (উচ্চারণ নির্দেশনা) যায়।
+   - কণ্ঠের নমুনা (VoiceDemo) dialect চালু থাকলে সেই ভাষার sample বাক্য বলে,
+     একই বাছাই করা কণ্ঠে।
+   - Native TTS fallback নতুন যোগ করা হয়েছে (RegionalTts): Android
+     TextToSpeech bn-BD, অভিধানের tts রূপ দিয়ে উচ্চারণ-বান্ধব পাঠ,
+     বাছাই করা কণ্ঠ ছেলের হলে pitch নামানো, মেয়ের হলে কাছাকাছি।
+     সীমাবদ্ধতা: Android TTS-এ আলাদা dialect কণ্ঠ নেই — bn-BD কণ্ঠেই পড়ে।
+   - ফোনে শুনে উচ্চারণ যাচাই করা হয়নি — এটি অসম্পূর্ণ যাচাই, নিচে দেখুন।
+
+[Phone Control]
+- PhoneCmd.parse() এখন প্রথমে Regional.commandRewrite() দিয়ে আঞ্চলিক নির্দেশকে
+  প্রমিত কমান্ড বাক্যে রূপান্তর করে, তারপর বিদ্যমান পথেই Tools.run() চলে।
+  তিন dialect-এই: অ্যাপ খোলা, অ্যাপ বন্ধ (নতুন: "X বন্ধ করো" → force_stop_app,
+  শুধু চেনা অ্যাপে), back, home, recents, scroll up/down, screen read,
+  click/tap, type। অ্যাপের নাম ও টাইপের লেখা ছোঁয়া হয় না।
+- সফল বার্তা dialect-এর তৈরি phrases-এ আসে; কিন্তু টুল ব্যর্থ হলে আগের মতোই
+  সৎ ব্যর্থতা দেখায় (friendly() অপরিবর্তিত) — কাজ না করে সফল দাবি হয় না।
+- Live-এ prompt-এ আঞ্চলিক কমান্ড → টুলের অর্থের তালিকা যায়।
+- OfflineBrain-এর অ্যাপ খোলাও আঞ্চলিক রূপ বোঝে।
+
+[নিরাপত্তা]
+- কোনো API key hardcode করা হয়নি, কোনো secret প্রকাশ করা হয়নি।
+- অভ্যন্তরীণ generate (MemoryStore/AgentWorker)-এ dialect prompt দেওয়া হয়নি,
+  যাতে JSON extraction/এজেন্ট কাজ না ভাঙে।
+
+------------------------------------------------------------
+৩. পরিবর্তিত ও নতুন ফাইলের তালিকা (diff প্রমাণিত)
+------------------------------------------------------------
+নতুন ফাইল:
+- app/src/main/java/com/ratna/app/RegionalCore.java   (বিশুদ্ধ Java ইঞ্জিন)
+- app/src/main/java/com/ratna/app/Regional.kt         (Android স্তর + native TTS)
+- app/src/main/assets/regional/sylheti.json
+- app/src/main/assets/regional/barishal.json
+- app/src/main/assets/regional/chattogram.json
+- tools/regional_test/RegionalTest.java
+- tools/regional_test/regional_tests.tsv        (স্বয়ংক্রিয় টেস্ট কেস)
+- tools/regional_test/conversation_cases.tsv    (প্রতি ভাষায় 54টি conversation কেস)
+- tools/regional_test/run_tests.sh
+- REPORT_REGIONAL_BN.txt (এই রিপোর্ট; আগের REPORT_BN.txt অপরিবর্তিত আছে)
+
+পরিবর্তিত ফাইল (ন্যূনতম, UI redesign নয়):
+- Prefs.kt            — regionalLanguage persistence
+- SettingsActivity.kt — আঞ্চলিক ভাষা row + TTS নমুনা row
+- Persona.kt          — Live/Chat/Demo prompt-এ dialect ব্লক, langRule প্রাধান্য
+- ChatEngine.kt       — সব provider-এ annotateInput, API error-এ offline fallback,
+                        NO_NET dialect-এ
+- PhoneCmd.kt         — আঞ্চলিক কমান্ড rewrite, অ্যাপ বন্ধ, dialect সফল বার্তা
+- OfflineBrain.kt     — আঞ্চলিক normalize মিল, dialect তৈরি উত্তর
+- BanglishEngine.kt   — অফলাইন canned reply dialect phrases-এ
+- RatnaWakeService.kt — STT biasing (API 33+), আঞ্চলিক সম্ভাষণ নির্দেশ
+- VoiceDemo.kt        — dialect sample বাক্যে কণ্ঠ নমুনা
+
+অপরিবর্তিত: MainActivity (avatar/হোম ডিজাইন), Gemini/API key settings,
+voice selection, ChatStore, Tools/CmdGuard/RatnaAccess, Gradle ফাইল,
+GitHub Actions workflow, আগের REPORT_BN.txt। কোনো ফাইল মোছা হয়নি।
+
+------------------------------------------------------------
+৪. টেস্ট রিপোর্ট
+------------------------------------------------------------
+স্বয়ংক্রিয় টেস্ট (সত্যিই চালানো হয়েছে, JDK দিয়ে):
+- Regional: 192 পাস, 0 ফেল
+  (sh tools/regional_test/run_tests.sh)
+  কভারেজ: dictionary lookup, normalize (cascade বাগ ধরা পড়ে ঠিক করা হয়েছে),
+  command mapping (11 action × 3 ভাষা), command rewrite, prompt generation,
+  retrieval category, fallback phrase, persistence/switch logic (validId),
+  entry/conversation/category পরিমাণ।
+- Banglish (আগের): 196 পাস, 0 ফেল — আগের আচরণ ভাঙেনি।
+
+Conversation test case ফাইল: tools/regional_test/conversation_cases.tsv
+- প্রতি ভাষায় 54টি, মোট 162টি কেস; MASTER PROMPT-এর 12টি ক্ষেত্র ঘুরিয়ে সাজানো।
+- এগুলো live/manual যাচাইয়ের কেস — ফোন ও আসল API ছাড়া চালানো যায়নি,
+  তাই প্রতিটিতে verification = manual-live-unverified লেখা আছে। পাস দাবি নয়।
+
+12টি টেস্ট ক্ষেত্রের অবস্থা:
+1. সাধারণ কথোপকথন        — prompt/retrieval স্বয়ংক্রিয় যাচাই; live শোনা হয়নি
+2. দীর্ঘ Live Conversation  — যাচাই হয়নি (ফোন/API লাগবে)
+3. প্রশ্ন ও উত্তর           — dictionary/normalize যাচাই; live হয়নি
+4. হাসি ও মজা              — humor category ডেটা আছে; live হয়নি
+5. আবেগপূর্ণ কথোপকথন      — emotion/love/anger ডেটা + tone নির্দেশ; live হয়নি
+6. আঞ্চলিক উচ্চারণ শনাক্ত  — normalize/sttHints/biasing যাচাই; আসল STT শোনা হয়নি
+7. Male Voice              — কণ্ঠ বাছাই অক্ষত, demo পথ যাচাই (কোড); শোনা হয়নি
+8. Female Voice            — একই; শোনা হয়নি
+9. Language Switching      — switchNote/validId যাচাই; live সেশনে শোনা হয়নি
+10. App Restart Persistence— SharedPreferences পথ কোডে যাচাই; ফোনে restart হয়নি
+11. API Error Handling     — fallback পথ কোডে + phrase যাচাই; আসল API error হয়নি
+12. Phone Control          — command mapping/rewrite 33+15 কেস পাস; ফোনে চালানো হয়নি
+
+------------------------------------------------------------
+৫. বিল্ড রিপোর্ট (সত্যি অবস্থা)
+------------------------------------------------------------
+- Gradle assembleDebug: এই sandbox-এ চালানো যায়নি। Gradle 8.7 + JDK 17 +
+  Android SDK 34 দিয়ে চেষ্টা করা হয়েছে; daemon-এর localhost socket sandbox
+  নেটওয়ার্ক সীমাবদ্ধতায় আটকে যায় ("Could not receive a message from the daemon")।
+  এটি আগের অডিটেও একই ছিল, প্রজেক্টের ত্রুটি নয়। Build সফল বলে দাবি করা হচ্ছে না।
+- বিকল্প যাচাই সফল:
+  * kotlinc 1.9.24 দিয়ে সব 63টি সোর্স (61 আগের + Regional.kt + RegionalCore.java)
+    কম্পাইল: exit 0, 0 error, আগের মতোই 12 warning, 398 class।
+  * aapt2 compile + link সফল (assets/regional/*.json সহ APK প্যাকেজ হয়েছে,
+    unsigned manual APK ~2.0 MB)।
+  * Regional টেস্ট 192/192, Banglish টেস্ট 196/196 পাস।
+- dex/APK সাইন ও ফোনে ইনস্টল/চালানো যাচাই হয়নি।
+- GitHub Actions workflow অপরিবর্তিত — push করলেই সেখানে আসল Gradle build হবে।
+- প্রজেক্টে gradlew আগেও ছিল না, এখনো নেই (Termux-এ pkg install gradle লাগবে)।
+
+------------------------------------------------------------
+৬. সীমাবদ্ধতা ও অসম্পূর্ণ অংশ (সৎভাবে)
+------------------------------------------------------------
+- ফোনে আসল Live conversation শুনে যাচাই হয়নি: Gemini মডেল সিলেটি/বরিশালি/
+  চাটগাঁইয়া উচ্চারণ কতটা ঠিক বলবে ও বুঝবে, তা মডেলের ওপর নির্ভর করে।
+  ছেলে/মেয়ে দুই কণ্ঠেই শুনে পরীক্ষা বাকি।
+- বাস্তব স্থানীয় বক্তার নমুনা দিয়ে শব্দ/উচ্চারণ যাচাই করা হয়নি।
+  uncertain চিহ্নিত entry: সিলেটি 7, বরিশাল 6, চট্টগ্রাম 12।
+- Android STT/TTS-এ dialect-এর আলাদা language tag/কণ্ঠ নেই; bn-BD-ই ভিত্তি,
+  biasing ও tts রূপ দিয়ে কাছাকাছি আনা হয়েছে মাত্র।
+- Gemini Live setup-এ dialect language tag দেওয়া হয়নি (সমর্থিত নয় বলে);
+  STT স্তর prompt-এর sttHints-এর ওপর নির্ভরশীল।
+- Dictionary 428 entry — "সম্পূর্ণ ভাষা" নয়, প্রচলিত কথ্য ভাণ্ডারের শক্ত ভিত্তি;
+  ব্যবহারের সঙ্গে বাড়ানো যাবে (JSON-এ entry যোগ করলেই runtime-এ কাজ করবে)।
+
+------------------------------------------------------------
+৭. Termux-এ Patch Apply করার সহজ কমান্ড
+------------------------------------------------------------
+ধরুন প্রজেক্ট আছে ~/Ratna -তে, আর Ratna_Regional_Patch.zip ডাউনলোড করা আছে
+~/storage/downloads -এ:
+  pkg install unzip gradle openjdk-17
+  cd ~/Ratna
+  unzip -o ~/storage/downloads/Ratna_Regional_Patch.zip
+  sh tools/regional_test/run_tests.sh
+  gradle assembleDebug
+APK পাবেন: app/build/outputs/apk/debug/app-debug.apk
+
+সম্পূর্ণ প্রজেক্ট ZIP (Ratna_V38_Regional_Full.zip) ব্যবহার করলে:
+  cd ~
+  unzip -o ~/storage/downloads/Ratna_V38_Regional_Full.zip
+  cd Rotna_ai-main
+  gradle assembleDebug
+
+GitHub Actions: প্রজেক্ট push করলেই বিদ্যমান workflow APK build করে
+artifact-এ দেবে (build-log artifact-এ লগ থাকবে)।
+
+------------------------------------------------------------
+৮. ডেলিভারেবল
+------------------------------------------------------------
+- Ratna_Regional_Patch.zip — শুধু নতুন/পরিবর্তিত ফাইল সঠিক পথে + APPLY নির্দেশনা
+- Ratna_V38_Regional_Full.zip — সম্পূর্ণ প্রজেক্ট (build output/cache ছাড়া)
+- REPORT_REGIONAL_BN.txt — এই রিপোর্ট (ZIP-এর ভিতরেও আছে)
+- Dictionary ও তিনটি Dialect Profile: app/src/main/assets/regional/*.json
+  (patch ও full দুই ZIP-এর ভিতরেই স্পষ্ট পথে)
+============================================================
