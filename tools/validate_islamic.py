@@ -72,13 +72,13 @@ if __name__ == "__main__":
     main()
 
 def v41_checks():
-    """V41 metadata যাচাই: version, collection/tafsir/book তালিকার দৈর্ঘ্য মিল, উৎস নথি।"""
+    """V42 metadata যাচাই: version, collection/tafsir/book তালিকার দৈর্ঘ্য মিল, উৎস নথি।"""
     import re
     errors = []
     root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
     gradle = open(os.path.join(root, "app/build.gradle.kts"), encoding="utf-8").read()
-    if "versionCode = 41" not in gradle or 'versionName = "5.5"' not in gradle:
-        errors.append("version is not 41/5.5")
+    if "versionCode = 42" not in gradle or 'versionName = "5.6"' not in gradle:
+        errors.append("version is not 42/5.6")
     core = open(os.path.join(root, "app/src/main/java/com/ratna/app/IslamicCore.java"),
                 encoding="utf-8").read()
     def arr_len(name):
@@ -107,6 +107,6 @@ def v41_checks():
         for e in errors:
             print(" -", e)
         sys.exit(1)
-    print("validate_islamic V41: OK — version 41/5.5, metadata arrays consistent, sources documented")
+    print("validate_islamic V42: OK — version 42/5.6, metadata arrays consistent, sources documented")
 
 v41_checks()

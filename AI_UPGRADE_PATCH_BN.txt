@@ -1,0 +1,15 @@
+রত্না AI Upgrade Patch (V42)
+
+পরিবর্তন:
+1) Gemini text fallback-এর অগ্রাধিকার: gemini-3.8-flash, gemini-3.6-flash, gemini-3.5-flash-lite।
+2) API Key-এর models.list থেকে পাওয়া generateContent-সমর্থিত মডেলও fallback-এ রাখা হয়েছে।
+3) প্রতিটি মডেলে একই 404/429/5xx-এর জন্য তিনবার অপেক্ষা না করে পরের মডেলে যায়।
+4) মডেল বদলের সময় আগের আংশিক লেখা UI-তে মিশে না যাওয়ার জন্য partial output reset।
+5) Android versionCode 42 / versionName 5.6।
+
+Online Search:
+আগের ChatEngine.webSearch-এ Gemini googleSearch grounding আগে থেকেই যুক্ত ছিল; এই patch-এ সেটি অক্ষত রাখা হয়েছে। সার্চের ফলাফলের groundingMetadata থেকে পাওয়া URL-গুলো আগের মতো সূত্র হিসেবে দেখায়।
+
+গুরুত্বপূর্ণ:
+- API Key-তে কোন মডেল চালু আছে তা Google-এর models.list নির্ধারণ করে; তাই তালিকায় না থাকা মডেল কাজ করবে এমন নিশ্চয়তা নেই।
+- এটি source patch; এই পরিবেশে Android Gradle build চালিয়ে APK যাচাই করা হয়নি। GitHub Actions-এ build/test চালিয়ে ফল নিশ্চিত করুন।
