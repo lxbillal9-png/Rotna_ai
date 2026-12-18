@@ -32,6 +32,33 @@ class IslamicCoreTest {
         assertEquals(IslamicCore.Cmd.NONE, IslamicCore.parse("আজ আবহাওয়া কেমন").type)
     }
 
+    @Test fun voiceReadingCommands() {
+        // রত্নার নিজের কণ্ঠে পাঠ বনাম ক্বারির তিলাওয়াত (Library player)
+        val ar = IslamicCore.parse("রত্না, সূরা ফাতিহা বলো।")
+        assertEquals(IslamicCore.Cmd.READ_SURAH, ar.type)
+        assertEquals(1, ar.surah)
+        assertEquals(IslamicCore.VoiceMode.ARABIC, ar.mode)
+        val bn = IslamicCore.parse("সূরা ফাতিহার বাংলা অর্থ বলো।")
+        assertEquals(IslamicCore.Cmd.READ_MEANING, bn.type)
+        assertEquals(IslamicCore.VoiceMode.BENGALI, bn.mode)
+        val both = IslamicCore.parse("সূরা ফাতিহা আর বাংলা অর্থ দুটোই বলো।")
+        assertEquals(IslamicCore.Cmd.READ_SURAH, both.type)
+        assertEquals(IslamicCore.VoiceMode.BOTH, both.mode)
+        assertEquals(IslamicCore.Cmd.STOP_AUDIO, IslamicCore.parse("থামো").type)
+        assertEquals(IslamicCore.Cmd.REPEAT, IslamicCore.parse("আবার পড়ো").type)
+        assertEquals(IslamicCore.Cmd.NEXT_AYAH, IslamicCore.parse("পরের আয়াত").type)
+        assertEquals(IslamicCore.Cmd.PLAY_SURAH, IslamicCore.parse("সূরা ইয়াসিন পড়ো").type)
+        // Both মোডে প্রতি আয়াতে আরবি তারপর বাংলা segment
+        val segs = IslamicCore.surahSegments(
+            listOf(arrayOf("AR1", "BN1", "1:1"), arrayOf("AR2", "BN2", "1:2")),
+            IslamicCore.VoiceMode.BOTH, "")
+        assertEquals(listOf("ar", "bn", "ar", "bn"), segs.map { it.lang })
+        val q = IslamicCore.VoiceQueue(segs)
+        q.start()
+        assertTrue(q.nextAyah())
+        assertEquals("AR2", q.current()!!.text)
+    }
+
     @Test fun grades() {
         assertEquals("SAHIH", IslamicCore.gradeClass("Al-Albani: Sahih"))
         assertEquals("DAIF", IslamicCore.gradeClass("Al-Albani: Daif"))
@@ -40,7 +67,7 @@ class IslamicCoreTest {
     }
 
     @Test fun bundledQuranData() {
-        val f = File("src/main/assets/islamic/quran.tsv.gz")
+        val f = File("src/main/assets/islamic/quran.tsv.gzip")
         assertTrue("quran asset নেই: ${f.absolutePath}", f.exists())
         var lines = 0
         val juz = HashSet<Int>()

@@ -71,9 +71,21 @@ public final class IslamicCore {
             String[] names = {SURAH_BN[i], SURAH_EN[i]};
             for (String name : names) {
                 String nn = norm(name);
-                // ছোট নাম (জিন, নাস, হুদ) শুধু আলাদা শব্দ হিসেবে মিললে — "জিনিস" যেন সূরা জিন না হয়
-                boolean hit = nn.length() <= 3 ? tokens.contains(nn)
-                        : nn.length() >= 2 && n.contains(nn);
+                // ছোট নাম (জিন, নাস, হুদ) শুধু আলাদা শব্দ হিসেবে মিললে — "জিনিস" যেন সূরা জিন না হয়;
+                // তবে বিভক্তি-সহ রূপ (ফাতিহার, ইয়াসিনের) চলবে
+                boolean hit;
+                if (nn.length() <= 3) {
+                    hit = tokens.contains(nn);
+                    if (!hit) for (String tok : tokens) {
+                        if (tok.startsWith(nn) && tok.length() > nn.length()) {
+                            String suffix = tok.substring(nn.length());
+                            if (suffix.equals("র") || suffix.equals("এর") || suffix.equals("ত")
+                                    || suffix.equals("য") || suffix.equals("ক")) { hit = true; break; }
+                        }
+                    }
+                } else {
+                    hit = nn.length() >= 2 && n.contains(nn);
+                }
                 if (hit && nn.length() > bestLen) {
                     best = i + 1; bestLen = nn.length();
                 }
@@ -197,13 +209,37 @@ public final class IslamicCore {
     // ---------- বাংলা ভয়েস কমান্ড ----------
     public enum Cmd { NONE, OPEN_LIBRARY, PLAY_SURAH, READ_MEANING, AYAH_MEANING, NEXT_AYAH, PREV_AYAH,
                       STOP_AUDIO, PAUSE_AUDIO, RESUME_AUDIO, HADITH, OPEN_TAFSIR, SEARCH,
-                      NEXT_HADITH, PREV_HADITH, REPEAT, OPEN_COLLECTION }
+                      NEXT_HADITH, PREV_HADITH, REPEAT, OPEN_COLLECTION,
+                      // READ_SURAH: ক্বারির রেকর্ডিং নয়, রত্নার নিজের নির্বাচিত কণ্ঠে পাঠ
+                      // (Live চালু থাকলে Gemini কণ্ঠ, নইলে নির্বাচিত ছেলে/মেয়ে পছন্দের ফোন-TTS)
+                      READ_SURAH }
+
+    /** রত্নার কণ্ঠে পাঠের ভাষা-মোড */
+    public enum VoiceMode { ARABIC, BENGALI, BOTH }
 
     public static final class Command {
         public Cmd type = Cmd.NONE;
         public int surah = 0, ayah = 0;
         public String collection = null, query = "";
         public boolean speak = false;
+        /** READ_SURAH / READ_MEANING / AYAH_MEANING / HADITH-এর পাঠ-মোড; null হলে ডিফল্ট */
+        public VoiceMode mode = null;
+    }
+
+    /** কমান্ডের লেখা থেকে পাঠ-মোড; স্পষ্ট ইঙ্গিত না থাকলে null */
+    public static VoiceMode voiceModeOf(String raw) {
+        if (raw == null) return null;
+        String n = norm(raw);
+        if (has(n, "দুটোই", "দুইটাই", "দুটো", "আরবি ও বাংলা", "আরবি আর বাংলা", "আরবি এবং বাংলা",
+                "arabic and bengali", "arabic ar bangla", "dutoi", "both"))
+            return VoiceMode.BOTH;
+        if (has(n, "আরবিতে", "আরবি পড়ো", "আরবি বলো", "আরবি শোনাও", "শুধু আরবি",
+                "arabic", "arabi te", "arabite"))
+            return VoiceMode.ARABIC;
+        if (has(n, "বাংলা অর্থ", "বাংলায়", "বাংলা বলো", "বাংলা শোনাও", "শুধু বাংলা",
+                "bengali", "bangla ortho", "banglay"))
+            return VoiceMode.BENGALI;
+        return null;
     }
 
     private static boolean has(String n, String... keys) {
@@ -247,8 +283,12 @@ public final class IslamicCore {
         }
         if (has(n, "পরের আয়াত", "পরবর্তী আয়াত", "পরেরটা শোনাও", "নেক্সট আয়াত", "porer ayat", "next ayah", "next ayat")) { c.type = Cmd.NEXT_AYAH; return c; }
         if (has(n, "আগের আয়াত", "পূর্বের আয়াত", "আগেরটা শোনাও", "ager ayat", "previous ayah", "prev ayah")) { c.type = Cmd.PREV_AYAH; return c; }
-        if (has(n, "পজ করো", "একটু থামো পড়া", "পড়া থামাও", "pause koro", "pause reading")) { c.type = Cmd.PAUSE_AUDIO; return c; }
-        if (has(n, "আবার চালাও", "পড়া চালাও", "রিজিউম", "resume", "pora chalao")) { c.type = Cmd.RESUME_AUDIO; return c; }
+        // শুধু "থামো" (পাঠ চলাকালে সবচেয়ে স্বাভাবিক নির্দেশ)
+        if (n.equals(norm("থামো")) || n.equals(norm("রত্না থামো")) || n.equals(norm("থামাও"))
+                || n.equals("thamo") || n.equals("stop")) { c.type = Cmd.STOP_AUDIO; return c; }
+        if (has(n, "পজ করো", "পজ", "একটু থামো", "পড়া থামাও", "থামিয়ে রাখো", "বিরতি দাও",
+                "pause koro", "pause reading", "pause")) { c.type = Cmd.PAUSE_AUDIO; return c; }
+        if (has(n, "আবার চালাও", "পড়া চালাও", "চালিয়ে যাও", "রিজিউম", "resume", "pora chalao", "chaliye jao")) { c.type = Cmd.RESUME_AUDIO; return c; }
 
         // লাইব্রেরিতে সার্চ (আগে — "ইসলামিক লাইব্রেরিতে সার্চ করো" যেন শুধু খোলা না হয়)
         if (has(n, "লাইব্রেরিতে সার্চ", "লাইব্রেরিতে খুঁজো", "library te search", "search in islamic library",
@@ -281,6 +321,7 @@ public final class IslamicCore {
             c.type = Cmd.HADITH;
             c.collection = coll;
             c.query = t;
+            c.mode = voiceModeOf(t);
             return c;
         }
 
@@ -290,7 +331,15 @@ public final class IslamicCore {
             int rs = Integer.parseInt(refM.group(1)), ra = Integer.parseInt(refM.group(2));
             if (rs >= 1 && rs <= 114 && ra >= 1 && ra <= ayahCount(rs)) {
                 c.surah = rs; c.ayah = ra;
-                c.type = has(n, "অর্থ", "মানে", "বাংলা") ? Cmd.AYAH_MEANING : Cmd.PLAY_SURAH;
+                c.mode = voiceModeOf(t);
+                if (c.mode == VoiceMode.BOTH) c.type = Cmd.READ_SURAH;
+                else if (c.mode == VoiceMode.BENGALI || has(n, "অর্থ", "মানে", "ortho", "meaning")) {
+                    c.type = Cmd.AYAH_MEANING;
+                    if (c.mode == null) c.mode = VoiceMode.BENGALI;
+                } else if (has(n, "বলো", "শোনাও", "পড়ে শোনাও", "bolo", "shonao") && !has(n, "তিলাওয়াত", "tilawat")) {
+                    c.type = Cmd.READ_SURAH;
+                    if (c.mode == null) c.mode = VoiceMode.ARABIC;
+                } else c.type = Cmd.PLAY_SURAH;
                 return c;
             }
         }
@@ -307,11 +356,38 @@ public final class IslamicCore {
                 int v = firstNumber(t.replaceAll("সূরা|সুরা", " "));
                 if (v > 0 && v <= ayahCount(c.surah) && v != c.surah) c.ayah = v;
             }
-            if (has(n, "অর্থ", "মানে", "বাংলা", "ortho", "meaning", "mane")) c.type = c.ayah > 0 ? Cmd.AYAH_MEANING : Cmd.READ_MEANING;
-            else c.type = Cmd.PLAY_SURAH;
+            c.mode = voiceModeOf(t);
+            if (c.mode == VoiceMode.BOTH) {
+                // "সূরা ফাতিহা আর বাংলা অর্থ দুটোই বলো" — আরবি তারপর বাংলা, আয়াত ধরে
+                c.type = Cmd.READ_SURAH;
+            } else if (c.mode == VoiceMode.BENGALI || has(n, "অর্থ", "মানে", "ortho", "meaning", "mane")) {
+                c.type = c.ayah > 0 ? Cmd.AYAH_MEANING : Cmd.READ_MEANING;
+                if (c.mode == null) c.mode = VoiceMode.BENGALI;
+            } else if (has(n, "বলো", "পড়ে শোনাও", "শোনাও", "বলে শোনাও", "bolo", "pore shonao", "shonao", "recite")
+                    && !has(n, "তিলাওয়াত", "tilawat")) {
+                // "রত্না, সূরা ফাতিহা বলো" / "সূরা ইয়াসিন পড়ে শোনাও" — রত্নার নিজের কণ্ঠে আরবি পাঠ
+                c.type = Cmd.READ_SURAH;
+                if (c.mode == null) c.mode = VoiceMode.ARABIC;
+            } else if (c.mode == VoiceMode.ARABIC) {
+                c.type = Cmd.READ_SURAH;
+            } else {
+                // "সূরা ইয়াসিন পড়ো" / তিলাওয়াত — আগের মতো ক্বারির রেকর্ডিং (Library player)
+                c.type = Cmd.PLAY_SURAH;
+            }
             return c;
         }
-        if (has(n, "এই আয়াতের অর্থ", "আয়াতের অর্থ শোনাও", "অর্থ শোনাও")) { c.type = Cmd.AYAH_MEANING; return c; }
+        if (has(n, "এই আয়াতের অর্থ", "আয়াতের অর্থ শোনাও", "অর্থ শোনাও")) {
+            c.type = Cmd.AYAH_MEANING; c.mode = VoiceMode.BENGALI; return c;
+        }
+        // "এই সূরার বাংলা অর্থ বলো" — নাম নেই; handler বর্তমান সূরা/আয়াত থেকে পড়বে
+        if (has(n, "অর্থ", "মানে", "ortho", "meaning") && has(n, "বলো", "শোনাও", "পড়ো", "bolo", "shonao", "poro")) {
+            c.type = Cmd.READ_MEANING; c.mode = VoiceMode.BENGALI; return c;
+        }
+        // "কুরআন আরবি ও বাংলা দুটোই পড়ো" — সূরার নাম নেই; handler বর্তমান/শেষ সূরা নেবে
+        if (has(n, "কুরআন", "কোরআন", "quran") && voiceModeOf(t) != null
+                && has(n, "পড়ো", "বলো", "শোনাও", "poro", "bolo", "shonao", "read")) {
+            c.type = Cmd.READ_SURAH; c.mode = voiceModeOf(t); c.surah = surah; return c;
+        }
         if (has(n, "কুরআনে খুঁজো", "কুরআনে সার্চ", "হাদিসে খুঁজো", "ইসলামিক সার্চ", "qurane khujo", "search quran", "search hadith")) {
             c.type = Cmd.SEARCH; c.query = t; return c;
         }
@@ -628,5 +704,164 @@ public final class IslamicCore {
     /** Range resume: সার্ভার 206 দিলে আগের অংশ থেকে, 200 দিলে শুরু থেকে */
     public static long resumeOffset(long existingBytes, int httpCode) {
         return (httpCode == 206 && existingBytes > 0) ? existingBytes : 0;
+    }
+
+    // ---------- রত্নার নিজের কণ্ঠে পাঠ: segment queue (বিশুদ্ধ Java, JVM testযোগ্য) ----------
+    /**
+     * একবারে একটি আয়াত/অংশ — পুরো সূরা একসঙ্গে কখনো পাঠানো হয় না।
+     * lang: "ar" (আরবি মূল পাঠ) বা "bn" (বাংলা অর্থ/পরিচিতি)।
+     * ayahIndex: কোন আয়াতের অংশ (Both মোডে আরবি+বাংলা একই ayahIndex);
+     * হাদিস/পরিচিতিতে 0।
+     */
+    public static final class VoiceSegment {
+        public final String lang, text, ref;
+        public final int ayahIndex;
+        public VoiceSegment(String lang, String text, String ref, int ayahIndex) {
+            this.lang = lang; this.text = text == null ? "" : text;
+            this.ref = ref == null ? "" : ref; this.ayahIndex = ayahIndex;
+        }
+    }
+
+    /** আয়াত তালিকা [arabic, bengali, ref] থেকে মোড অনুযায়ী segment; Both = প্রতি আয়াতে আরবি তারপর বাংলা */
+    public static java.util.List<VoiceSegment> surahSegments(
+            java.util.List<String[]> ayahs, VoiceMode mode, String introBn) {
+        java.util.List<VoiceSegment> out = new java.util.ArrayList<>();
+        if (introBn != null && !introBn.trim().isEmpty())
+            out.add(new VoiceSegment("bn", introBn.trim(), "", 0));
+        if (ayahs == null) return out;
+        VoiceMode m = mode == null ? VoiceMode.ARABIC : mode;
+        int idx = 0;
+        for (String[] a : ayahs) {
+            idx++;
+            String arabic = a.length > 0 ? a[0] : "";
+            String bengali = a.length > 1 ? a[1] : "";
+            String ref = a.length > 2 ? a[2] : "";
+            if ((m == VoiceMode.ARABIC || m == VoiceMode.BOTH) && arabic != null && !arabic.trim().isEmpty())
+                out.add(new VoiceSegment("ar", arabic.trim(), ref, idx));
+            if ((m == VoiceMode.BENGALI || m == VoiceMode.BOTH) && bengali != null && !bengali.trim().isEmpty())
+                out.add(new VoiceSegment("bn", bengali.trim(), ref, idx));
+        }
+        return out;
+    }
+
+    /** হাদিসের segment: বাংলা পরিচিতি (নাম+মান), তারপর মোড অনুযায়ী পাঠ।
+     *  বাংলা অনুবাদ না থাকলে আরবি মূল পাঠই পড়া হয় (বানানো অনুবাদ নয়)। */
+    public static java.util.List<VoiceSegment> hadithSegments(
+            String titleBn, String gradeLabelBn, String arabic, String bengali, VoiceMode mode) {
+        java.util.List<VoiceSegment> out = new java.util.ArrayList<>();
+        String intro = (titleBn == null ? "" : titleBn)
+                + (gradeLabelBn == null || gradeLabelBn.isEmpty() ? "" : "। মান: " + gradeLabelBn) + "।";
+        out.add(new VoiceSegment("bn", intro, "", 0));
+        boolean hasBn = bengali != null && !bengali.trim().isEmpty();
+        boolean hasAr = arabic != null && !arabic.trim().isEmpty();
+        VoiceMode m = mode;
+        if (m == null) m = hasBn ? VoiceMode.BENGALI : VoiceMode.ARABIC;
+        if ((m == VoiceMode.ARABIC || m == VoiceMode.BOTH) && hasAr)
+            out.add(new VoiceSegment("ar", arabic.trim(), "", 1));
+        if ((m == VoiceMode.BENGALI || m == VoiceMode.BOTH) && hasBn)
+            out.add(new VoiceSegment("bn", bengali.trim(), "", 1));
+        if (out.size() == 1 && hasAr) // বাংলা চাওয়া হলেও অনুবাদ নেই — আরবি মূল পাঠ
+            out.add(new VoiceSegment("ar", arabic.trim(), "", 1));
+        if (!hasBn && (m == VoiceMode.BENGALI || m == VoiceMode.BOTH))
+            out.add(new VoiceSegment("bn", "এই হাদিসের বাংলা অনুবাদ Not Available।", "", 1));
+        return out;
+    }
+
+    /** পাঠের অবস্থা-যন্ত্র: play/pause/resume/stop/next-ayah/prev-ayah/repeat/restart */
+    public static final class VoiceQueue {
+        public enum State { IDLE, PLAYING, PAUSED, STOPPED, FINISHED }
+        private final java.util.List<VoiceSegment> segments;
+        private int index = 0;
+        private State state = State.IDLE;
+        public VoiceQueue(java.util.List<VoiceSegment> segments) {
+            this.segments = segments == null ? new java.util.ArrayList<>() : segments;
+        }
+        public int size() { return segments.size(); }
+        public int index() { return index; }
+        public State state() { return state; }
+        public boolean isActive() { return state == State.PLAYING || state == State.PAUSED; }
+        public VoiceSegment current() {
+            return (index >= 0 && index < segments.size()) ? segments.get(index) : null;
+        }
+        public void start() { index = 0; state = segments.isEmpty() ? State.FINISHED : State.PLAYING; }
+        public void pause() { if (state == State.PLAYING) state = State.PAUSED; }
+        public void resume() { if (state == State.PAUSED) state = State.PLAYING; }
+        public void stop() { state = State.STOPPED; }
+        public void restart() { start(); }
+        /** বর্তমান segment শেষ: পরেরটায় যাও; আর না থাকলে FINISHED। ফেরত: আরো আছে কিনা */
+        public boolean advance() {
+            if (index + 1 < segments.size()) { index++; state = State.PLAYING; return true; }
+            state = State.FINISHED; return false;
+        }
+        /** পরের আয়াতের প্রথম segment-এ যাও (Both মোডে বাংলা অংশ এড়িয়ে) */
+        public boolean nextAyah() {
+            VoiceSegment cur = current();
+            if (cur == null) return false;
+            for (int i = index + 1; i < segments.size(); i++) {
+                if (segments.get(i).ayahIndex > cur.ayahIndex) {
+                    index = i; state = State.PLAYING; return true;
+                }
+            }
+            state = State.FINISHED; return false;
+        }
+        /** আগের আয়াতের প্রথম segment-এ ফেরো */
+        public boolean prevAyah() {
+            VoiceSegment cur = current();
+            if (cur == null) return false;
+            int target = -1;
+            for (int i = index - 1; i >= 0; i--) {
+                if (segments.get(i).ayahIndex < cur.ayahIndex) {
+                    int ai = segments.get(i).ayahIndex;
+                    target = i;
+                    while (target > 0 && segments.get(target - 1).ayahIndex == ai) target--;
+                    break;
+                }
+            }
+            if (target < 0) return false;
+            index = target; state = State.PLAYING; return true;
+        }
+        /** বর্তমান আয়াত আবার শুরু থেকে (Both মোডে আরবি অংশ থেকে) */
+        public void repeatAyah() {
+            VoiceSegment cur = current();
+            if (cur == null) { restart(); return; }
+            while (index > 0 && segments.get(index - 1).ayahIndex == cur.ayahIndex) index--;
+            state = State.PLAYING;
+        }
+    }
+
+    /**
+     * Live (Gemini) কণ্ঠে হুবহু পাঠ পড়ার নির্দেশ। মডেল যেন paraphrase/বাদ/যোগ না করে
+     * সেজন্য প্রতি segment আলাদা করে কড়া নির্দেশসহ পাঠানো হয়; তবু মডেল-ভিত্তিক
+     * পাঠে হুবহু হওয়ার নিশ্চয়তা নেই — সেটি report-এ সত্যভাবে বলা আছে।
+     */
+    public static String liveReadPrompt(VoiceSegment seg) {
+        String langNote = "ar".equals(seg.lang)
+                ? "নিচের আরবি পাঠটি সঠিক আরবি উচ্চারণে, ধীরে ও স্পষ্টভাবে, হুবহু পড়ো। অনুবাদ করবে না, বাংলা বলবে না।"
+                : "নিচের বাংলা পাঠটি হুবহু পড়ো।";
+        return "[পাঠ-নির্দেশ: তুমি এখন রত্না হিসেবে পাঠ পড়ে শোনাচ্ছ। " + langNote
+                + " শুধু চিহ্নের ভিতরের পাঠটুকুই বলবে — আগে-পরে কোনো কথা, ব্যাখ্যা, ভূমিকা বা মন্তব্য নয়;"
+                + " কোনো শব্দ বাদ দেবে না, বদলাবে না, যোগ করবে না। পাঠ শেষ হলেই থেমে যাবে।]\n<<<"
+                + seg.text + ">>>";
+    }
+
+    /**
+     * Echo guard: মাইকে ধরা transcript যদি চলমান পাঠেরই প্রতিধ্বনি হয় তবে true।
+     * (আসল প্রতিরোধ mic gate + AEC; এটি বাড়তি সুরক্ষা যাতে নিজের পাঠ নিজে
+     * নতুন কমান্ড হিসেবে ধরা না পড়ে।)
+     */
+    public static boolean isEcho(String transcript, String playingText) {
+        if (transcript == null || playingText == null) return false;
+        String a = norm(transcript), b = norm(playingText);
+        if (a.length() < 6 || b.isEmpty()) return false;
+        if (b.contains(a) || a.contains(b)) return true;
+        java.util.Set<String> aw = new java.util.HashSet<>();
+        for (String w : transcript.split("[^\\p{L}\\p{M}\\p{N}]+")) {
+            String nw = norm(w);
+            if (nw.length() >= 2) aw.add(nw);
+        }
+        if (aw.size() < 3) return false;
+        int hit = 0;
+        for (String w : aw) if (b.contains(w)) hit++;
+        return hit * 10 >= aw.size() * 7;
     }
 }

@@ -31,6 +31,11 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     testOptions { unitTests.isReturnDefaultValues = true }
+
+    // Islamic bundle dataset (quran.tsv.gzip / hadith_bundled.tsv.gzip) APK-তে
+    // অসংকুচিত (stored) রাখা হয়, যাতে AssetManager সরাসরি gzip stream দেয়।
+    // ".gz" extension ব্যবহার করা যাবে না: AAPT সেটা decompress করে নাম বদলে দেয়।
+    androidResources { noCompress += "gzip" }
 }
 
 dependencies {

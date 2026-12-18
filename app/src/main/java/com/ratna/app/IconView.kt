@@ -12,7 +12,7 @@ import kotlin.math.sin
 
 /** ফন্ট-নির্ভর ইমোজি এড়িয়ে নিজে-আঁকা আইকন। */
 class IconView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = null) : View(ctx, attrs) {
-    enum class Kind { GEAR, MIC, MIC_OFF, STOP, PLAY, BACK, SEND }
+    enum class Kind { GEAR, MIC, MIC_OFF, STOP, PLAY, BACK, SEND, MEMORY, SKILLS, CHARACTER }
 
     var kind = Kind.GEAR
         set(v) { field = v; invalidate() }
@@ -65,6 +65,36 @@ class IconView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = nu
                 path.reset(); path.moveTo(cx - s * 0.95f, cy - s * 0.85f); path.lineTo(cx + s * 1.0f, cy)
                 path.lineTo(cx - s * 0.95f, cy + s * 0.85f); path.lineTo(cx - s * 0.45f, cy); path.close()
                 c.drawPath(path, p)
+            }
+            Kind.MEMORY -> {
+                // মস্তিষ্ক/নোড: গোল + ভেতরে সংযুক্ত বিন্দু
+                c.drawCircle(cx, cy, s * 1.05f, p)
+                c.drawLine(cx, cy - s * 0.55f, cx, cy + s * 0.55f, p)
+                c.drawLine(cx - s * 0.55f, cy - s * 0.15f, cx, cy - s * 0.15f, p)
+                c.drawLine(cx, cy + s * 0.15f, cx + s * 0.55f, cy + s * 0.15f, p)
+                p.style = Paint.Style.FILL
+                c.drawCircle(cx - s * 0.55f, cy - s * 0.15f, s * 0.14f, p)
+                c.drawCircle(cx + s * 0.55f, cy + s * 0.15f, s * 0.14f, p)
+            }
+            Kind.SKILLS -> {
+                // খোলা বই
+                path.reset()
+                path.moveTo(cx, cy - s * 0.65f); path.lineTo(cx - s * 1.05f, cy - s * 0.85f)
+                path.lineTo(cx - s * 1.05f, cy + s * 0.7f); path.lineTo(cx, cy + s * 0.9f)
+                path.lineTo(cx + s * 1.05f, cy + s * 0.7f); path.lineTo(cx + s * 1.05f, cy - s * 0.85f)
+                path.close()
+                c.drawPath(path, p)
+                c.drawLine(cx, cy - s * 0.65f, cx, cy + s * 0.9f, p)
+            }
+            Kind.CHARACTER -> {
+                // মুখ + হাসি
+                c.drawCircle(cx, cy, s * 1.05f, p)
+                p.style = Paint.Style.FILL
+                c.drawCircle(cx - s * 0.38f, cy - s * 0.25f, s * 0.12f, p)
+                c.drawCircle(cx + s * 0.38f, cy - s * 0.25f, s * 0.12f, p)
+                p.style = Paint.Style.STROKE
+                r.set(cx - s * 0.55f, cy - s * 0.2f, cx + s * 0.55f, cy + s * 0.55f)
+                c.drawArc(r, 20f, 140f, false, p)
             }
             Kind.BACK -> {
                 path.reset(); path.moveTo(cx + s * 0.4f, cy - s * 0.9f); path.lineTo(cx - s * 0.5f, cy); path.lineTo(cx + s * 0.4f, cy + s * 0.9f)

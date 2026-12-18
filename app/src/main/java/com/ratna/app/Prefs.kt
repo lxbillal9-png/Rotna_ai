@@ -8,12 +8,12 @@ object Prefs {
     /** অন্য ফাইল থেকে একই SharedPreferences-এ ছোট ক্যাশ লেখার জন্য */
     fun sp2(c: Context) = sp(c)
 
-    val FEMALE_VOICES = listOf("Leda", "Kore", "Aoede", "Zephyr", "Callirrhoe", "Autonoe", "Despina", "Sulafat", "Vindemiatrix", "Achernar")
+    val FEMALE_VOICES = listOf("Sulafat", "Leda", "Kore", "Aoede", "Zephyr", "Callirrhoe", "Autonoe", "Despina", "Vindemiatrix", "Achernar")
     val MALE_VOICES = listOf("Puck", "Charon", "Fenrir", "Orus", "Algenib", "Gacrux")
 
     /** Gemini-র ৩০টি কণ্ঠ — নামের পাশে স্বভাব (Google-এর বর্ণনা অনুযায়ী) */
     val VOICE_STYLE: LinkedHashMap<String, String> = linkedMapOf(
-        "Leda" to "তরুণ", "Aoede" to "হালকা-হাওয়ার মতো", "Sulafat" to "উষ্ণ", "Vindemiatrix" to "কোমল",
+        "Sulafat" to "উষ্ণ ও মধুর (সুপারিশ)", "Leda" to "তরুণ", "Aoede" to "হালকা-হাওয়ার মতো", "Vindemiatrix" to "কোমল",
         "Achernar" to "নরম", "Callirrhoe" to "সহজ-সরল", "Zephyr" to "উজ্জ্বল", "Autonoe" to "উজ্জ্বল",
         "Despina" to "মসৃণ", "Kore" to "দৃঢ়", "Erinome" to "পরিষ্কার", "Laomedeia" to "চনমনে",
         "Pulcherrima" to "সামনে-এগোনো", "Achird" to "বন্ধুত্বপূর্ণ", "Sadachbia" to "প্রাণবন্ত", "Zubenelgenubi" to "ক্যাজুয়াল",
@@ -85,7 +85,10 @@ object Prefs {
     fun model(c: Context) = sp(c).getString("model", "") ?: ""
     fun setModel(c: Context, v: String) = sp(c).edit().putString("model", v.trim()).apply()
 
-    fun voice(c: Context) = sp(c).getString("voice", "Leda") ?: "Leda"
+    /** মধুর কণ্ঠের সুপারিশকৃত default (উষ্ণ)। শুধু কখনো কণ্ঠ না বাছলে প্রযোজ্য —
+     *  ব্যবহারকারীর সংরক্ষিত পছন্দ কখনো বদলানো/মোছা হয় না। */
+    const val DEFAULT_VOICE = "Sulafat"
+    fun voice(c: Context) = sp(c).getString("voice", DEFAULT_VOICE) ?: DEFAULT_VOICE
     fun setVoice(c: Context, v: String) = sp(c).edit().putString("voice", v).apply()
 
     fun persona(c: Context): Int {
@@ -127,9 +130,11 @@ object Prefs {
     fun setFriendInitiative(c: Context, v: Boolean) = setFriendOpt(c, "initiative", v)
     fun friendIntensity(c: Context) = sp(c).getInt("bf_intensity", 2).coerceIn(1, 3)
     fun setFriendIntensity(c: Context, v: Int) = sp(c).edit().putInt("bf_intensity", v.coerceIn(1, 3)).apply()
-    private val FRIEND_VOICES = MALE_VOICES
-    /** লাইভ সেশনে ছেলের কণ্ঠ; সংরক্ষিত কণ্ঠ অপরিবর্তিত থাকে। */
-    fun liveVoice(c: Context): String { val v = voice(c); return if (!friendMode(c) || !friendLive(c) || v in FRIEND_VOICES) v else "Puck" }
+    /** লাইভ সেশনের কণ্ঠ = ব্যবহারকারীর বাছাই করা কণ্ঠই, সবসময়।
+     *  আগে Best Friend Mode-এ জোর করে ছেলের কণ্ঠ (Puck) বসত; মধুর কণ্ঠের
+     *  অনুরোধের পর সেই জোর তুলে দেওয়া হয়েছে — Friend Mode এখন শুধু
+     *  কথার ভঙ্গি বদলায়, কণ্ঠ বদলায় না। আগের কণ্ঠে ফিরতে Settings → কণ্ঠ। */
+    fun liveVoice(c: Context): String = voice(c)
 
     fun callName(c: Context): Int {
         val p = sp(c)

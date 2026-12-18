@@ -64,6 +64,44 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
     private var pendingStart = false
     private var pendingText: String? = null
 
+    // ছবি বুঝে বলা: gallery থেকে ছবি বেছে দিলে Gemini vision-এ পাঠানো হয় (একই API key)
+    private val pickImage = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) describeImage(uri)
+    }
+
+    private fun describeImage(uri: Uri) {
+        Thread {
+            val path = try {
+                val dir = java.io.File(filesDir, "images").apply { mkdirs() }
+                val f = java.io.File(dir, "user_" + System.currentTimeMillis() + ".jpg")
+                val bmp = contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                if (bmp == null) null else {
+                    val scale = minOf(1f, 1024f / maxOf(bmp.width, bmp.height))
+                    val out = if (scale < 1f) android.graphics.Bitmap.createScaledBitmap(
+                        bmp, (bmp.width * scale).toInt().coerceAtLeast(1),
+                        (bmp.height * scale).toInt().coerceAtLeast(1), true) else bmp
+                    f.outputStream().use { out.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, it) }
+                    f.absolutePath
+                }
+            } catch (_: Throwable) { null }
+            runOnUiThread {
+                if (path == null) {
+                    Toast.makeText(this, "ছবিটা পড়া গেল না, আরেকটা ছবি দাও", Toast.LENGTH_LONG).show()
+                } else {
+                    val q = input.text.toString().trim()
+                        .ifEmpty { "এই ছবিতে কী আছে? বাংলায় বুঝিয়ে বলো, লেখা থাকলে পড়ে শোনাও।" }
+                    input.setText("")
+                    ChatStore.add(this, "user", q, image = path, notify = true)
+                    showThinking()
+                    ChatEngine.runAsync(this) { err ->
+                        removeThinking()
+                        if (err != null) { addBubble(2, err); scrollDown() }
+                    }
+                }
+            }
+        }.apply { name = "Ratna-Image"; isDaemon = true; start() }
+    }
+
     private fun allRuntimePerms(): Array<String> {
         val l = mutableListOf(
             Manifest.permission.RECORD_AUDIO, Manifest.permission.SEND_SMS, Manifest.permission.READ_CONTACTS,
@@ -133,13 +171,6 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
         statusRow.addView(MiniBarsView(this), Ui.lp(Ui.dp(this, 22), Ui.dp(this, 14)).apply { marginStart = Ui.dp(this@MainActivity, 6) })
         tcol.addView(titleTv); tcol.addView(statusRow)
         top.addView(tcol, Ui.lp(0, Ui.WRAP, 1f))
-        val gear = IconView(this).apply {
-            kind = IconView.Kind.GEAR
-            tint = Color.parseColor("#E8DFFF")
-            background = NeonRing(this@MainActivity, oval = true, strokeDp = 2.2f, glowDp = 4f, fill = RTheme.alpha(Color.BLACK, 0.35f))
-            setOnClickListener { Ui.bounce(it); startActivity(Intent(this@MainActivity, SettingsActivity::class.java)) }
-        }
-        top.addView(gear, Ui.lp(Ui.dp(this, 52), Ui.dp(this, 52)))
         content.addView(top)
 
         banner = Ui.text(this, "", 13f, Color.WHITE, false, Gravity.CENTER).apply {
@@ -150,38 +181,118 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
         }
         content.addView(banner, Ui.lp(Ui.MATCH, Ui.WRAP).apply { topMargin = Ui.dp(this@MainActivity, 8) })
 
+        // ---- হিরো সারি: বামে চারটি মেনু কার্ড, ডানে বড় গোল রত্না অবতার (নিয়ন ফ্রেমে) ----
         orb = OrbView(this)
         orb.palette = Neon.palette
         orb.setOnClickListener { onOrbTap() }
         orb.setOnLongClickListener { if (RatnaLiveService.instance != null) { RatnaLiveService.stop(this); true } else false }
-        orbHolder = android.widget.FrameLayout(this).apply { clipChildren = false; clipToPadding = false }
-        // অবতারের দুই পাশে ছড়ানো অ্যানিমেটেড ঢেউ (পর্দার কিনারা পর্যন্ত)
-        val wm = Ui.dp(this, 40)
-        orbHolder.addView(WaveRadiationView(this), android.widget.FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH).apply { setMargins(-wm, 0, -wm, 0) })
-        orbHolder.addView(orb, android.widget.FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
-        content.addView(orbHolder, Ui.lp(Ui.MATCH, 0, 1.05f).apply { topMargin = Ui.dp(this@MainActivity, 4) })
 
-        caption = Ui.text(this, "", 17f, Color.WHITE, false, Gravity.CENTER)
-        caption.minLines = 2; caption.maxLines = 3
-        content.addView(caption, Ui.lp(Ui.MATCH, Ui.WRAP))
+        fun menuCard(icon: IconView.Kind, en: String, bn: String, accent: Int, go: () -> Unit): LinearLayout {
+            val card = LinearLayout(this).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                background = NeonRing(this@MainActivity, oval = false, radiusDp = 14f, strokeDp = 1.4f, glowDp = 3f,
+                    fill = RTheme.alpha(accent, 0.10f), colors = intArrayOf(accent, RTheme.alpha(accent, 0.55f)))
+                setPadding(Ui.dp(this@MainActivity, 10), 0, Ui.dp(this@MainActivity, 6), 0)
+                isClickable = true
+                contentDescription = "$en $bn"
+                setOnClickListener { Ui.bounce(it); go() }
+            }
+            card.addView(IconView(this).apply { kind = icon; tint = accent }, Ui.lp(Ui.dp(this, 30), Ui.dp(this, 30)))
+            val tc = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(Ui.dp(this@MainActivity, 4), 0, 0, 0)
+            }
+            tc.addView(Ui.text(this, en, 12.5f, Color.WHITE, true).apply {
+                letterSpacing = 0.04f; maxLines = 1
+                // ছোট স্ক্রিনে লেখা কেটে না গিয়ে ছোট হয়ে বসবে
+                setAutoSizeTextTypeUniformWithConfiguration(9, 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+            })
+            tc.addView(Ui.text(this, bn, 11f, RTheme.alpha(Color.WHITE, 0.65f)).apply { maxLines = 1 })
+            card.addView(tc, Ui.lp(0, Ui.WRAP, 1f))
+            return card
+        }
+        val cMemory = menuCard(IconView.Kind.MEMORY, "MEMORY", "মেমোরি", Neon.cyan) {
+            startActivity(Intent(this, AgentCenterActivity::class.java).putExtra("page", "memory"))
+        }
+        val cSkills = menuCard(IconView.Kind.SKILLS, "SKILLS", "স্কিলস", Color.parseColor("#3DFF7A")) {
+            startActivity(Intent(this, SkillsActivity::class.java))
+        }
+        val cChar = menuCard(IconView.Kind.CHARACTER, "CHARACTER", "চরিত্র", Color.parseColor("#FF4D5E")) {
+            startActivity(Intent(this, SettingsActivity::class.java).putExtra("goto", "character"))
+        }
+        val cSet = menuCard(IconView.Kind.GEAR, "SETTINGS", "সেটিংস", Neon.purple) {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
+        val cardList = listOf(cMemory, cSkills, cChar, cSet)
+        val menuCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; clipChildren = false }
+        cardList.forEachIndexed { i, c ->
+            menuCol.addView(c, Ui.lp(Ui.MATCH, 0, 1f).apply { if (i > 0) topMargin = Ui.dp(this@MainActivity, 8) })
+        }
 
+        // অবতার ফ্রেম: গোল অবতার + দুই পাশে অডিও ঢেউ + নিচে "রত্না কথা বলছে…" পিল
+        val panel = FrameLayout(this).apply {
+            clipChildren = false; clipToPadding = false
+            background = NeonRing(this@MainActivity, oval = false, radiusDp = 20f, strokeDp = 1.6f, glowDp = 4f,
+                fill = RTheme.alpha(Color.parseColor("#05030F"), 0.55f))
+        }
+        val wave = WaveRadiationView(this)
+        panel.addView(wave, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
+        panel.addView(orb, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
+        caption = Ui.text(this, "", 11.5f, Color.WHITE, false, Gravity.CENTER).apply {
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            background = NeonRing(this@MainActivity, oval = false, radiusDp = 16f, strokeDp = 1.1f, glow = false,
+                fill = RTheme.alpha(Color.BLACK, 0.55f),
+                colors = intArrayOf(RTheme.alpha(Neon.cyan, 0.7f), RTheme.alpha(Neon.purple, 0.7f)))
+            setPadding(Ui.dp(this@MainActivity, 10), Ui.dp(this@MainActivity, 5), Ui.dp(this@MainActivity, 10), Ui.dp(this@MainActivity, 5))
+            visibility = View.GONE
+        }
+        panel.addView(caption, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply {
+            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            val m = Ui.dp(this@MainActivity, 10); setMargins(m, 0, m, m)
+        })
+        // অবতারকে ফ্রেমের মাপ অনুযায়ী বর্গাকার রাখা (ছোট/বড় স্ক্রিনে একই অনুপাত); ঢেউ একই উচ্চতায়
+        panel.addOnLayoutChangeListener { _, l, t, r, b, _, _, _, _ ->
+            val pw = r - l; val ph = b - t
+            if (pw <= 0 || ph <= 0) return@addOnLayoutChangeListener
+            val m = Ui.dp(this, 14)
+            val pill = Ui.dp(this, 34)
+            val sz = minOf(pw - 2 * m, ph - 2 * m - pill).coerceAtLeast(Ui.dp(this, 48))
+            val tm = (m + (ph - 2 * m - pill - sz) / 2).coerceAtLeast(0)
+            val olp = orb.layoutParams as FrameLayout.LayoutParams
+            val wlp = wave.layoutParams as FrameLayout.LayoutParams
+            if (olp.width != sz || olp.height != sz || olp.topMargin != tm || wlp.height != sz || wlp.topMargin != tm) {
+                olp.width = sz; olp.height = sz; olp.topMargin = tm; olp.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                wlp.width = Ui.MATCH; wlp.height = sz; wlp.topMargin = tm; wlp.gravity = Gravity.TOP
+                panel.post { orb.layoutParams = olp; wave.layoutParams = wlp }
+            }
+        }
+
+        val heroRow = LinearLayout(this).apply { clipChildren = false; clipToPadding = false }
+        heroRow.addView(menuCol, Ui.lp(0, Ui.MATCH, 0.86f))
+        heroRow.addView(panel, Ui.lp(0, Ui.MATCH, 1f).apply { marginStart = Ui.dp(this@MainActivity, 18) })
+        orbHolder = FrameLayout(this).apply { clipChildren = false; clipToPadding = false }
+        orbHolder.addView(heroRow, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
+        val links = MenuLinksView(this, menuCol, cardList,
+            listOf(Neon.cyan, Color.parseColor("#3DFF7A"), Color.parseColor("#FF4D5E"), Neon.purple), panel)
+        orbHolder.addView(links, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
+        heroRow.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> links.invalidate() }
+        content.addView(orbHolder, Ui.lp(Ui.MATCH, 0, 1.0f).apply { topMargin = Ui.dp(this@MainActivity, 10) })
+
+        // ---- চ্যাট উইন্ডো (নিয়ন বর্ডার) ----
         chat = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, Ui.dp(this@MainActivity, 4), 0, Ui.dp(this@MainActivity, 4)) }
         scroll = ScrollView(this).apply {
             overScrollMode = View.OVER_SCROLL_NEVER
-            background = Ui.rounded(this@MainActivity, RTheme.alpha(Color.parseColor("#06030F"), 0.62f), 18)
-            setPadding(Ui.dp(this@MainActivity, 10), 0, Ui.dp(this@MainActivity, 10), 0)
+            setPadding(Ui.dp(this@MainActivity, 6), 0, Ui.dp(this@MainActivity, 6), 0)
             addView(chat)
         }
-        // চ্যাট-বক্সের চারদিকে অ্যানিমেটেড ঢেউ-বর্ডার (ছোঁয়া আটকায় না)
-        val chatBox = FrameLayout(this).apply { clipChildren = false; clipToPadding = false }
-        chatBox.addView(scroll, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH).apply {
-            val m = Ui.dp(this@MainActivity, 16); setMargins(m, m, m, m)
-        })
-        chatBox.addView(WaveBorderView(this), FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
-        content.addView(chatBox, Ui.lp(Ui.MATCH, 0, 1.45f).apply {
-            topMargin = Ui.dp(this@MainActivity, 2)
-            marginStart = -Ui.dp(this@MainActivity, 6); marginEnd = -Ui.dp(this@MainActivity, 6)
-        })
+        val chatBox = FrameLayout(this).apply {
+            background = NeonRing(this@MainActivity, oval = false, radiusDp = 20f, strokeDp = 1.4f, glowDp = 3f,
+                fill = RTheme.alpha(Color.parseColor("#06030F"), 0.62f))
+            setPadding(Ui.dp(this@MainActivity, 10), Ui.dp(this@MainActivity, 12), Ui.dp(this@MainActivity, 10), Ui.dp(this@MainActivity, 12))
+        }
+        chatBox.addView(scroll, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
+        content.addView(chatBox, Ui.lp(Ui.MATCH, 0, 1.3f).apply { topMargin = Ui.dp(this@MainActivity, 10) })
 
         // দ্রুত কমান্ড
         val chips = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
@@ -209,6 +320,14 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
             setOnClickListener { Ui.bounce(it); startActivity(Intent(this@MainActivity, IslamicLibraryActivity::class.java)) }
         }
         chips.addView(islamicChip, Ui.lp(Ui.WRAP, Ui.WRAP).apply { marginEnd = Ui.dp(this@MainActivity, 8) })
+        // ছবি বুঝে বলা — একই চিপ-সারিতে
+        val imageChip = Ui.text(this, "ছবি দেখাও", 13f, Color.WHITE).apply {
+            background = NeonRing(this@MainActivity, oval = false, radiusDp = 18f, strokeDp = 1.2f, fill = RTheme.alpha(Color.WHITE, 0.05f), glow = false,
+                colors = intArrayOf(RTheme.alpha(Neon.cyan, 0.75f), RTheme.alpha(Neon.purple, 0.75f)))
+            setPadding(Ui.dp(this@MainActivity, 14), Ui.dp(this@MainActivity, 8), Ui.dp(this@MainActivity, 14), Ui.dp(this@MainActivity, 8))
+            setOnClickListener { Ui.bounce(it); pickImage.launch("image/*") }
+        }
+        chips.addView(imageChip, Ui.lp(Ui.WRAP, Ui.WRAP).apply { marginEnd = Ui.dp(this@MainActivity, 8) })
         val hs = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chips) }
         content.addView(hs, Ui.lp(Ui.MATCH, Ui.WRAP).apply { topMargin = Ui.dp(this@MainActivity, 8) })
 
@@ -311,21 +430,39 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
         styleMainBtn(live)
         muteBtn.kind = if (phase == RatnaState.Phase.MUTED) IconView.Kind.MIC_OFF else IconView.Kind.MIC
         muteBtn.tint = if (phase == RatnaState.Phase.MUTED) Color.parseColor("#FF6B6B") else Neon.cyan
+        val online = Net.online(this)
         statusTv.text = when (phase) {
-            RatnaState.Phase.OFF -> "বন্ধ আছে"
+            RatnaState.Phase.OFF -> if (online) "অনলাইন (Online) • লাইভ বন্ধ" else "অফলাইন (Offline)"
             RatnaState.Phase.CONNECTING -> "সংযোগ হচ্ছে..."
-            RatnaState.Phase.LISTENING -> "শুনছি — বলুন"
+            RatnaState.Phase.LISTENING -> "সংযুক্ত • অনলাইন (Online)"
             RatnaState.Phase.THINKING -> "ভাবছি..."
             RatnaState.Phase.SPEAKING -> "রত্না বলছে (ছুঁয়ে থামান)"
             RatnaState.Phase.MUTED -> "মাইক বন্ধ (ছুঁয়ে চালু করুন)"
             RatnaState.Phase.ERROR -> text.ifEmpty { "সমস্যা হয়েছে" }
         }
-        if (phase == RatnaState.Phase.ERROR && text.isNotEmpty()) caption.text = text
-        if (phase == RatnaState.Phase.OFF) caption.text = ""
+        statusTv.setTextColor(when {
+            phase == RatnaState.Phase.ERROR -> Color.parseColor("#FF8A80")
+            phase == RatnaState.Phase.CONNECTING || phase == RatnaState.Phase.MUTED -> Neon.cyan
+            online -> Color.parseColor("#69F0AE")
+            else -> Neon.cyan
+        })
+        // অবতারের নিচের পিল: কথোপকথনের লেখা না থাকলে অবস্থার সংক্ষিপ্ত বার্তা
+        setCaption(when (phase) {
+            RatnaState.Phase.SPEAKING -> "রত্না কথা বলছে…"
+            RatnaState.Phase.LISTENING -> "শুনছি…"
+            RatnaState.Phase.THINKING -> "ভাবছি…"
+            RatnaState.Phase.ERROR -> text
+            else -> ""
+        })
+    }
+
+    private fun setCaption(t: String) {
+        caption.text = t
+        caption.visibility = if (t.isBlank()) View.GONE else View.VISIBLE
     }
 
     override fun onStream(who: Int, text: String) {
-        if (who != 2) caption.text = text
+        if (who != 2) setCaption(text)
         var tv = cur[who]
         if (tv == null) { tv = addBubble(who, text); cur[who] = tv } else tv.text = text
         scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
@@ -345,6 +482,16 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
             addBubble(0, t)
             ChatStore.add(this, "user", t, notify = false)
             ChatStore.add(this, "model", remReply, notify = true)
+            scrollDown()
+            return
+        }
+        // দৈনন্দিন যত্ন/নামাজ/হিসাব/briefing — লোকাল, AI লাগে না
+        val dailyReply = DailyFeatures.handle(this, t)
+        if (dailyReply != null) {
+            input.setText("")
+            addBubble(0, t)
+            ChatStore.add(this, "user", t, notify = false)
+            ChatStore.add(this, "model", dailyReply, notify = true)
             scrollDown()
             return
         }
@@ -479,6 +626,15 @@ class MainActivity : AppCompatActivity(), RatnaState.Listener {
         }
         reloadHistory()
         onPhase(RatnaState.phase, RatnaState.status)
+        // স্কিলস পাতা থেকে আসা কাজ (কমান্ড পাঠানো / ছবি বাছা)
+        intent?.getStringExtra("run_cmd")?.let { cmd ->
+            intent.removeExtra("run_cmd")
+            if (cmd.isNotBlank()) window.decorView.post { sendCommand(cmd) }
+        }
+        if (intent?.getStringExtra("pick_image") != null) {
+            intent.removeExtra("pick_image")
+            window.decorView.post { pickImage.launch("image/*") }
+        }
     }
     override fun onStop() {
         RatnaState.remove(this)

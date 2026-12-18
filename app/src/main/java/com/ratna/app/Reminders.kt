@@ -192,6 +192,10 @@ object Reminders {
         val asks = r.actionPrompt.isNotBlank() && AgentPrefs.on(c, AgentPrefs.background(c)) && Prefs.apiKey(c).isNotBlank() && !Prefs.offlineMode(c)
         val text = if (r.body.isNotBlank()) r.body else if (asks) "রত্না তথ্য আনছে…" else "আপনার রিমাইন্ডার"
         val shown = Notifier.show(c, Notifier.CH_REMIND, 7000 + (r.id % 900).toInt(), r.title, text)
+        // যত্ন/নামাজের reminder মধুর কণ্ঠে বলাও হবে (notification-এর পাশাপাশি)
+        if (r.title.startsWith("যত্ন:") || r.title.startsWith("নামাজ:")) {
+            try { RegionalTts.speak(c, text) { } } catch (_: Throwable) { }
+        }
         if (shown) AgentLog.add(c, "reminder", "রিমাইন্ডার বেজেছে: ${r.title.take(50)}", "", "OK")
         else AgentLog.add(c, "reminder", "রিমাইন্ডার দেখানো যায়নি — নোটিফিকেশন অনুমতি বন্ধ", r.title.take(50), "PERMISSION")
         if (asks) AgentWorker.enqueueAsk(c, r.id)

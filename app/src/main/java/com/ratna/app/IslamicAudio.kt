@@ -76,6 +76,8 @@ object IslamicAudio {
 
     fun playQueue(c: Context, tracks: List<Track>, start: Int) {
         if (tracks.isEmpty()) return
+        // ক্বারি তিলাওয়াত শুরু হলে রত্নার কণ্ঠে পাঠ থামে — দুটো একসঙ্গে বাজে না
+        IslamicVoiceReader.stop()
         queue = tracks
         startService(c)
         playAt(c.applicationContext, start.coerceIn(0, tracks.lastIndex))

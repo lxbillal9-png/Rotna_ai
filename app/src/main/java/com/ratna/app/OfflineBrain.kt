@@ -47,6 +47,9 @@ object OfflineBrain {
         // ইসলামিক কমান্ড (অফলাইনেও চলে — কুরআন bundle, তিলাওয়াত ডাউনলোড করা থাকলে)
         IslamicCommands.handle(c, raw)?.let { return it }
 
+        // দৈনন্দিন যত্ন/নামাজ/হিসাব/briefing (অফলাইনেও চলে)
+        DailyFeatures.handle(c, raw)?.let { return it }
+
         // নোট ও টাস্ক
         NOTE_ADD.find(raw)?.let { return LocalStore.add(c, "notes", it.groupValues[1]) }
         TASK_ADD.find(raw)?.let { return LocalStore.add(c, "tasks", it.groupValues[1]) }

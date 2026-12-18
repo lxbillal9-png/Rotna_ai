@@ -61,6 +61,9 @@ class RatnaLiveService : Service() {
             val i = instance
             if (i != null) i.shutdown() else ctx.stopService(Intent(ctx, RatnaLiveService::class.java))
         }
+
+        /** Live সেশন চালু ও তৈরি কিনা (Islamic পাঠ নির্বাচিত Gemini কণ্ঠে যাবে কিনা তার সিদ্ধান্ত) */
+        fun isLiveReady(): Boolean = instance?.isReadyForReading() == true
     }
 
     private val main = Handler(Looper.getMainLooper())
@@ -100,6 +103,79 @@ class RatnaLiveService : Service() {
     @Volatile private var pendingSwitchNote: String? = null
     /** এই লাইভ সেশনে ব্যবহারকারী যা বলেছেন (স্মৃতি বাছাইয়ের জন্য; সেশন শেষে খালি হয়) */
     private val sessionUserTexts = ArrayList<String>()
+    // ---- Islamic verbatim পাঠ (রত্নার নির্বাচিত Live কণ্ঠে হুবহু পাঠ) ----
+    @Volatile private var verbatimOnDone: (() -> Unit)? = null
+    @Volatile private var verbatimOnError: ((String) -> Unit)? = null
+    @Volatile private var verbatimTurnDone = false
+    @Volatile private var verbatimAudioSeen = false
+    @Volatile private var verbatimStartedAt = 0L
+    /** stop/next-এর পর চলমান generation-এর বাকি অডিও ফেলে দেওয়া হয় (turn শেষ পর্যন্ত) */
+    @Volatile private var verbatimDraining = false
+    private val verbatimPoll = object : Runnable {
+        override fun run() {
+            if (verbatimOnDone == null) return
+            val now = SystemClock.elapsedRealtime()
+            when {
+                verbatimTurnDone && verbatimAudioSeen && playQueue.isEmpty() && now - lastAudioAt > 900 ->
+                    finishVerbatim(null)
+                verbatimTurnDone && !verbatimAudioSeen && now - verbatimStartedAt > 4000 ->
+                    finishVerbatim("Live কণ্ঠে অডিও আসেনি")
+                now - verbatimStartedAt > 120_000 ->
+                    finishVerbatim("Live পাঠে সময় শেষ হয়ে গেছে")
+                else -> main.postDelayed(this, 250)
+            }
+        }
+    }
+
+    fun isReadyForReading(): Boolean = running && !stopping && client?.ready == true
+
+    /** মডেল এখন অন্য কিছু বলছে না — পাঠের segment পাঠানো নিরাপদ */
+    fun isIdleForReading(): Boolean =
+        isReadyForReading() && modelTurnDone && playQueue.isEmpty() && !fallbackSpeaking &&
+            verbatimOnDone == null
+
+    /**
+     * একটি segment নির্বাচিত Live কণ্ঠে হুবহু পড়তে পাঠায়। শেষ হলে onDone,
+     * অডিও না এলে/ব্যর্থ হলে onError (তখন পাঠক TTS fallback-এ যেতে পারে)।
+     * ফেরত false = Live তৈরি নয়, কিছু পাঠানো হয়নি।
+     */
+    fun speakVerbatim(prompt: String, onDone: () -> Unit, onError: (String) -> Unit): Boolean {
+        val c = client
+        if (!isReadyForReading() || c == null) return false
+        stopFallback()
+        verbatimOnDone = onDone
+        verbatimOnError = onError
+        verbatimTurnDone = false
+        verbatimAudioSeen = false
+        verbatimDraining = false
+        verbatimStartedAt = SystemClock.elapsedRealtime()
+        modelTurnDone = false
+        RatnaState.setPhase(RatnaState.Phase.SPEAKING, "রত্না পড়ছে...")
+        c.sendText(prompt)
+        main.removeCallbacks(verbatimPoll)
+        main.postDelayed(verbatimPoll, 400)
+        return true
+    }
+
+    private fun finishVerbatim(error: String?) {
+        val done = verbatimOnDone; val err = verbatimOnError
+        verbatimOnDone = null; verbatimOnError = null
+        main.removeCallbacks(verbatimPoll)
+        gateUntil = SystemClock.elapsedRealtime() + 700
+        if (error == null) done?.invoke() else err?.invoke(error)
+    }
+
+    /** চলমান verbatim পাঠ থামানো: callback ডাকা হয় না, বাকি অডিও turn শেষ পর্যন্ত ফেলে দেওয়া হয় */
+    fun cancelVerbatim() {
+        if (verbatimOnDone == null && !verbatimDraining) return
+        verbatimOnDone = null; verbatimOnError = null
+        main.removeCallbacks(verbatimPoll)
+        verbatimDraining = true
+        flushPlayback()
+        gateUntil = SystemClock.elapsedRealtime() + 900
+    }
+
+    fun isVerbatimActive(): Boolean = verbatimOnDone != null
 
     private fun flushUser() {
         val t = userBuf.toString().trim()
@@ -277,6 +353,14 @@ class RatnaLiveService : Service() {
 
     private fun onConnectionLost(gen: Int, reason: String, wasReady: Boolean) {
         if (gen != generation || stopping) return
+        // সার্ভার পুরোনো/অবৈধ session handle ফিরিয়ে দিলে (1007 Invalid session handle) handle মুছে
+        // নতুন সেশনে একবার আবার চেষ্টা — আগে একই অবৈধ handle বারবার পাঠিয়ে সংযোগ ব্যর্থ হতো।
+        if (resumeHandle != null && (reason.contains("session handle", ignoreCase = true) || reason.contains("(1007)"))) {
+            resumeHandle = null
+            RatnaState.setPhase(RatnaState.Phase.CONNECTING, "নতুন সেশনে সংযোগ হচ্ছে...")
+            main.postDelayed({ connect() }, 300)
+            return
+        }
         // সংযোগ ছিঁড়ল কিন্তু লেখা উত্তর হাতে আছে ও অডিও বাজেনি → একবার TTS fallback;
         // পুনঃসংযোগে লাইভ অডিও ফিরলে onAudio সেটি থামিয়ে দেবে (একসঙ্গে বাজবে না)।
         if (wasReady && fallbackGate.onFailure(modelBuf.toString()) == RegionalCore.LiveFallbackGate.Action.SPEAK) {
@@ -343,6 +427,8 @@ class RatnaLiveService : Service() {
         }
         override fun onAudio(pcm: ByteArray) {
             if (!cur()) return
+            if (verbatimDraining) { lastAudioAt = SystemClock.elapsedRealtime(); return }
+            if (verbatimOnDone != null) verbatimAudioSeen = true
             // লাইভ অডিও ফিরেছে — fallback TTS চললে সঙ্গে সঙ্গে থামাও
             if (fallbackGate.onAudio() == RegionalCore.LiveFallbackGate.Action.STOP_TTS) stopFallback()
             modelTurnDone = false
@@ -352,6 +438,12 @@ class RatnaLiveService : Service() {
         }
         override fun onInputText(t: String) {
             if (!cur()) return
+            // Echo guard: চলমান পাঠের প্রতিধ্বনি মাইকে ধরা পড়লে সেটি ব্যবহারকারীর কথা নয়
+            if (IslamicVoiceReader.isActive() &&
+                IslamicCore.isEcho(userBuf.toString() + t, IslamicVoiceReader.currentText())) {
+                userBuf.setLength(0)
+                return
+            }
             if (modelTurnDone && !fallbackGate.isTurnOpen()) fallbackGate.beginTurn()
             if (modelBuf.isNotEmpty()) flushModel()
             userBuf.append(t)
@@ -370,7 +462,15 @@ class RatnaLiveService : Service() {
         override fun onTurnComplete() {
             if (!cur()) return
             modelTurnDone = true
+            verbatimDraining = false
             if (userBuf.isNotEmpty()) flushUser()
+            if (verbatimOnDone != null) {
+                // verbatim পাঠ: TTS fallback নয়; playback শেষ হলে poll onDone ডাকবে
+                verbatimTurnDone = true
+                fallbackGate.reset()
+                if (modelBuf.isNotEmpty()) flushModel()
+                return
+            }
             // অডিও ছাড়া শুধু লেখা উত্তর শেষ হলে TTS fallback (গেট: একবারই, অডিও বেজে থাকলে নয়)
             val answer = modelBuf.toString()
             val speak = fallbackGate.onTurnComplete(answer) == RegionalCore.LiveFallbackGate.Action.SPEAK
@@ -380,6 +480,7 @@ class RatnaLiveService : Service() {
         }
         override fun onGenerationComplete() {
             if (!cur()) return
+            if (verbatimOnDone != null) { verbatimTurnDone = true; return }
             // turnComplete না এলেও লেখা-মাত্র উত্তর আটকে থাকবে না; গেট দ্বৈত পড়া আটকায়
             val answer = modelBuf.toString()
             if (answer.isNotBlank() &&
@@ -389,6 +490,7 @@ class RatnaLiveService : Service() {
         }
         override fun onError(message: String) {
             if (!cur() || stopping) return
+            if (verbatimOnDone != null) { finishVerbatim("Live পাঠে সমস্যা: ${message.take(100)}"); return }
             // অডিও জেনারেশন/সার্ভার ব্যর্থতা: লেখা উত্তর থাকলে fallback, নইলে সৎ error জানাও
             val answer = modelBuf.toString()
             if (fallbackGate.onFailure(answer) == RegionalCore.LiveFallbackGate.Action.SPEAK) {
@@ -399,6 +501,8 @@ class RatnaLiveService : Service() {
         }
         override fun onInterrupted() {
             if (!cur()) return
+            verbatimDraining = false
+            if (verbatimOnDone != null) finishVerbatim("পাঠে বাধা পড়েছে")
             if (fallbackGate.onInterrupted() == RegionalCore.LiveFallbackGate.Action.STOP_TTS) stopFallback()
             flushPlayback()
             modelTurnDone = true
@@ -429,7 +533,10 @@ class RatnaLiveService : Service() {
         override fun onToolCancel(ids: List<String>) {}
         override fun onResumeHandle(handle: String) { if (cur()) resumeHandle = handle }
         override fun onGoAway() { if (cur()) { main.post { reconnectNow() } } }
-        override fun onClosed(reason: String, wasReady: Boolean) { onConnectionLost(gen, reason, wasReady) }
+        override fun onClosed(reason: String, wasReady: Boolean) {
+            if (cur() && verbatimOnDone != null) finishVerbatim("Live সংযোগ ছিঁড়ে গেছে")
+            onConnectionLost(gen, reason, wasReady)
+        }
     }
 
     private fun reconnectNow() {
@@ -461,6 +568,8 @@ class RatnaLiveService : Service() {
     fun pushJpeg(b: ByteArray) { client?.sendJpeg(b) }
 
     fun interrupt() {
+        IslamicVoiceReader.stop()
+        cancelVerbatim()
         fallbackGate.onInterrupted()
         stopFallback()
         flushPlayback()
@@ -493,6 +602,9 @@ class RatnaLiveService : Service() {
         stopping = true
         running = false
         generation++
+        IslamicVoiceReader.stop()
+        verbatimOnDone = null; verbatimOnError = null
+        main.removeCallbacks(verbatimPoll)
         fallbackGate.reset()
         stopFallback()
         pendingSwitchNote = null
@@ -544,10 +656,16 @@ class RatnaLiveService : Service() {
         recordThread = Thread {
             val rate = 16000
             val min = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
-            val rec = try {
-                AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, rate, AudioFormat.CHANNEL_IN_MONO,
+            fun makeRec(source: Int): AudioRecord? = try {
+                AudioRecord(source, rate, AudioFormat.CHANNEL_IN_MONO,
                     AudioFormat.ENCODING_PCM_16BIT, max(min, 3200) * 2)
-            } catch (e: SecurityException) { null } catch (e: Exception) { null }
+            } catch (e: Exception) { null }
+            // কিছু ফোনে VOICE_COMMUNICATION মাইক চালু হয় না/খুব আস্তে শোনে — সাধারণ MIC-এ fallback
+            var rec = makeRec(MediaRecorder.AudioSource.VOICE_COMMUNICATION)
+            if (rec == null || rec.state != AudioRecord.STATE_INITIALIZED) {
+                try { rec?.release() } catch (_: Exception) { }
+                rec = makeRec(MediaRecorder.AudioSource.MIC)
+            }
             if (rec == null || rec.state != AudioRecord.STATE_INITIALIZED) {
                 main.post { fail("মাইক চালু করা যায়নি") }
                 return@Thread
@@ -559,11 +677,25 @@ class RatnaLiveService : Service() {
             try {
                 rec.startRecording()
                 var wasOpen = true
+                var readErrors = 0
                 while (!Thread.currentThread().isInterrupted && running) {
                     val n = rec.read(buf, 0, buf.size)
-                    if (n <= 0) continue
+                    if (n <= 0) {
+                        // মাইক মরে গেলে busy-loop নয়: একটু থেমে আবার, বারবার হলে সৎ ব্যর্থতা
+                        if (++readErrors >= 50) {
+                            main.post { fail("মাইক থেকে শব্দ আসছে না — মাইকের অনুমতি ও অন্য অ্যাপ মাইক ধরে আছে কিনা দেখুন") }
+                            break
+                        }
+                        Thread.sleep(60)
+                        continue
+                    }
+                    readErrors = 0
                     val speaking = RatnaState.phase == RatnaState.Phase.SPEAKING || SystemClock.elapsedRealtime() < gateUntil
-                    val gated = speaking && !Prefs.fullDuplex(this) && !headsetConnected()
+                    // Islamic পাঠ চলাকালে নিজের কণ্ঠ নিজে শুনে কমান্ড ধরবে না:
+                    // segment বাজলে mic gate (headset থাকলে barge-in চলবে, AEC তো আছেই);
+                    // segment-এর ফাঁকে gate খোলে, যাতে "থামো" বলা যায়।
+                    val reading = IslamicVoiceReader.isSpeakingNow()
+                    val gated = (speaking && !Prefs.fullDuplex(this) || reading) && !headsetConnected()
                     val c = client
                     val open = !muted && !gated && c != null && c.ready
                     if (open) {

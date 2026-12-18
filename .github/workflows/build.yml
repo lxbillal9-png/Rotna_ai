@@ -22,6 +22,10 @@ jobs:
         run: python3 tools/validate_samples.py
       - name: Islamic library tests (JDK + Python)
         run: sh tools/islamic_test/run_tests.sh
+      - name: Phone control command tests (JDK only)
+        run: sh tools/phone_test/run_tests.sh
+      - name: Daily features tests (JDK only)
+        run: sh tools/daily_test/run_tests.sh
       - name: Build
         id: build
         continue-on-error: true
@@ -50,15 +54,37 @@ jobs:
           name: test-log
           path: test.log
           if-no-files-found: ignore
-      - name: Verify APK (regional dictionary assets packaged)
+      - name: Verify APK (assets packaged + Islamic dataset integrity)
+        id: verify
         run: |
-          ls -l app/build/outputs/apk/debug/app-debug.apk
-          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -E "assets/regional/(samples_)?(sylheti|barishal|chattogram)\.json"
-          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -E "assets/islamic/(quran|hadith_bundled)\.tsv\.gz"
+          set -o pipefail
+          {
+            ls -l app/build/outputs/apk/debug/app-debug.apk
+            unzip -l app/build/outputs/apk/debug/app-debug.apk > apk-listing.txt
+            grep -E "assets/regional/(samples_)?(sylheti|barishal|chattogram)\.json" apk-listing.txt
+            # ".gzip" extension ইচ্ছাকৃত: ".gz" asset AAPT decompress করে নাম বদলে দেয়
+            grep -E "assets/islamic/(quran|hadith_bundled)\.tsv\.gzip" apk-listing.txt
+            gzip -t app/src/main/assets/islamic/quran.tsv.gzip
+            gzip -t app/src/main/assets/islamic/hadith_bundled.tsv.gzip
+            python3 tools/verify_apk_assets.py app/build/outputs/apk/debug/app-debug.apk
+          } 2>&1 | tee verify.log
+      # Verify ব্যর্থ হলেও APK artifact উঠবে, যাতে পরীক্ষা করা যায়
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: Ratna-APK
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diagnostics
+          path: |
+            build.log
+            test.log
+            verify.log
+            apk-listing.txt
+          if-no-files-found: ignore
       - name: Release APK (দ্রুত/কম গরম; ঐচ্ছিক)
         continue-on-error: true
         run: gradle assembleRelease --console=plain --warning-mode=none

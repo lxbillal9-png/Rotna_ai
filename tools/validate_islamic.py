@@ -17,7 +17,7 @@ def main():
     juz = set()
     globals_seen = []
     empty_ar = empty_bn = 0
-    with gzip.open(os.path.join(ASSETS, "quran.tsv.gz"), "rt", encoding="utf-8") as f:
+    with gzip.open(os.path.join(ASSETS, "quran.tsv.gzip"), "rt", encoding="utf-8") as f:
         for line in f:
             p = line.rstrip("\n").split("\t")
             if len(p) < 6:
@@ -46,7 +46,7 @@ def main():
         errors.append(f"empty arabic={empty_ar} bengali={empty_bn}")
 
     hadith = {}
-    with gzip.open(os.path.join(ASSETS, "hadith_bundled.tsv.gz"), "rt", encoding="utf-8") as f:
+    with gzip.open(os.path.join(ASSETS, "hadith_bundled.tsv.gzip"), "rt", encoding="utf-8") as f:
         for line in f:
             p = line.rstrip("\n").split("\t")
             if len(p) < 7:

@@ -94,6 +94,11 @@ class AgentCenterActivity : AppCompatActivity() {
         body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(Ui.dp(ctx, 16), 0, Ui.dp(ctx, 16), Ui.dp(ctx, 30)) }
         col.addView(ScrollView(this).apply { overScrollMode = View.OVER_SCROLL_NEVER; addView(body) }, Ui.lp(Ui.MATCH, 0, 1f))
         setContentView(root)
+        // হোম স্ক্রিনের মেনু কার্ড থেকে সরাসরি নির্দিষ্ট পাতা খোলার জন্য
+        when (intent?.getStringExtra("page")) {
+            "memory" -> page = Page.MEMORY
+            "reminders" -> page = Page.REMINDERS
+        }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { goBack() }
         })

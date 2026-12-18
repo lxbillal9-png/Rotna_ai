@@ -95,21 +95,32 @@ class SettingsActivity : AppCompatActivity() {
         col.addView(head)
 
         body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(Ui.dp(this@SettingsActivity, 16), 0, Ui.dp(this@SettingsActivity, 16), Ui.dp(this@SettingsActivity, 30)) }
-        col.addView(ScrollView(this).apply { overScrollMode = View.OVER_SCROLL_NEVER; addView(body) }, Ui.lp(Ui.MATCH, 0, 1f))
+        scrollView = ScrollView(this).apply { overScrollMode = View.OVER_SCROLL_NEVER; addView(body) }
+        col.addView(scrollView, Ui.lp(Ui.MATCH, 0, 1f))
         setContentView(root)
     }
+
+    private var scrollView: ScrollView? = null
+    private var characterHeader: View? = null
 
     override fun onResume() {
         super.onResume()
         render()
+        // হোম স্ক্রিনের CHARACTER কার্ড: কণ্ঠ ও ব্যক্তিত্ব অংশে সরাসরি নিয়ে যাওয়া
+        if (intent?.getStringExtra("goto") == "character") {
+            intent.removeExtra("goto")
+            body.post { characterHeader?.let { h -> scrollView?.smoothScrollTo(0, (h.top - Ui.dp(this, 8)).coerceAtLeast(0)) } }
+        }
     }
 
     // ---------------- UI সাহায্যকারী ----------------
     private fun section(title: String, build: LinearLayout.() -> Unit) {
-        body.addView(Ui.text(this, "◆  $title", 13f, pal.accent, true).apply {
+        val header = Ui.text(this, "◆  $title", 13f, pal.accent, true).apply {
             letterSpacing = 0.08f
             setPadding(Ui.dp(this@SettingsActivity, 6), Ui.dp(this@SettingsActivity, 20), 0, Ui.dp(this@SettingsActivity, 8))
-        })
+        }
+        if (title.startsWith("কণ্ঠ ও ব্যক্তিত্ব")) characterHeader = header
+        body.addView(header)
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = Ui.rounded(this@SettingsActivity, RTheme.alpha(Color.WHITE, 0.055f), 24, RTheme.alpha(pal.accent, 0.28f))
@@ -288,7 +299,7 @@ class SettingsActivity : AppCompatActivity() {
             divider()
             toggle("চ্যাটে বন্ধুর মতো কথা", "চ্যাটে তুই/তোর সম্বোধন ও ঘনিষ্ঠ বন্ধুর সুর", Prefs.friendChat(this@SettingsActivity)) { Prefs.setFriendChat(this@SettingsActivity, it); render() }
             divider()
-            toggle("Live Voice-এ বন্ধুর স্টাইল", "নতুন Live Voice সেশন থেকে প্রযোজ্য; ছেলের কণ্ঠ বেছে নেবে", Prefs.friendLive(this@SettingsActivity)) { Prefs.setFriendLive(this@SettingsActivity, it); render() }
+            toggle("Live Voice-এ বন্ধুর স্টাইল", "নতুন Live Voice সেশন থেকে প্রযোজ্য; বাছাই করা কণ্ঠই থাকবে", Prefs.friendLive(this@SettingsActivity)) { Prefs.setFriendLive(this@SettingsActivity, it); render() }
             divider()
             toggle("Banglish বুঝবে", "ইংরেজি অক্ষরে বাংলা লেখা ও কথ্য বানান বুঝবে", Prefs.friendBanglish(this@SettingsActivity)) { Prefs.setFriendBanglish(this@SettingsActivity, it); render() }
             divider()
@@ -306,7 +317,7 @@ class SettingsActivity : AppCompatActivity() {
                 }
             }
             divider()
-            row("ছেলের কণ্ঠের নমুনা", "Puck কণ্ঠে নমুনা শুনুন", value("শুনুন")) { playDemo("Puck") }
+            row("মধুর কণ্ঠের নমুনা", "Sulafat (উষ্ণ ও মধুর) কণ্ঠে নমুনা শুনুন", value("শুনুন")) { playDemo(Prefs.DEFAULT_VOICE) }
             if (!active) row("নোট", "মূল সুইচ বন্ধ আছে—উপরের পছন্দগুলো সংরক্ষিত থাকবে, কিন্তু কার্যকর হবে না。")
         }
 

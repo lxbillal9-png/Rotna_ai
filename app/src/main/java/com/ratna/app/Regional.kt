@@ -119,7 +119,9 @@ object Regional {
 object RegionalTts {
     private class Pending(
         val app: Context, val text: String,
-        val onError: (String) -> Unit, val onDone: () -> Unit
+        val onError: (String) -> Unit, val onDone: () -> Unit,
+        /** "bn" = বাংলা (নির্বাচিত ছেলে/মেয়ে পছন্দ), "ar" = আরবি মূল পাঠ */
+        val lang: String = "bn"
     )
 
     private val lock = Any()
@@ -135,11 +137,20 @@ object RegionalTts {
     fun speak(c: Context, text: String, onError: (String) -> Unit) =
         speak(c, text, onError) {}
 
-    fun speak(c: Context, text: String, onError: (String) -> Unit, onDone: () -> Unit) {
+    fun speak(c: Context, text: String, onError: (String) -> Unit, onDone: () -> Unit) =
+        speakLang(c, text, "bn", onError, onDone)
+
+    /**
+     * ভাষা অনুযায়ী পড়া: "bn" হলে নির্বাচিত dialect-এর উচ্চারণ-রূপ ও ছেলে/মেয়ে পছন্দের
+     * বাংলা কণ্ঠ; "ar" হলে আরবি locale/কণ্ঠ (পাঠ অপরিবর্তিত — dialect রূপ বসানো হয় না)।
+     * আরবি কণ্ঠ ফোনে না থাকলে onError-এ স্পষ্ট জানানো হয়, বাংলায় চুপচাপ চলে যাওয়া হয় না।
+     */
+    fun speakLang(c: Context, text: String, lang: String,
+                  onError: (String) -> Unit, onDone: () -> Unit) {
         val app = c.applicationContext
         if (text.isBlank()) { onDone(); return }
-        // নির্বাচিত dialect অনুযায়ী উচ্চারণ-বান্ধব রূপ (ttsText)
-        val req = Pending(app, Regional.ttsText(app, text), onError, onDone)
+        val spoken = if (lang == "ar") text else Regional.ttsText(app, text)
+        val req = Pending(app, spoken, onError, onDone, lang)
         var toUtter: Pending? = null
         var engine: TextToSpeech? = null
         synchronized(lock) {
@@ -182,18 +193,26 @@ object RegionalTts {
     private fun utter(t: TextToSpeech, req: Pending) {
         val id = "ratna-regional-" + counter.incrementAndGet()
         try {
-            val r = t.setLanguage(Locale("bn", "BD"))
+            val arabic = req.lang == "ar"
+            val primary = if (arabic) Locale("ar", "SA") else Locale("bn", "BD")
+            val r = t.setLanguage(primary)
             if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
-                val r2 = t.setLanguage(Locale("bn"))
+                val r2 = t.setLanguage(Locale(req.lang))
                 if (r2 == TextToSpeech.LANG_MISSING_DATA || r2 == TextToSpeech.LANG_NOT_SUPPORTED) {
-                    req.onError("ফোনে বাংলা TTS কণ্ঠ নেই (সেটিংসে বাংলা ভাষার প্যাক নামান)")
+                    req.onError(if (arabic)
+                        "ফোনে আরবি TTS কণ্ঠ নেই (সেটিংসে আরবি ভাষার প্যাক নামান, অথবা Live Voice চালু করে শুনুন)"
+                    else "ফোনে বাংলা TTS কণ্ঠ নেই (সেটিংসে বাংলা ভাষার প্যাক নামান)")
                     return
                 }
             }
-            pickVoice(t, req.app)
-            // বাছাই করা কণ্ঠ ছেলের হলে pitch একটু নামানো, মেয়ের হলে স্বাভাবিকের কাছাকাছি
-            t.setPitch(if (Prefs.voice(req.app) in Prefs.MALE_VOICES) 0.88f else 1.04f)
-            t.setSpeechRate(0.96f)
+            pickVoice(t, req.app, req.lang)
+            // আবেগ অনুযায়ী সামান্য সুর-বদল (SweetVoice): দুঃখে ধীর-নিচু, খুশিতে হালকা
+            // দ্রুত, যত্নের ধমকে দৃঢ়। ছেলে/মেয়ে পছন্দের মূল pitch অক্ষত; আরবি পাঠে
+            // আবেগের সুর বসে না, শুধু ধীর গতি যাতে উচ্চারণ স্পষ্ট থাকে।
+            val male = Prefs.voice(req.app) in Prefs.MALE_VOICES
+            val prosody = SweetVoice.prosody(EmotionDetector.detect(req.text, 1), male, arabic)
+            t.setPitch(prosody.pitch)
+            t.setSpeechRate(prosody.rate)
             t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(uid: String?) { speakingId = uid }
                 override fun onDone(uid: String?) { finish(uid, null) }
@@ -221,11 +240,12 @@ object RegionalTts {
         if (error == null) req.onDone() else req.onError(error)
     }
 
-    /** bn কণ্ঠগুলোর নামে ছেলে/মেয়ে ইঙ্গিত থাকলে পছন্দ অনুযায়ী বাছে; না থাকলে ইঞ্জিনের ডিফল্টই থাকে */
-    private fun pickVoice(t: TextToSpeech, c: Context) {
+    /** ওই ভাষার কণ্ঠগুলোর নামে ছেলে/মেয়ে ইঙ্গিত থাকলে নির্বাচিত পছন্দ অনুযায়ী বাছে;
+     *  না থাকলে ইঞ্জিনের ওই ভাষার ডিফল্টই থাকে (অন্য ভাষায় চলে যাওয়া হয় না) */
+    private fun pickVoice(t: TextToSpeech, c: Context, lang: String = "bn") {
         try {
             val male = Prefs.voice(c) in Prefs.MALE_VOICES
-            val bnVoices = t.voices?.filter { it.locale?.language == "bn" }.orEmpty()
+            val bnVoices = t.voices?.filter { it.locale?.language == lang }.orEmpty()
             if (bnVoices.size < 2) return
             val hints = if (male) listOf("male", "man", "পুরুষ") else listOf("female", "woman", "নারী", "মহিলা")
             val other = if (male) listOf("female", "woman") else listOf("male", "man")

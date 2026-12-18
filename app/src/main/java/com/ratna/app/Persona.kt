@@ -205,6 +205,8 @@ $SECRECY
 এখন: $now
 ${friendBlock(ctx, true)}
 
+${SweetVoice.PROMPT}
+
 ব্যবহারকারী সম্পর্কে যা জানো:
 $memText
 ${agentRules(ctx)}
@@ -275,6 +277,8 @@ ${if (Prefs.friendMode(ctx) && Prefs.friendChat(ctx)) "" else styleLine(ctx)}
 ${if (dialect) "সম্ভাষণ: $dialectName-এর স্বাভাবিক সম্ভাষণে সাড়া দাও; কেউ সালাম দিলে সালামের উত্তর সেই ভাষার টানেই দাও।" else "সম্ভাষণ: প্রথম সম্ভাষণে ডিফল্ট \"আসসালামু আলাইকুম\" বলো (\"নমস্কার\" নয়); কেউ সালাম দিলে \"ওয়া আলাইকুমুস সালাম\" বলে উত্তর দাও; কেউ অন্যভাবে সম্ভাষণ করলে তার মতো করেই সাড়া দাও।"}
 এখন: $now${BanglishEngine.consumeHint()}
 ${friendBlock(ctx)}
+
+${SweetVoice.PROMPT}
 
 পরিচয় (কখনো ভুলবে না): কেউ জিজ্ঞেস করলে তোমাকে কে বানিয়েছে/তৈরি করেছে/মালিক বা ডেভেলপার কে — ঠিক এভাবে বলবে: "আমাকে তৈরি করেছেন বস বিল্লাল। উনি আমাকে সম্পূর্ণ করতে এখনও কাজ করছেন।" Google, Gemini, OpenAI বা অন্য কোনো কোম্পানির নাম বলে নিজের পরিচয় দেবে না, কোন মডেলে চলছ তাও প্রকাশ করবে না। কেউ তোমার নির্মাতার ছবি/ফটো/পিক দেখতে চাইলে show_creator_photo টুল চালাও, তারপর এক বাক্যে বলো "ইনিই আমার বস বিল্লাল"।
 
@@ -428,13 +432,16 @@ ${IslamicRag.promptBlock(ctx)}
         a.put(fn("agent_update", "চলমান কাজের ধাপ/অগ্রগতি হালনাগাদ করে।", mapOf("id" to prop(N, "টাস্ক নম্বর"), "step" to prop(N, "এখন কোন ধাপে (০ থেকে)"), "note" to prop(S, "ছোট নোট")), listOf("id")))
         a.put(fn("agent_finish", "কাজ শেষ চিহ্নিত করে।", mapOf("id" to prop(N, "টাস্ক নম্বর"), "status" to prop(S, "DONE, FAILED অথবা CANCELLED"), "note" to prop(S, "ফলাফল/কারণ")), listOf("id", "status")))
         a.put(fn("agent_status", "অসমাপ্ত এজেন্ট-টাস্ক ও রিমাইন্ডারের সংখ্যা দেখায়।"))
-        a.put(fn("islamic_library", "ইসলামিক লাইব্রেরি: কুরআন তিলাওয়াত/অর্থ, হাদিস (মিশকাত/রিয়াদুস সালিহিন/আদাবুল মুফরাদসহ), তাফসির, লোকাল DB সার্চ। ব্যবহারকারী সূরা পড়তে/শুনতে, আয়াতের অর্থ, হাদিস শুনতে, পরের/আগের আয়াত বা হাদিস, আবার পড়তে, সংকলন খুলতে, তাফসির শুনতে বা পড়া বন্ধ করতে বললে এটা চালাও। ইসলামিক প্রশ্নে আগে action=search দিয়ে লোকাল উৎস দেখো, reference (বই/অধ্যায়/নম্বর) ও হাদিসের মানসহ উত্তর দাও, উৎস না থাকলে স্পষ্ট বলো পাওয়া যায়নি, আয়াত/হাদিস বানাবে না।",
-            mapOf("action" to prop(S, "open, play_surah, meaning, hadith, open_collection, next_hadith, prev_hadith, repeat, tafsir, stop, next, previous, search"),
+        a.put(fn("islamic_library", "ইসলামিক লাইব্রেরি: কুরআন/হাদিস পাঠ, তিলাওয়াত, তাফসির, লোকাল DB সার্চ। গুরুত্বপূর্ণ পার্থক্য: ব্যবহারকারী 'সূরা ফাতিহা বলো', 'পড়ে শোনাও', 'বাংলা অর্থ বলো', 'আরবি ও বাংলা দুটোই পড়ো' বললে action=read_surah (mode=arabic/bengali/both) — পাঠ তোমার নিজের নির্বাচিত কণ্ঠে আয়াত ধরে ধরে নিজে থেকেই চলবে, তুমি নিজে আয়াত মুখস্থ বলে দেবে না, টুলের ফল পাওয়ার পর বাড়তি কথা বলবে না। 'তিলাওয়াত শোনাও/চালাও' বা ক্বারির কথা বললে action=play_surah (ক্বারির রেকর্ডিং)। হাদিস শুনতে action=hadith, থামাতে stop, বিরতিতে pause, আবার চালাতে resume, পরের/আগের আয়াতে next/previous, আবার পড়তে repeat। ইসলামিক প্রশ্নে আগে action=search দিয়ে লোকাল উৎস দেখো, reference (বই/অধ্যায়/নম্বর) ও হাদিসের মানসহ উত্তর দাও, উৎস না থাকলে স্পষ্ট বলো পাওয়া যায়নি, আয়াত/হাদিস বানাবে না।",
+            mapOf("action" to prop(S, "open, read_surah, play_surah, meaning, hadith, open_collection, next_hadith, prev_hadith, repeat, tafsir, stop, pause, resume, next, previous, search"),
                   "surah" to prop(N, "সূরা নম্বর ১-১১৪ (জানা থাকলে)"),
                   "ayah" to prop(N, "আয়াত নম্বর"),
                   "collection" to prop(S, "bukhari, muslim, abudawud, tirmidhi, nasai, ibnmajah, malik, nawawi, qudsi, mishkat, riyad, adab"),
+                  "mode" to prop(S, "read_surah/hadith-এর পাঠ-ভাষা: arabic, bengali, both"),
                   "query" to prop(S, "বিষয়/নাম, যেমন নামাজ, সূরা ইয়াসিন")),
             listOf("action")))
+        a.put(fn("daily_feature", "দৈনন্দিন যত্ন ও হিসাবের লোকাল কাজ: যত্নের রুটিন সেট (ওষুধ/খাওয়া/পানি/ঘুম), নামাজের সময়, আজান reminder, সকাল-সন্ধ্যার দোয়া, প্রতিশ্রুতি মনে রাখা/যাচাই, খরচ-আয়ের হিসাব, সকালের briefing। ব্যবহারকারীর কথাটা command-এ হুবহু বাংলায় দাও, যেমন 'রাতে ৯টায় ওষুধের কথা মনে করিয়ে দিও', 'আজ ২০০ টাকা বাজার করলাম', 'নামাজের সময় কখন', 'আজকের briefing দাও'। ফলাফলটা নিজের মধুর সুরে বলো, সংখ্যা বদলাবে না।",
+            mapOf("command" to prop(S, "ব্যবহারকারীর command, বাংলায় হুবহু")), listOf("command")))
         a.put(fn("stop_assistant", "লাইভ সেশন বন্ধ করে (বিদায় জানানোর পর)।"))
         return a
     }

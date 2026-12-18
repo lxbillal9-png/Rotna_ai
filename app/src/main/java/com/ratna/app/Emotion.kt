@@ -1,8 +1,8 @@
 package com.ratna.app
 
-enum class Emotion { NEUTRAL, HAPPY, LAUGH, SAD, CRY, SURPRISED, ANGRY, LOVE, WORRY, THINK }
+enum class Emotion { NEUTRAL, HAPPY, LAUGH, SAD, CRY, SURPRISED, ANGRY, LOVE, WORRY, THINK, SCOLD }
 
-/** কথার লেখা থেকে আবেগ ধরে — মুখের ভাব বদলাতে ব্যবহার হয়। */
+/** কথার লেখা থেকে আবেগ ধরে — মুখের ভাব ও অফলাইন TTS-এর সুরে (SweetVoice.prosody) ব্যবহার হয়। */
 object EmotionDetector {
 
     private val lex: List<Pair<Emotion, List<String>>> = listOf(
@@ -14,7 +14,8 @@ object EmotionDetector {
         Emotion.CRY to listOf("কাঁদ", "কান্না", "কেঁদ", "চোখের জল", "😭"),
         Emotion.SURPRISED to listOf("ওমা", "আরে", "অবাক", "বলো কী", "বলেন কী", "সত্যি?", "সত্যিই?", "ওয়াও", "চমকে", "😮", "😲", "?!"),
         Emotion.ANGRY to listOf("রাগ", "বিরক্ত", "অসহ্য", "ঘৃণা", "😡", "😠"),
-        Emotion.LOVE to listOf("ভালোবাসি", "ভালবাসি", "ভালোবাসা", "প্রিয়", "জানু", "সোনা", "❤", "😍", "🥰", "💕"),
+        Emotion.SCOLD to listOf("এটা কেন করলে", "ওটা কেন করলে", "কতবার বলেছি", "কথা শুনবে না", "অবহেলা", "লক্ষ্মীর মতো", "ধমক", "বকা দিলাম"),
+        Emotion.LOVE to listOf("ভালোবাসি", "ভালবাসি", "ভালোবাসা", "প্রিয়", "জানু", "সোনা", "যত্ন", "পাশে আছি", "কোথাও যাচ্ছি না", "❤", "😍", "🥰", "💕"),
         Emotion.WORRY to listOf("চিন্তা", "ভয়", "সাবধান", "দুশ্চিন্তা", "বিপদ", "উদ্বিগ্ন", "সতর্ক", "😟", "😰"),
         Emotion.THINK to listOf("ভাবছি", "দেখি তো", "দাঁড়ান", "হুম…", "হুম...")
     )
@@ -33,7 +34,7 @@ object EmotionDetector {
         val e = best ?: return null
         if (who == 0) {
             return when (e) {
-                Emotion.ANGRY, Emotion.WORRY -> Emotion.WORRY
+                Emotion.ANGRY, Emotion.WORRY, Emotion.SCOLD -> Emotion.WORRY
                 Emotion.CRY, Emotion.SAD -> Emotion.SAD
                 Emotion.LAUGH, Emotion.HAPPY, Emotion.LOVE -> Emotion.HAPPY
                 Emotion.SURPRISED -> Emotion.SURPRISED

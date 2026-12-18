@@ -168,7 +168,7 @@ class IslamicDb private constructor(ctx: Context) :
             try {
                 d.delete("ayahs", null, null)
                 var n = 0
-                readGzAsset(c, "islamic/quran.tsv.gz") { line ->
+                readGzAsset(c, "islamic/quran.tsv.gzip") { line ->
                     val p = line.split('\t')
                     if (p.size >= 6) {
                         val cv = ContentValues().apply {
@@ -181,7 +181,7 @@ class IslamicDb private constructor(ctx: Context) :
                 }
                 if (n != IslamicCore.TOTAL_AYAHS) throw IllegalStateException("quran count $n")
                 // bundle হাদিস (নববী + কুদসি) — আগে থেকে থাকলে বদলানো হয় না
-                readGzAsset(c, "islamic/hadith_bundled.tsv.gz") { line ->
+                readGzAsset(c, "islamic/hadith_bundled.tsv.gzip") { line ->
                     val p = line.split('\t')
                     if (p.size >= 7) {
                         val cv = ContentValues().apply {
@@ -203,6 +203,10 @@ class IslamicDb private constructor(ctx: Context) :
             }
         }
 
+        // সতর্কতা: bundle asset-এর extension ".gzip" রাখা হয়েছে, ".gz" নয়।
+        // AAPT/AGP packaging ".gz" asset নীরবে decompress করে extension ছাড়া
+        // (quran.tsv) APK-তে রাখে — তখন assets.open("...tsv.gz") runtime-এ ব্যর্থ হয়।
+        // ".gzip" নাম অক্ষত থাকে (aapt পরীক্ষায় প্রমাণিত, REPORT_V41_APK_FIX_BN.txt)।
         private fun readGzAsset(c: Context, path: String, each: (String) -> Unit) {
             c.assets.open(path).use { ins ->
                 BufferedReader(InputStreamReader(GZIPInputStream(ins), Charsets.UTF_8)).use { r ->

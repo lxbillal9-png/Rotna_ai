@@ -1,7 +1,7 @@
 Ratna AI — Islamic Library: sources, licences and verified inventory
 Verified: 2026-12-17
 
-1. QURAN (bundled offline, assets/islamic/quran.tsv.gz)
+1. QURAN (bundled offline, assets/islamic/quran.tsv.gzip)
    - Arabic: Uthmani text, edition "quran-uthmani", via AlQuran Cloud API
      (https://api.alquran.cloud/v1/quran/quran-uthmani).
    - Bengali translation: Muhiuddin Khan, edition "bn.bengali", via AlQuran Cloud

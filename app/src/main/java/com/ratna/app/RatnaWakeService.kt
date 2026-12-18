@@ -53,6 +53,8 @@ class RatnaWakeService : Service() {
     private var lock: PowerManager.WakeLock? = null
     private var beepMuted = false
     private var lastTrigger = 0L
+    /** শেষ recognizer ঘটনার সময় — watchdog দেখে শোনা আটকে গেছে কিনা */
+    @Volatile private var lastActivity = 0L
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -72,6 +74,8 @@ class RatnaWakeService : Service() {
         }
         stopped = false
         paused = RatnaLiveService.instance != null
+        main.removeCallbacks(watchdogRun)
+        main.postDelayed(watchdogRun, 10_000)
         try {
             val pm = getSystemService(POWER_SERVICE) as PowerManager
             if (lock == null) lock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ratna:wakeword").apply { acquire() }
@@ -101,6 +105,23 @@ class RatnaWakeService : Service() {
 
     // ---------------- শোনার চক্র ----------------
     private val cycleRun = Runnable { startListening() }
+
+    /**
+     * Watchdog: recognizer মাঝে মাঝে কোনো callback (result/error) না দিয়েই আটকে যায় —
+     * তখন "হে রত্না" চিরদিনের জন্য মরে যেত (আগের audit finding)। ২৫ সেকেন্ড কোনো
+     * ঘটনা না এলে শোনার চক্র নতুন করে শুরু হয়।
+     */
+    private val watchdogRun = object : Runnable {
+        override fun run() {
+            if (stopped) return
+            if (!paused && lastActivity > 0 &&
+                SystemClock.elapsedRealtime() - lastActivity > 25_000) {
+                lastActivity = SystemClock.elapsedRealtime()
+                cycle(0)
+            }
+            main.postDelayed(this, 10_000)
+        }
+    }
 
     private fun cycle(delay: Long) {
         main.removeCallbacks(cycleRun)
@@ -133,20 +154,22 @@ class RatnaWakeService : Service() {
                 val bias = Regional.sttBiasWords(this)
                 if (bias.isNotEmpty()) i.putExtra("android.speech.extra.BIASING_STRINGS", bias)
             }
+            lastActivity = SystemClock.elapsedRealtime()
             r.startListening(i)
         } catch (_: Exception) { cycle(3000) }
     }
 
     private val listener = object : RecognitionListener {
-        override fun onReadyForSpeech(p: Bundle?) {}
-        override fun onBeginningOfSpeech() {}
+        override fun onReadyForSpeech(p: Bundle?) { lastActivity = SystemClock.elapsedRealtime() }
+        override fun onBeginningOfSpeech() { lastActivity = SystemClock.elapsedRealtime() }
         override fun onRmsChanged(v: Float) {}
         override fun onBufferReceived(b: ByteArray?) {}
         override fun onEndOfSpeech() {}
         override fun onEvent(t: Int, b: Bundle?) {}
-        override fun onPartialResults(b: Bundle?) { check(b) }
-        override fun onResults(b: Bundle?) { if (!check(b)) cycle(150) }
+        override fun onPartialResults(b: Bundle?) { lastActivity = SystemClock.elapsedRealtime(); check(b) }
+        override fun onResults(b: Bundle?) { lastActivity = SystemClock.elapsedRealtime(); if (!check(b)) cycle(150) }
         override fun onError(e: Int) {
+            lastActivity = SystemClock.elapsedRealtime()
             when (e) {
                 SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> stopSelf()
                 SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> cycle(150)

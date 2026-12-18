@@ -94,8 +94,10 @@ object Tools {
         "ratna_settings" -> SelfTools.settings(c, a)
         "device_info" -> SelfTools.deviceInfo(c, a.optString("what", "all"), a.optString("query"))
         "bluetooth_control" -> SelfTools.bluetooth(c, a.optString("action", "status"))
+        "daily_feature" -> DailyFeatures.tool(c, a.optString("command"))
         "islamic_library" -> IslamicCommands.tool(c, a.optString("action", "open"),
-            a.optInt("surah", 0), a.optInt("ayah", 0), a.optString("collection"), a.optString("query"))
+            a.optInt("surah", 0), a.optInt("ayah", 0), a.optString("collection"),
+            a.optString("query"), a.optString("mode"))
         "note" -> SelfTools.note(c, a)
         "task" -> SelfTools.task(c, a)
         else -> AgentTools.run(c, name, a) ?: MoreTools.run(c, name, a) ?: "অজানা টুল: $name"
@@ -161,8 +163,13 @@ object Tools {
         return out
     }
 
+    /** বাংলা সংখ্যা (০-৯) ইংরেজিতে — "০১৭..." বললে/লিখলে নম্বর মিলবে */
+    private fun bnDigits(s: String): String = s.map { ch ->
+        if (ch in '০'..'৯') ('0' + (ch - '০')) else ch
+    }.joinToString("")
+
     private fun normalize(c: Context, num: String): String {
-        val d = num.filter { it.isDigit() || it == '+' }
+        val d = bnDigits(num).filter { it.isDigit() || it == '+' }
         if (d.startsWith("+")) return d
         val cc = Prefs.countryCode(c)
         return if (d.startsWith("0")) "+$cc${d.substring(1)}" else if (d.startsWith(cc)) "+$d" else d
@@ -170,12 +177,24 @@ object Tools {
 
     /** নাম বা নম্বর থেকে নম্বর বের করে; না পেলে null। */
     internal fun resolve(c: Context, to: String): Pair<String?, String> {
-        val digits = to.filter { it.isDigit() || it == '+' }
+        val digits = bnDigits(to).filter { it.isDigit() || it == '+' }
         if (digits.length >= 7 && digits.length >= to.trim().length - 3) return normalize(c, digits) to to
         if (!has(c, Manifest.permission.READ_CONTACTS)) return null to "কন্টাক্ট পড়ার অনুমতি নেই"
         val l = contacts(c, to.trim())
         if (l.isEmpty()) return null to "'$to' নামে কন্টাক্ট পাইনি"
-        val best = l.firstOrNull { it.name.equals(to.trim(), true) } ?: l.first()
+        val q = to.trim()
+        val exact = l.filter { it.name.equals(q, true) }
+        val starts = l.filter { it.name.startsWith(q, true) }
+        val pool = when {
+            exact.isNotEmpty() -> exact
+            starts.isNotEmpty() -> starts
+            else -> l
+        }
+        val names = pool.map { it.name }.distinct()
+        // একই নামে একাধিক আলাদা মানুষ মিললে ভুল জনের কাছে কল/মেসেজ যাবে — জিজ্ঞেস করা নিরাপদ
+        if (exact.isEmpty() && names.size > 1)
+            return null to "'$to' নামে একাধিক কন্টাক্ট পেয়েছি: ${names.take(5).joinToString(", ")}। পুরো নাম বলুন, তারপর আবার চেষ্টা করব।"
+        val best = pool.first()
         return normalize(c, best.number) to best.name
     }
 
@@ -195,7 +214,8 @@ object Tools {
             @Suppress("DEPRECATION")
             val sm: SmsManager = if (Build.VERSION.SDK_INT >= 31) c.getSystemService(SmsManager::class.java) else SmsManager.getDefault()
             sm.sendMultipartTextMessage(num, null, sm.divideMessage(msg), null, null)
-            "$who -কে এসএমএস পাঠানো হয়েছে"
+            // sentIntent ছাড়া ডেলিভারির প্রমাণ নেই — সৎভাবে তাই বলা হয়
+            "$who -কে এসএমএস পাঠানোর নির্দেশ দেওয়া হয়েছে (নেটওয়ার্ক ডেলিভারি নিশ্চিত করেনি)"
         } catch (e: Exception) { "এসএমএস ব্যর্থ: ${e.message}" }
     }
 
@@ -218,8 +238,11 @@ object Tools {
         val (num, who) = resolve(c, to)
         if (num == null) return who
         val uri = Uri.parse("tel:" + Uri.encode(num))
-        val i = if (has(c, Manifest.permission.CALL_PHONE)) Intent(Intent.ACTION_CALL, uri) else Intent(Intent.ACTION_DIAL, uri)
-        return if (launchIntent(c, i)) "$who -কে কল করা হচ্ছে" else "কল শুরু করা যায়নি"
+        val canCall = has(c, Manifest.permission.CALL_PHONE)
+        val i = if (canCall) Intent(Intent.ACTION_CALL, uri) else Intent(Intent.ACTION_DIAL, uri)
+        return if (launchIntent(c, i))
+            if (canCall) "$who -কে কল করা হচ্ছে" else "$who-র নম্বর ডায়ালারে বসানো হয়েছে — কল করতে সবুজ বোতাম চাপুন (সরাসরি কলের অনুমতি নেই)"
+        else "কল শুরু করা যায়নি"
     }
 
     private fun callControl(c: Context, action: String): String {

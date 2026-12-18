@@ -359,13 +359,25 @@ object ChatEngine {
             if (role == "user" && idx < hist.lastIndex && hist.drop(idx + 1).firstOrNull()?.role == "user") {
                 txt = "[আগের বার্তা — উত্তর দেওয়া হয়নি]: " + txt
             }
-            if (role == lastRole) {
+            // ব্যবহারকারীর দেওয়া ছবি (সবশেষ বার্তায়) Gemini vision-এ পাঠানো
+            val imgPart = if (role == "user" && idx == hist.lastIndex && m.image != null) {
+                try {
+                    val bytes = java.io.File(m.image).readBytes()
+                    if (bytes.isNotEmpty() && bytes.size < 4_000_000)
+                        JSONObject().put("inlineData", JSONObject()
+                            .put("mimeType", "image/jpeg")
+                            .put("data", Base64.encodeToString(bytes, Base64.NO_WRAP)))
+                    else null
+                } catch (_: Throwable) { null }
+            } else null
+            if (role == lastRole && imgPart == null) {
                 val prev = contents.getJSONObject(contents.length() - 1)
                 val p = prev.getJSONArray("parts").getJSONObject(0)
                 p.put("text", p.optString("text") + "\n" + txt.take(6000))
             } else {
-                contents.put(JSONObject().put("role", role)
-                    .put("parts", JSONArray().put(JSONObject().put("text", txt.take(6000)))))
+                val parts = JSONArray().put(JSONObject().put("text", txt.take(6000)))
+                if (imgPart != null) parts.put(imgPart)
+                contents.put(JSONObject().put("role", role).put("parts", parts))
                 lastRole = role
             }
         }

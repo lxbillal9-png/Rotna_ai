@@ -43,6 +43,9 @@ class RatnaAccess : AccessibilityService() {
     }
 
     private val main = Handler(Looper.getMainLooper())
+    /** স্ক্রিনশট callback-এর একটাই executor — আগে প্রতি স্ক্রিনশটে নতুন thread তৈরি হয়ে
+     *  কখনো বন্ধ হতো না (thread leak); এখন পুরো সার্ভিস-জীবনে একটাই, onDestroy-তে বন্ধ। */
+    private val shotExec = Executors.newSingleThreadExecutor()
     @Volatile private var els: List<El> = emptyList()
     private var wm: WindowManager? = null
     private var orb: OrbView? = null
@@ -76,6 +79,7 @@ class RatnaAccess : AccessibilityService() {
     override fun onInterrupt() {}
 
     override fun onDestroy() {
+        try { shotExec.shutdownNow() } catch (_: Exception) { }
         RatnaState.remove(listener)
         hideOrb()
         instance = null
@@ -221,15 +225,41 @@ class RatnaAccess : AccessibilityService() {
         return dispatchSync(g)
     }
 
+    /** স্ক্রলযোগ্য node খুঁজে ACTION_SCROLL চালায় — জেসচারের চেয়ে নির্ভরযোগ্য
+     *  (ভিডিও/মানচিত্রে মাঝখানের swipe অন্য কাজ করে ফেলতে পারে)। */
+    private fun scrollNode(direction: String): Boolean {
+        val root = rootNow(600) ?: return false
+        val action = when (direction.lowercase()) {
+            "down", "right" -> AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
+            "up", "left" -> AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
+            else -> return false
+        }
+        var best: AccessibilityNodeInfo? = null
+        var bestArea = 0L
+        fun v(n: AccessibilityNodeInfo?, d: Int) {
+            if (n == null || d > 32) return
+            if (n.isVisibleToUser && n.isScrollable) {
+                val r = Rect(); n.getBoundsInScreen(r)
+                val area = r.width().toLong() * r.height()
+                if (area > bestArea) { bestArea = area; best = n }
+            }
+            for (i in 0 until n.childCount) v(n.getChild(i), d + 1)
+        }
+        v(root, 0)
+        val b = best ?: return false
+        return try { b.performAction(action) } catch (_: Exception) { false }
+    }
+
     fun scroll(direction: String, times: Int): Boolean {
         val dm = resources.displayMetrics
         val w = dm.widthPixels.toFloat(); val h = dm.heightPixels.toFloat()
         var ok = false
         val n = times.coerceIn(1, 8)
         repeat(n) { idx ->
-            ok = when (direction.lowercase()) {
-                "down" -> swipe(w / 2, h * 0.72f, w / 2, h * 0.28f)
-                "up" -> swipe(w / 2, h * 0.28f, w / 2, h * 0.72f)
+            // আগে স্ক্রলযোগ্য node, না হলে জেসচার; জেসচার ব্যর্থ হলে একবার আবার
+            ok = scrollNode(direction) || when (direction.lowercase()) {
+                "down" -> swipe(w / 2, h * 0.72f, w / 2, h * 0.28f) || swipe(w / 2, h * 0.72f, w / 2, h * 0.28f)
+                "up" -> swipe(w / 2, h * 0.28f, w / 2, h * 0.72f) || swipe(w / 2, h * 0.28f, w / 2, h * 0.72f)
                 "left" -> swipe(w * 0.8f, h / 2, w * 0.2f, h / 2)
                 "right" -> swipe(w * 0.2f, h / 2, w * 0.8f, h / 2)
                 else -> false
@@ -466,7 +496,7 @@ class RatnaAccess : AccessibilityService() {
         val latch = CountDownLatch(1)
         var out: Bitmap? = null
         try {
-            takeScreenshot(Display.DEFAULT_DISPLAY, Executors.newSingleThreadExecutor(), object : TakeScreenshotCallback {
+            takeScreenshot(Display.DEFAULT_DISPLAY, shotExec, object : TakeScreenshotCallback {
                 override fun onSuccess(result: ScreenshotResult) {
                     try {
                         val hw = result.hardwareBuffer
@@ -587,7 +617,8 @@ class RatnaAccess : AccessibilityService() {
     }
 
     private fun tapTextOnce(text: String, index: Int): Boolean {
-        val root = rootInActiveWindow ?: return false
+        // অ্যাপ বদলের মুহূর্তে root null আসতে পারে — ছোট অপেক্ষা করে আবার দেখা
+        val root = rootNow(900) ?: return false
         val found = ArrayList<AccessibilityNodeInfo>()
         try { found.addAll(root.findAccessibilityNodeInfosByText(text)) } catch (_: Exception) { }
         collectDesc(root, text, found)
@@ -602,11 +633,11 @@ class RatnaAccess : AccessibilityService() {
         return tapXY(r.centerX().toFloat(), r.centerY().toFloat())
     }
 
-    private fun collectDesc(n: AccessibilityNodeInfo?, text: String, out: MutableList<AccessibilityNodeInfo>) {
-        if (n == null) return
+    private fun collectDesc(n: AccessibilityNodeInfo?, text: String, out: MutableList<AccessibilityNodeInfo>, depth: Int = 0) {
+        if (n == null || depth > 32 || out.size >= 40) return
         val d = n.contentDescription?.toString()
         if (d != null && d.contains(text, ignoreCase = true)) out.add(n)
-        for (i in 0 until n.childCount) collectDesc(n.getChild(i), text, out)
+        for (i in 0 until n.childCount) collectDesc(n.getChild(i), text, out, depth + 1)
     }
 
     fun typeText(text: String, submit: Boolean, append: Boolean = false): Boolean {
@@ -717,7 +748,7 @@ class RatnaAccess : AccessibilityService() {
         val latch = CountDownLatch(1)
         var out: ByteArray? = null
         try {
-            takeScreenshot(Display.DEFAULT_DISPLAY, Executors.newSingleThreadExecutor(), object : TakeScreenshotCallback {
+            takeScreenshot(Display.DEFAULT_DISPLAY, shotExec, object : TakeScreenshotCallback {
                 override fun onSuccess(result: ScreenshotResult) {
                     try {
                         val hw = result.hardwareBuffer

@@ -163,8 +163,10 @@ object AppFinder {
     }
 
     fun find(c: Context, raw: String): Hit? {
-        val q = norm(raw)
-        if (q.isEmpty()) return null
+        val q0 = norm(raw)
+        if (q0.isEmpty()) return null
+        // "ফেসবুকটা/ফেসবুকে/হোয়াটসঅ্যাপকে" — বাংলা প্রত্যয় ছাড়িয়ে আবার খোঁজা
+        val q = if (bn[q0] != null || pkgs[q0] != null) q0 else norm(PhoneCmdCore.stripSuffix(raw.trim()))
         val key = bn[q] ?: q
         val pm = c.packageManager
 
@@ -175,7 +177,7 @@ object AppFinder {
         // ২) লেবেল মেলানো
         val apps = installed(pm)
         apps.firstOrNull { it.n == key }?.let { return Hit(it.pkg, it.label, null) }
-        apps.firstOrNull { it.n.startsWith(key) }?.let { return Hit(it.pkg, it.label, null) }
+        if (key.length >= 3) apps.firstOrNull { it.n.startsWith(key) }?.let { return Hit(it.pkg, it.label, null) }
         if (key.length >= 3) apps.firstOrNull { it.n.contains(key) }?.let { return Hit(it.pkg, it.label, null) }
         apps.firstOrNull { it.n.length >= 4 && key.contains(it.n) }?.let { return Hit(it.pkg, it.label, null) }
         if (key.length >= 4) apps.firstOrNull { it.pkg.lowercase().contains(key) }?.let { return Hit(it.pkg, it.label, null) }

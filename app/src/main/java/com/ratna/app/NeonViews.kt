@@ -443,3 +443,46 @@ class NeonLiveButton @JvmOverloads constructor(ctx: Context, attrs: AttributeSet
         }
     }
 }
+
+
+/** মেনু কার্ড ↔ অবতার ফ্রেম সংযোগ-রেখা (শুধু সাজসজ্জা; ছোঁয়া আটকায় না) */
+class MenuLinksView(
+    ctx: Context,
+    private val menuCol: View,
+    private val cards: List<View>,
+    private val colors: List<Int>,
+    private val target: View
+) : View(ctx) {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val path = Path()
+
+    override fun onDraw(c: Canvas) {
+        if (target.width == 0 || menuCol.width == 0) return
+        val d = resources.displayMetrics.density
+        val xt = target.left.toFloat()
+        val n = cards.size
+        for (i in 0 until n) {
+            val card = cards[i]
+            if (card.height == 0) continue
+            val col = colors.getOrElse(i) { Neon.cyan }
+            val x0 = menuCol.left + card.right.toFloat()
+            val y0 = menuCol.top + card.top + card.height / 2f
+            val yt = target.top + target.height * (0.20f + 0.20f * i)
+            val gap = (xt - x0).coerceAtLeast(1f)
+            val mx = x0 + gap * (0.25f + 0.17f * i)
+            path.reset()
+            path.moveTo(x0, y0); path.lineTo(mx, y0); path.lineTo(mx, yt); path.lineTo(xt, yt)
+            p.style = Paint.Style.STROKE
+            p.strokeCap = Paint.Cap.ROUND
+            p.strokeJoin = Paint.Join.ROUND
+            p.color = col
+            p.strokeWidth = 4f * d; p.alpha = 36
+            c.drawPath(path, p)
+            p.strokeWidth = 1.3f * d; p.alpha = 230
+            c.drawPath(path, p)
+            p.style = Paint.Style.FILL
+            c.drawCircle(x0, y0, 2.6f * d, p)
+            c.drawCircle(xt, yt, 2.6f * d, p)
+        }
+    }
+}

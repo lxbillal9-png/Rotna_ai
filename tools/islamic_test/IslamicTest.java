@@ -152,6 +152,85 @@ public class IslamicTest {
         check("book catalog", IslamicCore.BOOK_TITLE.length == IslamicCore.BOOK_STATUS.length
                 && IslamicCore.BOOK_PACK_ID.length == 3);
 
+        // ---- Voice Reading: রত্নার নিজের কণ্ঠে পাঠ (৭টি scenario-র parsing/routing) ----
+        IslamicCore.Command r1 = IslamicCore.parse("রত্না, সূরা ফাতিহা বলো।");
+        check("voice fatiha arabic", r1.type == IslamicCore.Cmd.READ_SURAH && r1.surah == 1
+                && r1.mode == IslamicCore.VoiceMode.ARABIC);
+        IslamicCore.Command r2 = IslamicCore.parse("সূরা ফাতিহার বাংলা অর্থ বলো।");
+        check("voice fatiha bengali", r2.type == IslamicCore.Cmd.READ_MEANING && r2.surah == 1
+                && r2.mode == IslamicCore.VoiceMode.BENGALI);
+        IslamicCore.Command r3 = IslamicCore.parse("সূরা ফাতিহা আর বাংলা অর্থ দুটোই বলো।");
+        check("voice fatiha both", r3.type == IslamicCore.Cmd.READ_SURAH && r3.surah == 1
+                && r3.mode == IslamicCore.VoiceMode.BOTH);
+        IslamicCore.Command r4 = IslamicCore.parse("সূরা ইয়াসিন পড়ে শোনাও।");
+        check("voice yasin read", r4.type == IslamicCore.Cmd.READ_SURAH && r4.surah == 36
+                && r4.mode == IslamicCore.VoiceMode.ARABIC);
+        IslamicCore.Command r5 = IslamicCore.parse("কুরআন আরবি ও বাংলা দুটোই পড়ো।");
+        check("voice quran both no surah", r5.type == IslamicCore.Cmd.READ_SURAH
+                && r5.mode == IslamicCore.VoiceMode.BOTH);
+        IslamicCore.Command r6 = IslamicCore.parse("এই সূরার বাংলা অর্থ বলো।");
+        check("voice this surah meaning", r6.type == IslamicCore.Cmd.READ_MEANING
+                && r6.mode == IslamicCore.VoiceMode.BENGALI);
+        check("voice stop thamo", IslamicCore.parse("থামো").type == IslamicCore.Cmd.STOP_AUDIO);
+        check("voice repeat", IslamicCore.parse("আবার পড়ো").type == IslamicCore.Cmd.REPEAT);
+        check("voice next ayah", IslamicCore.parse("পরের আয়াত").type == IslamicCore.Cmd.NEXT_AYAH);
+        check("voice prev ayah", IslamicCore.parse("আগের আয়াত").type == IslamicCore.Cmd.PREV_AYAH);
+        check("voice pause", IslamicCore.parse("পজ করো").type == IslamicCore.Cmd.PAUSE_AUDIO);
+        check("voice resume", IslamicCore.parse("পড়া চালাও").type == IslamicCore.Cmd.RESUME_AUDIO);
+        // Library player অপরিবর্তিত: "পড়ো"/তিলাওয়াত = ক্বারির রেকর্ডিং
+        check("library play unchanged", IslamicCore.parse("রত্না সূরা ইয়াসিন পড়ো").type == IslamicCore.Cmd.PLAY_SURAH);
+        check("library tilawat unchanged", IslamicCore.parse("সূরা ইয়াসিন তিলাওয়াত শোনাও").type == IslamicCore.Cmd.PLAY_SURAH);
+        IslamicCore.Command r7 = IslamicCore.parse("সহিহ বুখারির হাদিস আরবিতে বলো");
+        check("voice hadith arabic mode", r7.type == IslamicCore.Cmd.HADITH
+                && r7.mode == IslamicCore.VoiceMode.ARABIC);
+
+        // segment গঠন (কৃত্রিম পাঠ — আসল আয়াত নয়): Both = প্রতি আয়াতে আরবি তারপর বাংলা
+        java.util.List<String[]> fakeAyahs = java.util.Arrays.asList(
+            new String[]{"AR1", "BN1", "1:1"}, new String[]{"AR2", "BN2", "1:2"});
+        java.util.List<IslamicCore.VoiceSegment> bothSegs =
+            IslamicCore.surahSegments(fakeAyahs, IslamicCore.VoiceMode.BOTH, "ভূমিকা।");
+        check("segments both order", bothSegs.size() == 5
+                && bothSegs.get(1).lang.equals("ar") && bothSegs.get(2).lang.equals("bn")
+                && bothSegs.get(3).lang.equals("ar") && bothSegs.get(4).lang.equals("bn")
+                && bothSegs.get(1).ayahIndex == bothSegs.get(2).ayahIndex);
+        check("segments arabic only", IslamicCore.surahSegments(fakeAyahs,
+                IslamicCore.VoiceMode.ARABIC, "").size() == 2);
+        check("segments bengali only", IslamicCore.surahSegments(fakeAyahs,
+                IslamicCore.VoiceMode.BENGALI, "").stream().allMatch(s -> s.lang.equals("bn")));
+        java.util.List<IslamicCore.VoiceSegment> hadithSegs =
+            IslamicCore.hadithSegments("পরীক্ষা হাদিস", "সহিহ", "ARH", "", IslamicCore.VoiceMode.BENGALI);
+        check("segments hadith no bn honest", hadithSegs.stream().anyMatch(s -> s.lang.equals("ar"))
+                && hadithSegs.stream().anyMatch(s -> s.text.contains("Not Available")));
+
+        // queue অবস্থা-যন্ত্র: next-ayah বাংলা অংশ এড়িয়ে পরের আয়াতে, repeat, pause/resume, stop
+        IslamicCore.VoiceQueue q = new IslamicCore.VoiceQueue(bothSegs);
+        q.start();
+        check("queue start intro", q.current().ayahIndex == 0 && q.isActive());
+        q.advance();
+        check("queue at ayah1 arabic", q.current().text.equals("AR1"));
+        check("queue next ayah skips bn", q.nextAyah() && q.current().text.equals("AR2"));
+        check("queue prev ayah", q.prevAyah() && q.current().text.equals("AR1"));
+        q.advance();
+        check("queue at ayah1 bengali", q.current().text.equals("BN1"));
+        q.repeatAyah();
+        check("queue repeat ayah from arabic", q.current().text.equals("AR1"));
+        q.pause();
+        check("queue paused", q.state() == IslamicCore.VoiceQueue.State.PAUSED);
+        q.resume();
+        check("queue resumed", q.state() == IslamicCore.VoiceQueue.State.PLAYING);
+        q.stop();
+        check("queue stopped", q.state() == IslamicCore.VoiceQueue.State.STOPPED && !q.isActive());
+        q.restart();
+        check("queue restart", q.index() == 0 && q.isActive());
+        while (q.advance()) { }
+        check("queue finished", q.state() == IslamicCore.VoiceQueue.State.FINISHED);
+
+        // Live verbatim নির্দেশ + echo guard
+        String prompt = IslamicCore.liveReadPrompt(bothSegs.get(1));
+        check("live prompt verbatim", prompt.contains("AR1") && prompt.contains("হুবহু"));
+        check("echo detects own reading", IslamicCore.isEcho("AR1 AR1 AR1", "AR1 AR1 AR1 AR1"));
+        check("echo ignores stop command", !IslamicCore.isEcho("থামো", "AR1 BN1 লম্বা পাঠ এখানে"));
+
         System.out.println("IslamicTest: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
