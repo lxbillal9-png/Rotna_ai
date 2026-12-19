@@ -71,14 +71,14 @@ def main():
 if __name__ == "__main__":
     main()
 
-def v41_checks():
-    """V41 metadata যাচাই: version, collection/tafsir/book তালিকার দৈর্ঘ্য মিল, উৎস নথি।"""
+def v43_checks():
+    """V43 metadata যাচাই: version, collection/tafsir/book তালিকার দৈর্ঘ্য মিল, উৎস নথি।"""
     import re
     errors = []
     root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
     gradle = open(os.path.join(root, "app/build.gradle.kts"), encoding="utf-8").read()
-    if "versionCode = 41" not in gradle or 'versionName = "5.5"' not in gradle:
-        errors.append("version is not 41/5.5")
+    if "versionCode = 43" not in gradle or 'versionName = "5.7"' not in gradle:
+        errors.append("version is not 43/5.7")
     core = open(os.path.join(root, "app/src/main/java/com/ratna/app/IslamicCore.java"),
                 encoding="utf-8").read()
     def arr_len(name):
@@ -103,10 +103,10 @@ def v41_checks():
         if needle not in sources:
             errors.append(f"SOURCES.txt missing {needle}")
     if errors:
-        print("validate_islamic V41: FAILED")
+        print("validate_islamic V43: FAILED")
         for e in errors:
             print(" -", e)
         sys.exit(1)
-    print("validate_islamic V41: OK — version 41/5.5, metadata arrays consistent, sources documented")
+    print("validate_islamic V43: OK — version 43/5.7, metadata arrays consistent, sources documented")
 
-v41_checks()
+v43_checks()
