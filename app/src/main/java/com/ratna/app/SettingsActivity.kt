@@ -254,6 +254,10 @@ class SettingsActivity : AppCompatActivity() {
                 }
             }
             divider()
+            row("Voice Studio", "৩০টি আসল কণ্ঠ — ক্যাটাগরি, নমুনা ও বাছাই", value("খুলুন")) {
+                startActivity(Intent(this@SettingsActivity, VoiceStudioActivity::class.java))
+            }
+            divider()
             row("কণ্ঠের নমুনা শোনো", "বর্তমান কণ্ঠে একটা ছোট বার্তা", value("শোনো")) { playDemo(Prefs.voice(this@SettingsActivity)) }
             divider()
             row("ব্যক্তিত্ব", "কথার ধরন", value(Prefs.PERSONAS[Prefs.persona(this@SettingsActivity)].substringBefore(" ("))) {

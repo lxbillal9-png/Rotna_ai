@@ -1,0 +1,8 @@
+Ratna V44 — Voice Studio রিপোর্ট
+================================
+নতুন: VoiceCatalog.kt, VoiceStudioActivity.kt, test/VoiceCatalogTest.kt
+সামান্য পরিবর্তন (পুরোনো আচরণ অক্ষত): VoiceDemo.kt (playCustom যোগ; play() আগের মতোই), Persona.kt (buildDemoSetup-এ ঐচ্ছিক who/plain),
+Prefs.kt (isMaleVoice), Regional.kt (অফলাইন TTS-এর ছেলে/মেয়ে পরীক্ষায় isMaleVoice), SettingsActivity.kt (Voice Studio সারি), AndroidManifest.xml (Activity)
+
+যাচাই হয়েছে (স্ট্যাটিক): ৩০টি নাম = Prefs.VOICE_STYLE-এর ৩০টি নাম, ডুপ্লিকেট নেই; Female ডেমোতে শুধু রত্না, Male ডেমোতে শুধু বিল্লাল (টেক্সট-পরীক্ষা)।
+যাচাই হয়নি: Kotlin কম্পাইল, Gradle Build, unit test চালানো, API-তে আসল নমুনা, কণ্ঠ শুনে ছেলে/মেয়ে ও বাংলা মান — এই পরিবেশে সম্ভব হয়নি।

@@ -99,6 +99,11 @@
             android:windowSoftInputMode="stateAlwaysHidden|adjustNothing" />
 
         <activity
+            android:name=".VoiceStudioActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateAlwaysHidden|adjustNothing" />
+
+        <activity
             android:name=".SettingsActivity"
             android:exported="false"
             android:windowSoftInputMode="stateAlwaysHidden|adjustNothing" />

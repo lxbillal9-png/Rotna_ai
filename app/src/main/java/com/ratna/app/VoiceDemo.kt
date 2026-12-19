@@ -32,14 +32,17 @@ object VoiceDemo {
     }
 
     /** onMsg মূল থ্রেডে ডাকা হয় (সমস্যা হলে কারণ জানাতে)। */
-    fun play(ctx: Context, voice: String, onMsg: (String) -> Unit) {
+    fun play(ctx: Context, voice: String, onMsg: (String) -> Unit) = playCustom(ctx, voice, null, "রত্না", onMsg)
+
+    /** Voice Studio-র নমুনা: [text] হুবহু (আঞ্চলিক রূপান্তর ছাড়া), [who] = ডেমোতে বলার নাম */
+    fun playCustom(ctx: Context, voice: String, text: String?, who: String, onMsg: (String) -> Unit) {
         stop()
         val app = ctx.applicationContext
         val key = Prefs.apiKey(app)
         if (key.isBlank()) { onMsg("নমুনা শুনতে আগে API Key দিন"); return }
         val my = gen
         val models = (Prefs.liveModels(app).take(2) + Prefs.MODELS).distinct()
-        attempt(key, voice, models, 0, my, onMsg, app)
+        attempt(key, voice, models, 0, my, onMsg, app, text, who)
     }
 
     private fun newTrack(): AudioTrack {
@@ -55,7 +58,7 @@ object VoiceDemo {
             .build()
     }
 
-    private fun attempt(key: String, voice: String, models: List<String>, idx: Int, my: Int, onMsg: (String) -> Unit, app: Context) {
+    private fun attempt(key: String, voice: String, models: List<String>, idx: Int, my: Int, onMsg: (String) -> Unit, app: Context, text: String?, who: String) {
         if (gen != my) return
         if (idx >= models.size) { main.post { onMsg("নমুনা চালানো গেল না — Key/ইন্টারনেট দেখুন") }; return }
         var gotAudio = false
@@ -65,7 +68,7 @@ object VoiceDemo {
         val cl = LiveClient(object : LiveClient.Callback {
             override fun onReady() {
                 if (gen != my) return
-                val sample = if (Regional.isActive(app))
+                val sample = text ?: if (Regional.isActive(app))
                     Regional.phrase(app, "sample", TEXT) else TEXT
                 holder[0]?.sendText("এই কথাটা ঠিক এভাবে, বাড়তি কিছু না জুড়ে, আপন মানুষের মতো স্বাভাবিক উষ্ণ গলায় বলো: $sample")
             }
@@ -96,12 +99,12 @@ object VoiceDemo {
                 if (gen != my) return
                 if (!gotAudio) {
                     releaseTrack(t)
-                    attempt(key, voice, models, idx + 1, my, onMsg, app)
+                    attempt(key, voice, models, idx + 1, my, onMsg, app, text, who)
                 }
             }
         })
         holder[0] = cl
         client = cl
-        cl.connect(key, Persona.buildDemoSetup(app, models[idx], voice))
+        cl.connect(key, Persona.buildDemoSetup(app, models[idx], voice, who, text != null))
     }
 }

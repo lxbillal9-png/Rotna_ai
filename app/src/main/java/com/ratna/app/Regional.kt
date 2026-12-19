@@ -224,7 +224,7 @@ object RegionalTts {
             // আবেগ অনুযায়ী সামান্য সুর-বদল (SweetVoice): দুঃখে ধীর-নিচু, খুশিতে হালকা
             // দ্রুত, যত্নের ধমকে দৃঢ়। ছেলে/মেয়ে পছন্দের মূল pitch অক্ষত; আরবি পাঠে
             // আবেগের সুর বসে না, শুধু ধীর গতি যাতে উচ্চারণ স্পষ্ট থাকে।
-            val male = Prefs.voice(req.app) in Prefs.MALE_VOICES
+            val male = Prefs.isMaleVoice(Prefs.voice(req.app))
             val prosody = SweetVoice.prosody(EmotionDetector.detect(req.text, 1), male, arabic)
             t.setPitch(prosody.pitch)
             t.setSpeechRate(prosody.rate)
@@ -259,7 +259,7 @@ object RegionalTts {
      *  না থাকলে ইঞ্জিনের ওই ভাষার ডিফল্টই থাকে (অন্য ভাষায় চলে যাওয়া হয় না) */
     private fun pickVoice(t: TextToSpeech, c: Context, lang: String = "bn") {
         try {
-            val male = Prefs.voice(c) in Prefs.MALE_VOICES
+            val male = Prefs.isMaleVoice(Prefs.voice(c))
             val bnVoices = t.voices?.filter { it.locale?.language == lang }.orEmpty()
             if (bnVoices.size < 2) return
             val hints = if (male) listOf("male", "man", "পুরুষ") else listOf("female", "woman", "নারী", "মহিলা")

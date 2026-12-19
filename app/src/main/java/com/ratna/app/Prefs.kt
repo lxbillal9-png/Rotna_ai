@@ -90,6 +90,8 @@ object Prefs {
     const val DEFAULT_VOICE = "Sulafat"
     fun voice(c: Context) = sp(c).getString("voice", DEFAULT_VOICE) ?: DEFAULT_VOICE
     fun setVoice(c: Context, v: String) = sp(c).edit().putString("voice", v).apply()
+    /** অফলাইন TTS-এর ছেলে/মেয়ে পছন্দ: আগের MALE_VOICES অক্ষত, সঙ্গে Voice Studio-র পুরুষ কণ্ঠগুলোও */
+    fun isMaleVoice(v: String): Boolean = v in MALE_VOICES || VoiceCatalog.isMale(v)
 
     fun persona(c: Context): Int {
         val p = sp(c)

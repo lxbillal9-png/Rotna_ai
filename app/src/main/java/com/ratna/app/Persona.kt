@@ -312,7 +312,8 @@ ${IslamicRag.promptBlock(ctx)}
     }
 
     /** কণ্ঠ বাছাইয়ের ডেমো — টুল/স্মৃতি ছাড়া ছোট সেশন */
-    fun buildDemoSetup(ctx: Context, model: String, voice: String): JSONObject {
+    fun buildDemoSetup(ctx: Context, model: String, voice: String, who: String = "রত্না", plain: Boolean = false): JSONObject {
+        val regionalOn = Regional.isActive(ctx) && !plain
         val gen = JSONObject()
             .put("responseModalities", JSONArray().put("AUDIO"))
             .put("speechConfig", JSONObject().put("voiceConfig", JSONObject().put("prebuiltVoiceConfig",
@@ -321,11 +322,11 @@ ${IslamicRag.promptBlock(ctx)}
             .put("model", "models/$model")
             .put("generationConfig", gen)
             .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text",
-                if (Regional.isActive(ctx))
+                if (regionalOn)
                     Regional.promptBlock(ctx, "", true) +
-                    "\nতুমি রত্না। তোমাকে যা বলতে বলা হবে শুধু সেটাই, বাছাই করা আঞ্চলিক ভাষার উচ্চারণ ও টানে, আপন মানুষের মতো স্বাভাবিক উষ্ণ গলায় বলো। বাড়তি কিছু যোগ করবে না, প্রমিত বাংলায় বদলে দেবে না।"
+                    "\nতুমি $who। তোমাকে যা বলতে বলা হবে শুধু সেটাই, বাছাই করা আঞ্চলিক ভাষার উচ্চারণ ও টানে, আপন মানুষের মতো স্বাভাবিক উষ্ণ গলায় বলো। বাড়তি কিছু যোগ করবে না, প্রমিত বাংলায় বদলে দেবে না।"
                 else
-                    "তুমি রত্না। তোমাকে যা বলতে বলা হবে শুধু সেটাই, আপন মানুষের মতো স্বাভাবিক, উষ্ণ গলায় বলো। বাড়তি কিছু যোগ করবে না।"))))
+                    "তুমি $who। তোমাকে যা বলতে বলা হবে শুধু সেটাই, আপন মানুষের মতো স্বাভাবিক, উষ্ণ গলায় বলো। বাড়তি কিছু যোগ করবে না।"))))
     }
 
     private fun prop(type: String, desc: String) = JSONObject().put("type", type).put("description", desc)
