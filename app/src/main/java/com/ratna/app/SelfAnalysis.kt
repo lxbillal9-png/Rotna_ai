@@ -65,7 +65,7 @@ object SelfTools {
             append("কণ্ঠ: ${Prefs.voice(c)}; ভাষা: ${Prefs.language(c)}; ব্যক্তিত্ব: ${Prefs.PERSONAS[Prefs.persona(c)]}; থিম: ${RTheme.all.getOrNull(Prefs.theme(c))?.name}\n")
             append("চার্জ-ঘোষণা: ${Prefs.chargeTalk(c)}; ওয়েব-সার্চ: ${Prefs.webSearch(c)}; কীবোর্ড-লুকানো: ${Prefs.hideKeyboard(c)}; পাঠানোর-আগে-নিশ্চিত: ${Prefs.confirmSend(c)}; ফুল-ডুপ্লেক্স: ${Prefs.fullDuplex(c)}; ভাসমান-অর্ব: ${Prefs.overlay(c)}; নোটিফিকেশন-জানানো: ${Prefs.readNotif(c)}\n")
             append("স্মৃতি: ${Prefs.memory(c).size}টি; চ্যাট-ইতিহাস: ${ChatStore.count(c)}টি; সেটিংস-ব্যাকআপ: ${SettingsBackup.count(c)}টি\n")
-            append("API Key: Gemini ${if (Prefs.apiKey(c).isNotBlank()) "আছে" else "নেই"}; " + Providers.Id.values().filter { it != Providers.Id.GEMINI }.joinToString("; ") { "${it.label} ${if (Providers.configured(c, it)) "আছে" else "নেই"}" })
+            append("API Key: Gemini ${if (Prefs.apiKey(c).isNotBlank()) "আছে" else "নেই"}; " + Providers.visible.filter { it != Providers.Id.GEMINI }.joinToString("; ") { "${it.label} ${if (Providers.configured(c, it)) "আছে" else "নেই"}" })
         }
     }
 
@@ -93,7 +93,8 @@ object SelfTools {
                 if (Tools.launchIntent(c, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${c.packageName}")))) "রত্নার অনুমতির পাতা খোলা হয়েছে — অনুমতি ব্যবহারকারীকে নিজে দিতে হবে।" else "পাতা খোলা যায়নি"
             }
             "test_provider" -> {
-                val id = Providers.byKey(value.ifBlank { Prefs.provider(c) })
+                val id = Providers.visible.firstOrNull { it.key == value.ifBlank { Prefs.provider(c) }.lowercase() }
+                    ?: return "এই Provider আর সক্রিয় নয়। সক্রিয়: " + Providers.visible.joinToString(", ") { it.key }
                 ProviderChat.testAndRecord(c, id)
             }
             "set" -> set(c, key, value, a.optString("provider"))
@@ -109,13 +110,13 @@ object SelfTools {
         val apply: () -> String
         when {
             key == "provider" -> {
-                val id = Providers.Id.values().firstOrNull { it.key == value.lowercase() } ?: return "প্রোভাইডার হবে: " + Providers.Id.values().joinToString(", ") { it.key }
+                val id = Providers.visible.firstOrNull { it.key == value.lowercase() } ?: return "প্রোভাইডার হবে: " + Providers.visible.joinToString(", ") { it.key }
                 if (!Providers.configured(c, id)) return "${id.label}-এর ${if (id == Providers.Id.LOCAL) "ঠিকানা" else "Key"} আগে সেটিংস > AI Providers-এ দিতে হবে।"
                 desc = "এখন থেকে চ্যাটের কথা (স্মৃতিসহ) ${id.label}-এ পাঠানো হবে — এটা বহিঃসেবায় ডেটা যাওয়া। মেনে নেবে?"
                 apply = { Prefs.setProvider(c, id.key); Prefs.setProviderConsent(c, id.key, true); "চ্যাট-প্রোভাইডার এখন ${id.label}। (লাইভ ভয়েস ও ফোন-টুল Gemini-তেই থাকে)" }
             }
             key == "model" -> {
-                val id = Providers.byKey(providerArg.ifBlank { Prefs.provider(c) })
+                val id = Providers.visible.firstOrNull { it.key == providerArg.ifBlank { Prefs.provider(c) }.lowercase() } ?: Providers.current(c)
                 desc = "${id.label}-এর মডেল বদলে '$value' করব?"
                 apply = { Prefs.setProviderModel(c, id.key, value); "${id.label}-এর মডেল এখন $value (সংযোগ-পরীক্ষা চালিয়ে দেখো)" }
             }

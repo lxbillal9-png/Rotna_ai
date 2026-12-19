@@ -45,9 +45,7 @@ object ChatEngine {
 
     private fun emit(t: String) { main.post { onPartial?.invoke(t) } }
 
-    // বর্তমান নতুন Flash মডেল আগে; Key-এর models.list থেকে পাওয়া মডেলও fallback-এ থাকবে।
-    // পুরোনো 2.5/3.5 নাম শুধু Google-এর তালিকায় থাকলে শেষের fallback হিসেবে আসবে।
-    private val TEXT_MODELS = listOf("gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite")
+    private val TEXT_MODELS = listOf("gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash")
     private val IMAGE_MODELS = listOf("gemini-2.5-flash-image", "gemini-3.1-flash-image")
     private val HIDE = setOf("stop_assistant", "write_in_chat")
 
@@ -148,9 +146,7 @@ object ChatEngine {
                 throw HttpErr(403, "API Key গ্রহণ হয়নি — " + r.message)
             }
         }
-        // stale saved model যেন নতুন মডেলগুলোর আগে দীর্ঘ সময় আটকে না রাখে।
-        return (listOf(Prefs.textModel(c)) + TEXT_MODELS + found.take(12))
-            .filter { it.isNotBlank() }.distinct()
+        return (listOf(Prefs.textModel(c)) + found.take(4) + TEXT_MODELS).filter { it.isNotBlank() }.distinct()
     }
 
     private fun nextTurn(c: Context, body: JSONObject): Turn {
@@ -159,8 +155,8 @@ object ChatEngine {
         val models = textModelList(c)
         var last: Exception? = null
         for (m in models) {
-            // একই 404/429 মডেলে তিনবার অপেক্ষা নয়: একবার ব্যর্থ হলেই পরের মডেল।
-            emit("")
+            var tries = 0
+            while (tries++ < 3) {
                 if (thinkingOff) {
                     body.put("generationConfig", JSONObject().put("thinkingConfig", JSONObject().put("thinkingBudget", 0)))
                 } else body.remove("generationConfig")
@@ -195,6 +191,7 @@ object ChatEngine {
                     last = e
                     break
                 }
+            }
         }
         throw last ?: Exception("চলার মতো মডেল পাওয়া যায়নি")
     }

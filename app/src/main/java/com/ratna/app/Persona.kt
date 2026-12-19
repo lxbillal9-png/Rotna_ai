@@ -139,6 +139,7 @@ object Persona {
         val sb = StringBuilder()
         sb.append("\nএজেন্ট নিয়ম (এখনকার সময় ISO: $iso):\n")
         if (AgentPrefs.taskPlanning(ctx)) sb.append("- জটিল কাজ (৩+ ধাপ) হলে আগে agent_plan দিয়ে ধাপ সাজাও, প্রতিটি ধাপের পর agent_update, শেষে agent_finish (DONE/FAILED)। তারপর জানাও: কী সম্পন্ন, কী ব্যর্থ, কী বাকি।\n")
+        sb.append("- ব্যবহারকারী \"আমাকে কল করো\" বললে schedule_ai_call চালাও (এটা অ্যাপের ভেতরের এআই কল, সিম কল নয়)। টুল সফল না বললে 'কল শিডিউল করেছি' বলবে না।\n")
         if (AgentPrefs.reminders(ctx)) sb.append("- রিমাইন্ডার চাইলে create_reminder চালাও (datetime 'yyyy-MM-dd HH:mm' ২৪-ঘণ্টা, অথবা in_minutes)। সময় অস্পষ্ট হলে একবার জিজ্ঞেস করো। টুল সফল না বললে 'সেট করেছি' বলবে না।\n")
         sb.append("- ওয়েব-সার্চ টুল না চালিয়ে 'সার্চ করেছি' বলবে না; সার্চ বন্ধ/ব্যর্থ হলে সত্যি বলো। সূত্র-লিংক টুলের ফলে থাকলে জানাও।\n")
         sb.append("- [সুরক্ষিত] চিহ্নিত স্মৃতি তুমি বদলাতে বা মুছতে পারো না; মুছতে বললে বলো মালিককে AI Agent Settings থেকে নিজে আনলক করতে হবে। পাসওয়ার্ড/OTP/পিন/কার্ড নম্বর কখনো remember করবে না।\n")
@@ -426,6 +427,9 @@ ${IslamicRag.promptBlock(ctx)}
             "title" to prop(S, "কী মনে করাবে"), "datetime" to prop(S, "yyyy-MM-dd HH:mm"), "in_minutes" to prop(N, "এখন থেকে কত মিনিট পরে"),
             "repeat" to prop(S, "none, daily, weekly, monthly, every_n_minutes"), "interval_minutes" to prop(N, "every_n_minutes-এর জন্য কত মিনিট পরপর"),
             "ask_prompt" to prop(S, "ঐচ্ছিক: বাজার সময় রত্না ব্যাকগ্রাউন্ডে এই প্রশ্নের উত্তর খুঁজে নোটিফিকেশনে দেবে (যেমন 'আজকের আবহাওয়া')")), listOf("title")))
+        a.put(fn("schedule_ai_call", "রত্না নিজেই ব্যবহারকারীকে অ্যাপের ভেতরে এআই ভয়েস-কল করবে (সিম কল নয়) — নির্দিষ্ট সময়ে। সময় দাও datetime-এ ('yyyy-MM-dd HH:mm', ২৪ ঘণ্টা) অথবা in_minutes-এ।", mapOf(
+            "title" to prop(S, "কলের কারণ (ঐচ্ছিক)"), "datetime" to prop(S, "yyyy-MM-dd HH:mm"), "in_minutes" to prop(N, "এখন থেকে কত মিনিট পরে"),
+            "repeat" to prop(S, "none, daily, weekly")), listOf()))
         a.put(fn("list_reminders", "সক্রিয় রিমাইন্ডারের তালিকা।"))
         a.put(fn("cancel_reminder", "রিমাইন্ডার বাতিল করে।", mapOf("id" to prop(N, "রিমাইন্ডার নম্বর"), "text" to prop(S, "শিরোনামের অংশ"))))
         a.put(fn("agent_plan", "জটিল বহু-ধাপের কাজের পরিকল্পনা সংরক্ষণ করে (ব্যাহত হলে পরে এগিয়ে নেওয়া যায়)।", mapOf("goal" to prop(S, "লক্ষ্য"), "steps" to prop(S, "ধাপগুলো '|' দিয়ে আলাদা করে")), listOf("goal", "steps")))

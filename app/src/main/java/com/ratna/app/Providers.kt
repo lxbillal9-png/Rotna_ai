@@ -9,7 +9,9 @@ import android.content.Context
 object Providers {
     enum class Id(val key: String, val label: String, val defaultModel: String, val needsKey: Boolean, val costNote: String) {
         GEMINI("gemini", "Google Gemini", "", true,
-            "ফ্রি-টিয়ার থাকতে পারে (সীমাসহ), পেইড টিয়ারও আছে — শর্ত ও সীমা Google ঠিক করে ও বদলায়।"),
+            "ফ্রি-টিয়ার থাকতে পারে (সীমাসহ), পেইড টিয়ারও আছে — শর্ত ও সীমা Google ঠিক করে ও বদলায়."),
+        GROQ("groq", "Groq", "openai/gpt-oss-120b", true,
+            "ফ্রি API সীমা থাকতে পারে; মডেল ও রেট-লিমিট Groq পরিবর্তন করতে পারে."),
         OPENAI("openai", "OpenAI", "gpt-4o-mini", true,
             "সাধারণত পেইড/ব্যবহার-ভিত্তিক API — বিল আপনার OpenAI অ্যাকাউন্টে। ফ্রি নয় ধরে নিন; দাম ও কোটা প্রোভাইডার ঠিক করে।"),
         ANTHROPIC("anthropic", "Anthropic Claude", "claude-3-5-haiku-latest", true,
@@ -20,9 +22,12 @@ object Providers {
             "আপনার নিজের কম্পিউটার/সার্ভারে চলা OpenAI-সামঞ্জস্যপূর্ণ সার্ভার (Ollama, LM Studio, llama.cpp ইত্যাদি)। API-খরচ নেই, কিন্তু আপনার হার্ডওয়্যার ও বিদ্যুৎ লাগে। Redmi 12C-তে বড় মডেল চলবে না।");
     }
 
+    // ব্যবহারকারীর জন্য রাখা তিনটি Provider; পুরোনো adapter/key-গুলো compatibility-র জন্য রেখে দেওয়া হয়েছে।
+    val visible: List<Id> = listOf(Id.GEMINI, Id.GROQ, Id.OPENROUTER)
+
     fun byKey(k: String): Id = Id.values().firstOrNull { it.key == k } ?: Id.GEMINI
 
-    fun current(c: Context): Id = byKey(Prefs.provider(c))
+    fun current(c: Context): Id = byKey(Prefs.provider(c)).takeIf { visible.contains(it) } ?: Id.GEMINI
 
     fun model(c: Context, id: Id): String = Prefs.providerModel(c, id.key).ifBlank { id.defaultModel }
 
@@ -36,7 +41,7 @@ object Providers {
     /** ব্যবহারযোগ্য = কনফিগার্ড + (বাইরের প্রোভাইডারে ডেটা যাওয়ার) অনুমতি আছে */
     fun usable(c: Context, id: Id): Boolean = configured(c, id) && Prefs.providerConsent(c, id.key)
 
-    fun anyUsable(c: Context): Boolean = Id.values().any { usable(c, it) }
+    fun anyUsable(c: Context): Boolean = visible.any { usable(c, it) }
 
     fun statusLine(c: Context, id: Id): String {
         val cfg = configured(c, id)

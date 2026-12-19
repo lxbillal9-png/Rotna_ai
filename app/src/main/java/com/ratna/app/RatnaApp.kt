@@ -16,6 +16,8 @@ class RatnaApp : Application() {
                 AgentLog.markInterrupted(this)
                 Notifier.ensureChannels(this)
                 Reminders.rescheduleAll(this)
+                AiCallService.ensureChannel(this)
+                AiCalls.rescheduleAll(this)
                 AgentWorker.syncPeriodic(this)
                 IslamicDb.ensureBundled(this) // V40: কুরআন bundle DB তৈরি (ব্যাকগ্রাউন্ডে)
             } catch (_: Throwable) { }

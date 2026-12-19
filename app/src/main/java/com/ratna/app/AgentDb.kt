@@ -67,6 +67,22 @@ class AgentDb private constructor(ctx: Context) : SQLiteOpenHelper(ctx.applicati
             title TEXT NOT NULL,
             detail TEXT NOT NULL DEFAULT '',
             status TEXT NOT NULL DEFAULT 'OK')""")
+        // V43: শিডিউল্ড এআই ভয়েস কল (চ্যাট মুছলেও এগুলো মোছে না — আলাদা টেবিল)
+        db.execSQL("""CREATE TABLE IF NOT EXISTS ai_calls(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL DEFAULT '',
+            trigger_at INTEGER NOT NULL,
+            repeat TEXT NOT NULL DEFAULT 'NONE',
+            enabled INTEGER NOT NULL DEFAULT 1,
+            created INTEGER NOT NULL,
+            last_fired INTEGER NOT NULL DEFAULT 0,
+            last_result TEXT NOT NULL DEFAULT '')""")
+        db.execSQL("""CREATE TABLE IF NOT EXISTS ai_call_turns(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            call_id INTEGER NOT NULL,
+            role TEXT NOT NULL,
+            text TEXT NOT NULL,
+            ts INTEGER NOT NULL)""")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -76,7 +92,7 @@ class AgentDb private constructor(ctx: Context) : SQLiteOpenHelper(ctx.applicati
     }
 
     companion object {
-        const val VERSION = 1
+        const val VERSION = 2
         @Volatile private var inst: AgentDb? = null
         fun get(c: Context): AgentDb = inst ?: synchronized(this) { inst ?: AgentDb(c).also { inst = it } }
         fun db(c: Context): SQLiteDatabase = get(c).writableDatabase

@@ -168,3 +168,11 @@ MainActivity.sendTyped (স্থানীয় ইঞ্জিন আগে), 
 - অফলাইন স্থানীয় উত্তর (OfflineBrain/Banglish ইঞ্জিনের তৈরি উত্তর) এই মোডে বদলায় না।
 - এই পরিবেশে Kotlin বিল্ড ও ফোনে পরীক্ষা সম্ভব হয়নি — প্রথম বিল্ডে SettingsActivity-র সুইচ, লাইভ কণ্ঠ ও প্রম্পট চেক করুন।
 - গালির মাত্রা: ডিফল্টে ভরপুর (ঘরোয়া আড্ডা) — প্রায় প্রতিটি উত্তরে একাধিক; সীমারেখা অপরিবর্তিত।
+
+V42 AI PROVIDER UPDATE (2026-12-18)
+- Added Groq as an OpenAI-compatible provider.
+- Groq API base: https://api.groq.com/openai/v1
+- Default Groq model: openai/gpt-oss-120b (confirm availability and current free-tier limits in Groq Console).
+- Existing Gemini/OpenAI/Anthropic/OpenRouter/Local settings and stored keys are preserved.
+- This update does not make paid providers free. Free tiers have rate/daily limits and may change.
+- Build verification was not run in this environment because the archive does not include Gradle wrapper and no Android SDK is configured.

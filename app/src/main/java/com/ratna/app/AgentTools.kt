@@ -15,7 +15,7 @@ import java.util.Locale
 object AgentGuard {
     private val AUTOMATION = setOf("tap", "tap_text", "tap_xy", "type_text", "scroll", "swipe", "press", "double_tap", "pinch", "edit_text",
         "read_screen", "look_at_screen", "wait_for_text")
-    private val AGENT_TOOLS = setOf("create_reminder", "list_reminders", "cancel_reminder", "agent_plan", "agent_update", "agent_finish", "agent_status")
+    private val AGENT_TOOLS = setOf("schedule_ai_call", "create_reminder", "list_reminders", "cancel_reminder", "agent_plan", "agent_update", "agent_finish", "agent_status")
 
     private val LABEL = mapOf(
         "open_app" to "অ্যাপ খোলা", "open_url" to "লিংক খোলা", "send_sms" to "এসএমএস", "send_whatsapp" to "হোয়াটসঅ্যাপ মেসেজ",
@@ -78,6 +78,7 @@ object AgentGuard {
 /** মডেলের ডাকা এজেন্ট-টুল: রিমাইন্ডার, টাস্ক-পরিকল্পনা, স্মৃতি */
 object AgentTools {
     fun run(c: Context, name: String, a: JSONObject): String? = when (name) {
+        "schedule_ai_call" -> scheduleAiCall(c, a)
         "create_reminder" -> createReminder(c, a)
         "list_reminders" -> listReminders(c)
         "cancel_reminder" -> cancelReminder(c, a)
@@ -123,6 +124,21 @@ object AgentTools {
             } catch (_: Exception) { }
         }
         return -1L
+    }
+
+    private fun scheduleAiCall(c: Context, a: JSONObject): String {
+        val mins = a.optDouble("in_minutes", 0.0)
+        val at = if (mins > 0.0) System.currentTimeMillis() + (mins * 60_000.0).toLong() else parseDateTime(a.optString("datetime"))
+        if (at < 0) return "সময় বুঝতে পারিনি। datetime দাও 'yyyy-MM-dd HH:mm' (২৪ ঘণ্টা) ফরম্যাটে, অথবা in_minutes দাও। কল শিডিউল হয়নি।"
+        val rep = when (a.optString("repeat", "none").lowercase()) { "daily" -> "DAILY"; "weekly" -> "WEEKLY"; else -> "NONE" }
+        val id = AiCalls.add(c, a.optString("title").trim(), at, rep)
+        if (id == -1L) return "ওই সময় পার হয়ে গেছে। কল শিডিউল হয়নি — ভবিষ্যতের সময় জিজ্ঞেস করো।"
+        if (id < 0) return "কল শিডিউল সেভ করা গেল না।"
+        val sb = StringBuilder("এআই কল #$id শিডিউল হয়েছে: ${AiCalls.whenText(at)}")
+        if (rep != "NONE") sb.append(" (${AiCalls.repeatText(rep)})")
+        if (!Notifier.enabled(c)) sb.append(". সতর্কতা: নোটিফিকেশনের অনুমতি বন্ধ — কল দেখা যাবে না, ব্যবহারকারীকে অনুমতি দিতে বলো।")
+        if (!AiCallService.canFullScreen(c)) sb.append(". লক-স্ক্রিনে ফুল-স্ক্রিন কলের অনুমতি বন্ধ; তখন শুধু নোটিফিকেশন আসবে।")
+        return sb.toString()
     }
 
     private fun createReminder(c: Context, a: JSONObject): String {

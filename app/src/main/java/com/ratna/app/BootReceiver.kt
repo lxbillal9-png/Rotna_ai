@@ -17,7 +17,7 @@ class BootReceiver : BroadcastReceiver() {
             val app = c.applicationContext
             val pr = goAsync()
             Thread {
-                try { Reminders.rescheduleAll(app); AgentWorker.syncPeriodic(app) } catch (_: Throwable) { } finally { pr.finish() }
+                try { Reminders.rescheduleAll(app); AiCalls.rescheduleAll(app); AgentWorker.syncPeriodic(app) } catch (_: Throwable) { } finally { pr.finish() }
             }.apply { isDaemon = true; start() }
         }
     }

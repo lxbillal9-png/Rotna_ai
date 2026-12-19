@@ -35,6 +35,7 @@ object ProviderChat {
     private fun baseUrl(c: Context, id: Providers.Id): String = when (id) {
         Providers.Id.OPENAI -> "https://api.openai.com/v1"
         Providers.Id.OPENROUTER -> "https://openrouter.ai/api/v1"
+        Providers.Id.GROQ -> "https://api.groq.com/openai/v1"
         Providers.Id.ANTHROPIC -> "https://api.anthropic.com/v1"
         Providers.Id.LOCAL -> {
             val u = Prefs.localUrl(c).trim().trimEnd('/')

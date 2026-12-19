@@ -197,7 +197,7 @@ class SettingsActivity : AppCompatActivity() {
             divider()
             row("খরচ/ফ্রি-পেইড", cur.costNote)
             divider()
-            for (id in Providers.Id.values()) {
+            for (id in Providers.visible) {
                 if (id == Providers.Id.GEMINI) continue
                 val ok = Providers.configured(this@SettingsActivity, id)
                 row(if (id == Providers.Id.LOCAL) "${id.label}: সার্ভারের ঠিকানা" else "${id.label}: API Key",
@@ -404,7 +404,7 @@ class SettingsActivity : AppCompatActivity() {
 
     // ---------------- প্রোভাইডার সাহায্যকারী ----------------
     private fun chooseProvider() {
-        val ids = Providers.Id.values().toList()
+        val ids = Providers.visible
         val cur = Providers.current(this)
         GemDialog.choose(this, "চ্যাট-প্রোভাইডার", ids.map { it.label + "  —  " + Providers.statusLine(this, it) }, ids.indexOf(cur)) { i ->
             val id = ids[i]

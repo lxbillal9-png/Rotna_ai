@@ -134,6 +134,10 @@ object RegionalTts {
 
     fun isSpeaking(): Boolean = speakingId != null || pending != null
 
+    /** V43: এআই ভয়েস-কলের সময় true — TTS "ভয়েস কমিউনিকেশন" অডিওতে বাজে (স্পিকার/ইয়ারপিস বাটন কাজ করে) */
+    @Volatile var callUsage = false
+    private var appliedCallAttrs = false
+
     fun speak(c: Context, text: String, onError: (String) -> Unit) =
         speak(c, text, onError) {}
 
@@ -206,6 +210,17 @@ object RegionalTts {
                 }
             }
             pickVoice(t, req.app, req.lang)
+            if (callUsage) {
+                t.setAudioAttributes(android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                appliedCallAttrs = true
+            } else if (appliedCallAttrs) {
+                t.setAudioAttributes(android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                appliedCallAttrs = false
+            }
             // আবেগ অনুযায়ী সামান্য সুর-বদল (SweetVoice): দুঃখে ধীর-নিচু, খুশিতে হালকা
             // দ্রুত, যত্নের ধমকে দৃঢ়। ছেলে/মেয়ে পছন্দের মূল pitch অক্ষত; আরবি পাঠে
             // আবেগের সুর বসে না, শুধু ধীর গতি যাতে উচ্চারণ স্পষ্ট থাকে।

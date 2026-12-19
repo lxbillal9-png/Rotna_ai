@@ -35,8 +35,8 @@ object TaskRouter {
 
     private fun prefOrder(t: Task): List<Providers.Id> = when (t) {
         Task.PHONE, Task.VISION -> listOf(Providers.Id.GEMINI)
-        Task.CODING -> listOf(Providers.Id.ANTHROPIC, Providers.Id.OPENAI, Providers.Id.OPENROUTER, Providers.Id.GEMINI)
-        Task.REASONING -> listOf(Providers.Id.OPENAI, Providers.Id.ANTHROPIC, Providers.Id.OPENROUTER, Providers.Id.GEMINI)
+        Task.CODING -> listOf(Providers.Id.GROQ, Providers.Id.OPENROUTER, Providers.Id.GEMINI)
+        Task.REASONING -> listOf(Providers.Id.GROQ, Providers.Id.OPENROUTER, Providers.Id.GEMINI)
         Task.GENERAL -> emptyList()
     }
 
@@ -46,9 +46,7 @@ object TaskRouter {
         val onlineOk = Net.online(c) && !Prefs.offlineMode(c)
 
         if (!onlineOk) {
-            return if (Providers.usable(c, Providers.Id.LOCAL))
-                Route(Providers.Id.LOCAL, task, if (Prefs.offlineMode(c)) "অফলাইন মোড চালু → লোকাল সার্ভার" else "ইন্টারনেট নেই → লোকাল সার্ভার")
-            else Route(null, task, if (Prefs.offlineMode(c)) "অফলাইন মোড চালু → অফলাইন ব্রেন" else "ইন্টারনেট নেই → অফলাইন ব্রেন")
+            return Route(null, task, if (Prefs.offlineMode(c)) "অফলাইন মোড চালু → অফলাইন ব্রেন" else "ইন্টারনেট নেই → অফলাইন ব্রেন")
         }
         if (Prefs.autoRoute(c)) {
             val pick = prefOrder(task).firstOrNull { Providers.usable(c, it) }
@@ -56,7 +54,7 @@ object TaskRouter {
         }
         if (Providers.usable(c, manual)) return Route(manual, task, "আপনার বাছা প্রোভাইডার: ${manual.label}")
         // বাছা প্রোভাইডার প্রস্তুত নয় — Gemini (আগের মতো) বা অন্য কোনো প্রস্তুত প্রোভাইডার
-        val any = (listOf(Providers.Id.GEMINI) + Providers.Id.values().toList()).firstOrNull { Providers.usable(c, it) }
+        val any = Providers.visible.firstOrNull { Providers.usable(c, it) }
         return if (any != null) Route(any, task, "${manual.label} প্রস্তুত নয় → ${any.label}")
         else Route(manual, task, "কোনো প্রোভাইডারই প্রস্তুত নয়")
     }

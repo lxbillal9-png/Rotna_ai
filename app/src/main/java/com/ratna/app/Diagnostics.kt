@@ -45,7 +45,7 @@ object Diagnostics {
         out.add(L("ইন্টারনেট", S.TESTED, if (online) "সংযুক্ত (ক্ষমতা আছে; গতি/স্থিতি পরীক্ষা হয়নি)" else "নেই"))
 
         // প্রোভাইডার
-        for (id in Providers.Id.values()) {
+        for (id in Providers.visible) {
             val lt = ProviderChat.lastTest(c, id)
             val st = Providers.statusLine(c, id)
             val s = when {
@@ -91,7 +91,7 @@ object Diagnostics {
     /** পরিচিত সীমাবদ্ধতা ও বাগ (কোড থেকে জানা, স্থির) */
     private val KNOWN_BUGS = listOf(
         "ঠোঁট-মেলানো আওয়াজের জোর অনুযায়ী; অক্ষর-ধ্বনি অনুযায়ী নয়।",
-        "ফোন-টুল ও লাইভ ভয়েস শুধু Gemini-তে; OpenAI/Claude/OpenRouter/Local-এ শুধু টেক্সট-চ্যাট।",
+        "ফোন-টুল ও লাইভ ভয়েস শুধু Gemini-তে; Groq/OpenRouter-এ শুধু টেক্সট-চ্যাট।",
         "ছবি-সংযুক্তি দিয়ে 'ছবি বুঝে উত্তর' চ্যাটে নেই; শুধু স্ক্রিন দেখা (look_at_screen) Gemini-তে আছে।",
         "ব্লুটুথ/ওয়াইফাই সরাসরি চালু-বন্ধ Android 13+ এ সাধারণ অ্যাপ পারে না; কুইক-সেটিংস টাইল চেপে চেষ্টা করা হয়, সব ফোনে মেলে না।"
     )
@@ -103,12 +103,12 @@ object Diagnostics {
         if (Prefs.apiKey(c).isBlank() && !Providers.anyUsable(c)) imp.add("[API] অন্তত একটি প্রোভাইডারের Key দিন (Gemini ছাড়া লাইভ ভয়েস চলে না)।")
         val pm = c.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
         if (!pm.isIgnoringBatteryOptimizations(c.packageName)) imp.add("[অনুমতি/ব্যাটারি] ব্যাটারি-অপ্টিমাইজেশন থেকে ছাড় দিন — নইলে ব্যাকগ্রাউন্ডে সেবা বন্ধ হতে পারে।")
-        if (Providers.Id.values().any { it != Providers.Id.GEMINI && Providers.configured(c, it) && ProviderChat.lastTest(c, it) == null })
+        if (Providers.visible.any { it != Providers.Id.GEMINI && Providers.configured(c, it) && ProviderChat.lastTest(c, it) == null })
             imp.add("[পরীক্ষা] Key দেওয়া প্রোভাইডারগুলোর 'সংযোগ-পরীক্ষা' একবার চালান।")
         if (ls.any { it.name.startsWith("৩D") && it.s == S.FAILED }) imp.add("[ফিচার] ৩D অবতার (GLB + Filament) এই বিল্ডে নেই; চাইলে আলাদা আপডেটে যুক্ত করতে হবে (Redmi 12C-র জন্য ছোট করা মডেল সহ)।")
         imp.add("[ফিচার] চ্যাটে ছবি-সংযুক্তি (Image Understanding) যুক্ত করা সম্ভব: Gemini/OpenAI/Claude তিনটিই ছবি নেয় — ডেভেলপার-আপডেট লাগবে।")
-        imp.add("[ফিচার] OpenAI/Claude-তে টুল-কলিং যোগ করলে ফোন-কন্ট্রোল Gemini ছাড়াও চলবে — ডেভেলপার-আপডেট লাগবে।")
-        imp.add("[ব্যাটারি/পারফরম্যান্স] \"হে রত্না\" সবসময়-শোনা ও লাইভ ভয়েস ব্যাটারি খায়; যখন দরকার নেই বন্ধ রাখুন। বড় লোকাল মডেল ফোনে নয়, নিজের কম্পিউটারে চালিয়ে Local প্রোভাইডারে সংযোগ দিন।")
+        imp.add("[ফিচার] Groq/OpenRouter-এ টুল-কলিং সমর্থন যোগ করলে ফোন-কন্ট্রোল Gemini ছাড়াও চলতে পারে — ডেভেলপার-আপডেট লাগবে।")
+        imp.add("[ব্যাটারি/পারফরম্যান্স] \"হে রত্না\" সবসময়-শোনা ও লাইভ ভয়েস ব্যাটারি খায়; যখন দরকার নেই বন্ধ রাখুন। বড় লোকাল মডেল ফোনে নয়, নিজের কম্পিউটারে চালাতে হয়।")
         return imp
     }
 
@@ -181,11 +181,11 @@ object Diagnostics {
         sb.append('\n')
 
         sb.append("১৫. ফ্রি ও পেইড সেবার পার্থক্য\n")
-        Providers.Id.values().forEach { sb.append("- ${it.label}: ${it.costNote}\n") }
+        Providers.visible.forEach { sb.append("- ${it.label}: ${it.costNote}\n") }
         sb.append('\n')
 
         sb.append("১৬. ভবিষ্যৎ রোডম্যাপ (প্রস্তাব)\n")
-        sb.append("- ছবি-সংযুক্তি (Image Understanding)\n- OpenAI/Claude-তে টুল-কলিং\n- ফোনে বাস্তব পরীক্ষা-ফল সংগ্রহ (Tested তালিকা বাড়ানো)\n- ছোট ৩D অবতার (Redmi 12C-র জন্য)\n- স্ট্রিমিং রেসপন্স অন্য প্রোভাইডারে\n")
+        sb.append("- ছবি-সংযুক্তি (Image Understanding)\n- Groq/OpenRouter-এ টুল-কলিং\n- ফোনে বাস্তব পরীক্ষা-ফল সংগ্রহ (Tested তালিকা বাড়ানো)\n- ছোট ৩D অবতার (Redmi 12C-র জন্য)\n- স্ট্রিমিং রেসপন্স অন্য প্রোভাইডারে\n")
 
         if (full) {
             sb.append("\n— সোর্স-মানচিত্র (প্যাকেজিংয়ের সময়ের স্ন্যাপশট) —\n")
