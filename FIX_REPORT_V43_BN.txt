@@ -1,0 +1,24 @@
+Ratna V43 — সংশোধন প্রতিবেদন
+============================
+
+সংশোধিত সমস্যা
+--------------
+1. SkillsActivity-এর section/row receiver lambda-র ভেতরে Intent(this, Activity::class.java) ভুল Context নিচ্ছিল। চারটি Intent-এ this@SkillsActivity ব্যবহার করা হয়েছে।
+2. অ্যাপের V43 সোর্সে versionCode/versionName আগের 42/5.6 ছিল; V43 অনুযায়ী 43/5.7 করা হয়েছে।
+3. ইসলামিক লাইব্রেরির validator এখনও V41 (41/5.5) খুঁজছিল, ফলে V43 কোডে CI test ব্যর্থ হচ্ছিল। Validator V43 (43/5.7)-এর সঙ্গে সামঞ্জস্য করা হয়েছে।
+4. schedule_ai_call-এ পুনরাবৃত্তির পুরোনো সময় পরবর্তী বৈধ সময়ে সরালে সফলতার বার্তায় আগের সময় দেখাত। এখন ডাটাবেসে সংরক্ষিত প্রকৃত সময় দেখায়।
+
+চালানো যাচাই
+-------------
+- Regional tests: 250 passed, 0 failed
+- Banglish tests: 196 passed, 0 failed
+- Islamic tests: 119 passed, 0 failed
+- Phone control tests: 40 passed, 0 failed
+- Daily features tests: 24 passed, 0 failed
+- Sample JSON validator: passed (174 samples)
+- Islamic data + V43 metadata validator: passed
+- AndroidManifest XML parse: passed
+
+সীমাবদ্ধতা
+----------
+এই পরিবেশে Android SDK ও Gradle executable নেই; তাই সম্পূর্ণ Android Gradle compile/assembleDebug এবং ডিভাইস-পরীক্ষা চালানো যায়নি। Kotlin/Android build সফল হয়েছে বলে দাবি করা হচ্ছে না। GitHub Actions বা Android SDK-সহ পরিবেশে build করে APK যাচাই করতে হবে।

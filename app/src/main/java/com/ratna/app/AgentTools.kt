@@ -134,7 +134,10 @@ object AgentTools {
         val id = AiCalls.add(c, a.optString("title").trim(), at, rep)
         if (id == -1L) return "ওই সময় পার হয়ে গেছে। কল শিডিউল হয়নি — ভবিষ্যতের সময় জিজ্ঞেস করো।"
         if (id < 0) return "কল শিডিউল সেভ করা গেল না।"
-        val sb = StringBuilder("এআই কল #$id শিডিউল হয়েছে: ${AiCalls.whenText(at)}")
+        // AiCalls.add পুরোনো পুনরাবৃত্ত সময়কে পরবর্তী বৈধ সময়ে এগিয়ে নিতে পারে;
+        // নিশ্চিত করা সময়টাই ব্যবহারকারীকে দেখাও।
+        val scheduledAt = AiCalls.get(c, id)?.triggerAt ?: at
+        val sb = StringBuilder("এআই কল #$id শিডিউল হয়েছে: ${AiCalls.whenText(scheduledAt)}")
         if (rep != "NONE") sb.append(" (${AiCalls.repeatText(rep)})")
         if (!Notifier.enabled(c)) sb.append(". সতর্কতা: নোটিফিকেশনের অনুমতি বন্ধ — কল দেখা যাবে না, ব্যবহারকারীকে অনুমতি দিতে বলো।")
         if (!AiCallService.canFullScreen(c)) sb.append(". লক-স্ক্রিনে ফুল-স্ক্রিন কলের অনুমতি বন্ধ; তখন শুধু নোটিফিকেশন আসবে।")
