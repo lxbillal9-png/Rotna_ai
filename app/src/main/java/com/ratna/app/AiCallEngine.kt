@@ -78,6 +78,8 @@ class AiCallEngine(
     private val reason: String,
     private val ui: Listener
 ) {
+    companion object { private const val LIVE_SILENCE_MS = 9000L }
+
     enum class State { STARTING, SPEAKING, LISTENING, THINKING, MUTED, TYPED_ONLY, ENDED }
 
     interface Listener {
@@ -97,10 +99,22 @@ class AiCallEngine(
     private var rec: SpeechRecognizer? = null
     private var recActive = false
     private var recOfflineMode: Boolean? = null
-    // Android SpeechRecognizer-এর start/stop chime STREAM_SYSTEM-এ বাজতে পারে।
-    // শুধু recognition cycle চলাকালে system beep mute করে অল্প দেরিতে restore করি।
-    private var recognizerBeepMuted = false
-    private val restoreRecognizerBeep = Runnable { unmuteRecognizerBeep() }
+    // একটানা মাইক (AudioRecord → Gemini Live): চালু থাকলে SpeechRecognizer একেবারেই ব্যবহার হয় না,
+    // ফলে তার start/stop system chime-ও আর বাজে না। বন্ধ/ব্যর্থ হলে পুরোনো SpeechRecognizer fallback।
+    @Volatile private var liveMic = false
+    private var ttsBusy = false
+    private var endAfterTurn = false
+    private var listenStartedAt = 0L
+    private val listenTimeout = object : Runnable {
+        override fun run() {
+            if (ended || state != State.LISTENING || !liveMic) return
+            val lv = liveVoice ?: return
+            val now = android.os.SystemClock.elapsedRealtime()
+            val idleSince = maxOf(listenStartedAt, lv.lastVoiceAt)
+            if (now - idleSince >= LIVE_SILENCE_MS) onSilence()
+            else main.postDelayed(this, 1000)
+        }
+    }
     private val history = ArrayList<Pair<String, String>>()
     @Volatile private var liveVoice: AiCallLiveVoice? = null
     @Volatile private var liveReadyOnce = false
@@ -148,14 +162,27 @@ class AiCallEngine(
                     setState(State.THINKING)
                     val opening = if (reason.isBlank()) "কল শুরু হয়েছে। ব্যবহারকারীকে স্বাভাবিকভাবে সালাম/শুভেচ্ছা জানিয়ে কেমন আছে জিজ্ঞেস করো।" else
                         "কল শুরু হয়েছে। ব্যবহারকারীকে স্বাভাবিকভাবে শুভেচ্ছা জানিয়ে বলো, সে যে সময়ে কল করতে বলেছিল সেই সময়ে কল করেছ। তারপর কেমন আছে জিজ্ঞেস করো। কারণ: $reason"
+                    // মাইক একবারই চালু; গেট বন্ধ থাকে যতক্ষণ না রত্নার প্রথম কথা শেষ হয়
+                    if (micGranted) liveMic = liveVoice?.startMic() == true
+                    if (micGranted && !liveMic) ui.onCaption(2, "সরাসরি মাইক স্ট্রিম চালু হয়নি — ফোনের স্পিচ রিকগনিশন ব্যবহার হবে।")
                     liveVoice?.sendText(opening)
                 }
                 override fun onText(text: String) {
                     if (!ended && text.isNotBlank()) ui.onCaption(1, text)
                 }
-                override fun onSpeaking() { if (!ended) setState(State.SPEAKING) }
+                override fun onSpeaking() { if (!ended) { main.removeCallbacks(listenTimeout); setState(State.SPEAKING) } }
+                override fun onLevel(v: Float) { if (!ended && state == State.LISTENING) ui.onLevel(v) }
+                override fun onMicLost() {
+                    if (ended || !liveMic) return
+                    liveMic = false
+                    ui.onCaption(2, "মাইক স্ট্রিম বন্ধ হয়ে গেছে — ফোনের স্পিচ রিকগনিশনে যাচ্ছি।")
+                    if (state == State.LISTENING) listen()
+                }
+                override fun onUserTranscript(text: String) { if (!ended) handleLiveUser(text) }
                 override fun onTurnDone(text: String, audioPlayed: Boolean) {
                     if (ended) return
+                    if (ttsBusy) return // স্থানীয় TTS বলছে (parser/ফলব্যাক) — তার শেষে নিজেই listen() হবে
+                    if (endAfterTurn) { main.postDelayed({ end("user") }, 400); return }
                     val answer = text.ifBlank { if (audioPlayed) "রত্না কথা বলেছে" else "" }
                     if (lastPendingUser == null) liveGreetingCompleted = true
                     lastPendingUser = null
@@ -228,6 +255,9 @@ class AiCallEngine(
     private fun say(text: String, then: () -> Unit) {
         if (ended) return
         stopRecognizer()
+        liveVoice?.setListening(false)
+        main.removeCallbacks(listenTimeout)
+        ttsBusy = true
         setState(State.SPEAKING)
         ui.onCaption(1, text)
         AiCalls.addTurn(c, callId, "model", text)
@@ -236,7 +266,7 @@ class AiCallEngine(
         var fired = false
         fun next() {
             main.post {
-                if (!fired && gen == speakGen && !ended) { fired = true; then() }
+                if (!fired && gen == speakGen && !ended) { fired = true; ttsBusy = false; then() }
             }
         }
         // TTS callback হারালে কল যেন আটকে না যায়
@@ -253,45 +283,28 @@ class AiCallEngine(
     fun interrupt() {
         if (ended || state != State.SPEAKING) return
         speakGen++
+        ttsBusy = false
         RegionalTts.stop()
         liveVoice?.stopPlayback()
         listen()
     }
 
-    // ---------------- SpeechRecognizer system-beep control ----------------
-    @Suppress("DEPRECATION")
-    private fun muteRecognizerBeep() {
-        main.removeCallbacks(restoreRecognizerBeep)
-        if (recognizerBeepMuted) return
-        try {
-            if (audio.getStreamVolume(AudioManager.STREAM_SYSTEM) > 0 &&
-                !audio.isStreamMute(AudioManager.STREAM_SYSTEM)) {
-                audio.adjustStreamVolume(AudioManager.STREAM_SYSTEM, AudioManager.ADJUST_MUTE, 0)
-                recognizerBeepMuted = true
-            }
-        } catch (_: Throwable) { }
-    }
-
-    @Suppress("DEPRECATION")
-    private fun unmuteRecognizerBeep() {
-        main.removeCallbacks(restoreRecognizerBeep)
-        if (!recognizerBeepMuted) return
-        try {
-            audio.adjustStreamVolume(AudioManager.STREAM_SYSTEM, AudioManager.ADJUST_UNMUTE, 0)
-        } catch (_: Throwable) { }
-        recognizerBeepMuted = false
-    }
-
-    private fun restoreRecognizerBeepSoon() {
-        main.removeCallbacks(restoreRecognizerBeep)
-        main.postDelayed(restoreRecognizerBeep, 900L)
-    }
-
     // ---------------- শোনা ----------------
     private fun listen() {
         if (ended) return
-        if (muted) { setState(State.MUTED); main.postDelayed({ listen() }, 600); return }
+        if (muted) { liveVoice?.setListening(false); setState(State.MUTED); main.postDelayed({ listen() }, 600); return }
         if (typedOnly || sttBlockedOffline) { setState(State.TYPED_ONLY); return }
+        // প্রধান পথ: চলমান AudioRecord → Gemini Live (কোনো recognizer start/stop নেই, তাই কোনো chime নেই)
+        val lv = liveVoice
+        if (liveMic && lv != null && lv.ready && lv.micActive) {
+            stopRecognizer()
+            lv.setListening(true)
+            listenStartedAt = android.os.SystemClock.elapsedRealtime()
+            main.removeCallbacks(listenTimeout)
+            main.postDelayed(listenTimeout, 1000)
+            setState(State.LISTENING)
+            return
+        }
         if (!SpeechRecognizer.isRecognitionAvailable(c)) {
             typedOnly = true
             ui.onCaption(2, "ফোনে স্পিচ রিকগনিশন সার্ভিস নেই — টাইপ করে কথা বলো।")
@@ -320,14 +333,12 @@ class AiCallEngine(
                 override fun onError(code: Int) {
                     if (!ended && rec === r) {
                         recActive = false
-                        restoreRecognizerBeepSoon() // end chime-টিও বাজতে না দেওয়ার জন্য সামান্য দেরি
                         handleError(code)
                     }
                 }
                 override fun onResults(b: Bundle?) {
                     if (ended || rec !== r) return
                     recActive = false // recognizer নিজেই এই turn শেষ করেছে; instance রেখে দিই
-                    restoreRecognizerBeepSoon()
                     val t = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim().orEmpty()
                     if (t.isEmpty()) onSilence() else handleUser(t)
                 }
@@ -341,14 +352,11 @@ class AiCallEngine(
                 .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
                 .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, c.packageName)
                 .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1600L)
-            // Google/Android recognizer-এর listening start chime বন্ধ রাখি।
-            muteRecognizerBeep()
             r.startListening(i)
             recActive = true
             setState(State.LISTENING)
         } catch (_: Throwable) {
             recActive = false
-            restoreRecognizerBeepSoon()
             errors++
             if (errors >= 4) { typedOnly = true; ui.onCaption(2, "মাইক চালু করা যাচ্ছে না — টাইপ করে কথা বলো।"); setState(State.TYPED_ONLY) }
             else main.postDelayed({ listen() }, 1200)
@@ -399,7 +407,6 @@ class AiCallEngine(
         if (r != null && recActive) {
             try { r.cancel() } catch (_: Throwable) { }
             recActive = false
-            restoreRecognizerBeepSoon()
         }
         if (release) {
             rec = null
@@ -417,15 +424,39 @@ class AiCallEngine(
         val t = text.trim()
         if (ended || t.isEmpty()) return
         speakGen++
+        ttsBusy = false
         RegionalTts.stop()
         stopRecognizer()
         handleUser(t)
+    }
+
+    /** Gemini Live-এর inputTranscription থেকে আসা ব্যবহারকারীর কথা (রত্না ইতোমধ্যে উত্তর শুরু করেছে) */
+    private fun handleLiveUser(text: String) {
+        val t = text.trim()
+        if (ended || t.isEmpty()) return
+        silence = 0; errors = 0
+        main.removeCallbacks(listenTimeout)
+        ui.onCaption(0, t)
+        AiCalls.addTurn(c, callId, "user", t)
+        history.add("user" to t)
+        if (t.length <= 30 && endPhrases.any { t.lowercase().contains(it) }) {
+            endAfterTurn = true // রত্না নিজেই বিদায় জানাবে; তার শেষে কল কাটব (নিরাপত্তা-টাইমার সহ)
+            main.postDelayed({ if (!ended) end("user") }, 15000)
+            return
+        }
+        rememberRe.find(t)?.let { Prefs.addMemory(c, it.groupValues[1]) }
+        AiCallParser.handle(c, t)?.let { r ->
+            // কল-শিডিউলের মতো আসল কাজ: Live-এর অনুমান-করা উত্তর থামিয়ে সঠিক ফলাফল বলি
+            liveVoice?.stopPlayback()
+            say(r.lines().first()) { listen() }
+        }
     }
 
     private fun handleUser(text: String) {
         if (ended) return
         silence = 0; errors = 0
         stopRecognizer()
+        liveVoice?.setListening(false)
         ui.onCaption(0, text)
         AiCalls.addTurn(c, callId, "user", text)
         val t = text.trim()
@@ -466,7 +497,7 @@ class AiCallEngine(
     // ---------------- নিয়ন্ত্রণ ----------------
     fun setMuted(on: Boolean) {
         muted = on
-        if (on) { stopRecognizer(); if (state == State.LISTENING) setState(State.MUTED) }
+        if (on) { stopRecognizer(); liveVoice?.setListening(false); main.removeCallbacks(listenTimeout); if (state == State.LISTENING) setState(State.MUTED) }
         else if (state == State.MUTED) listen()
     }
 
@@ -479,7 +510,7 @@ class AiCallEngine(
                 ui.onMode(on)
                 forceOfflineStt = false
                 if (on && sttBlockedOffline) { sttBlockedOffline = false; if (!typedOnly && state == State.TYPED_ONLY) listen() }
-                else if (state == State.LISTENING) { stopRecognizer(release = true); listen() } // সঠিক ধরনের রিকগনাইজারে বদলাও
+                else if (state == State.LISTENING && !liveMic) { stopRecognizer(release = true); listen() } // সঠিক ধরনের রিকগনাইজারে বদলাও
             }
             main.postDelayed(this, 3000)
         }
@@ -492,7 +523,6 @@ class AiCallEngine(
         speakGen++
         main.removeCallbacksAndMessages(null)
         stopRecognizer(release = true)
-        unmuteRecognizerBeep()
         try { liveVoice?.close() } catch (_: Throwable) { }
         liveVoice = null
         RegionalTts.stop()
