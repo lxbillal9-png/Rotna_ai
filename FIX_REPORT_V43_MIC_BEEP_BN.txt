@@ -1,0 +1,32 @@
+Ratna V43 — Live Call Microphone Beep Reduction Fix
+==================================================
+
+সমস্যা
+------
+রত্না কথা শেষ করার পর SpeechRecognizer destroy করে আবার নতুন instance তৈরি হচ্ছিল।
+ব্যবহারকারীর প্রতিটি পালায় cancel/destroy/create/startListening হওয়ায় Android speech
+recognition service বারবার microphone session নতুন করে চালু করছিল; এতে শুরুর/শেষের
+system 'টুন' শব্দ শোনা যেতে পারে।
+
+পরিবর্তন
+--------
+1. AiCallEngine-এ SpeechRecognizer instance একই কলের মধ্যে পুনর্ব্যবহার করা হচ্ছে।
+2. Recognition result/error এলে active flag reset হয়; সম্পন্ন recognizer অকারণে destroy হয় না।
+3. TTS/Live উত্তর চলার সময় শুধু সক্রিয় recognition cancel হয়; recognizer instance রাখা হয়।
+4. Online/offline recognition provider বদলালে পুরোনো instance release করে সঠিক provider তৈরি হয়।
+5. কল শেষ হলে recognizer সম্পূর্ণ cancel/destroy/release করা হয়।
+6. কলের Gemini Live voice, TTS fallback, scheduled call এবং অন্য feature flow অপরিবর্তিত রাখা হয়েছে।
+
+যাচাই
+----
+- পরিবর্তিত Kotlin source static inspection করা হয়েছে।
+- ZIP integrity যাচাই করা হয়েছে।
+- Android SDK/Gradle executable এই পরিবেশে নেই; তাই Kotlin Android compile, APK build,
+  এবং বাস্তব ডিভাইসে beep পুরোপুরি দূর হয়েছে কি না যাচাই করা সম্ভব হয়নি।
+- Android SpeechRecognizer provider নিজে beep বাজালে API দিয়ে সব ডিভাইসে তা শতভাগ
+  বন্ধ করার নিশ্চয়তা নেই। Instance reuse অপ্রয়োজনীয় session teardown/setup কমায়।
+
+পরীক্ষা
+------
+GitHub Actions-এ APK build করে ইনস্টল করুন। কলের সময় রত্নার উত্তর শেষে ও আপনার
+কথা শেষ হলে টুন শব্দ কমেছে/বন্ধ হয়েছে কি না পরীক্ষা করুন।

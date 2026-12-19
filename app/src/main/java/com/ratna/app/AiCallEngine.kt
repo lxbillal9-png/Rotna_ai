@@ -95,6 +95,8 @@ class AiCallEngine(
     private var oldMode = AudioManager.MODE_NORMAL
     private var oldSpeaker = false
     private var rec: SpeechRecognizer? = null
+    private var recActive = false
+    private var recOfflineMode: Boolean? = null
     private val history = ArrayList<Pair<String, String>>()
     @Volatile private var liveVoice: AiCallLiveVoice? = null
     @Volatile private var liveReadyOnce = false
@@ -257,7 +259,6 @@ class AiCallEngine(
         if (ended) return
         if (muted) { setState(State.MUTED); main.postDelayed({ listen() }, 600); return }
         if (typedOnly || sttBlockedOffline) { setState(State.TYPED_ONLY); return }
-        stopRecognizer()
         if (!SpeechRecognizer.isRecognitionAvailable(c)) {
             typedOnly = true
             ui.onCaption(2, "ফোনে স্পিচ রিকগনিশন সার্ভিস নেই — টাইপ করে কথা বলো।")
@@ -265,10 +266,16 @@ class AiCallEngine(
         }
         val online = isOnline()
         val offlineStt = !online || forceOfflineStt
+        val useOnDevice = offlineStt && Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(c)
+        // প্রতি পালায় recognizer destroy/recreate না করে একই instance পুনর্ব্যবহার করি;
+        // এতে অপ্রয়োজনীয় mic session teardown/setup এবং তার সঙ্গে হওয়া system beep কমে।
+        if (rec != null && recOfflineMode != useOnDevice) stopRecognizer(release = true)
         try {
-            val r = if (offlineStt && Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(c))
-                SpeechRecognizer.createOnDeviceSpeechRecognizer(c) else SpeechRecognizer.createSpeechRecognizer(c)
-            rec = r
+            val r = rec ?: (if (useOnDevice) SpeechRecognizer.createOnDeviceSpeechRecognizer(c)
+                else SpeechRecognizer.createSpeechRecognizer(c)).also {
+                    rec = it
+                    recOfflineMode = useOnDevice
+                }
             r.setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(p: Bundle?) { setState(State.LISTENING) }
                 override fun onBeginningOfSpeech() { }
@@ -277,9 +284,12 @@ class AiCallEngine(
                 override fun onEndOfSpeech() { }
                 override fun onEvent(t: Int, p: Bundle?) { }
                 override fun onPartialResults(b: Bundle?) { }
-                override fun onError(code: Int) { if (!ended && rec === r) handleError(code) }
+                override fun onError(code: Int) {
+                    if (!ended && rec === r) { recActive = false; handleError(code) }
+                }
                 override fun onResults(b: Bundle?) {
                     if (ended || rec !== r) return
+                    recActive = false // recognizer নিজেই এই turn শেষ করেছে; instance রেখে দিই
                     val t = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim().orEmpty()
                     if (t.isEmpty()) onSilence() else handleUser(t)
                 }
@@ -294,8 +304,10 @@ class AiCallEngine(
                 .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, c.packageName)
                 .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1600L)
             r.startListening(i)
+            recActive = true
             setState(State.LISTENING)
         } catch (_: Throwable) {
+            recActive = false
             errors++
             if (errors >= 4) { typedOnly = true; ui.onCaption(2, "মাইক চালু করা যাচ্ছে না — টাইপ করে কথা বলো।"); setState(State.TYPED_ONLY) }
             else main.postDelayed({ listen() }, 1200)
@@ -341,10 +353,17 @@ class AiCallEngine(
         }
     }
 
-    private fun stopRecognizer() {
-        val r = rec; rec = null
-        try { r?.cancel() } catch (_: Throwable) { }
-        try { r?.destroy() } catch (_: Throwable) { }
+    private fun stopRecognizer(release: Boolean = false) {
+        val r = rec
+        if (r != null && recActive) {
+            try { r.cancel() } catch (_: Throwable) { }
+            recActive = false
+        }
+        if (release) {
+            rec = null
+            recOfflineMode = null
+            try { r?.destroy() } catch (_: Throwable) { }
+        }
     }
 
     // ---------------- বোঝা ও উত্তর ----------------
@@ -418,7 +437,7 @@ class AiCallEngine(
                 ui.onMode(on)
                 forceOfflineStt = false
                 if (on && sttBlockedOffline) { sttBlockedOffline = false; if (!typedOnly && state == State.TYPED_ONLY) listen() }
-                else if (state == State.LISTENING) listen() // সঠিক ধরনের রিকগনাইজারে বদলাও
+                else if (state == State.LISTENING) { stopRecognizer(release = true); listen() } // সঠিক ধরনের রিকগনাইজারে বদলাও
             }
             main.postDelayed(this, 3000)
         }
@@ -430,7 +449,7 @@ class AiCallEngine(
         ended = true
         speakGen++
         main.removeCallbacksAndMessages(null)
-        stopRecognizer()
+        stopRecognizer(release = true)
         try { liveVoice?.close() } catch (_: Throwable) { }
         liveVoice = null
         RegionalTts.stop()
