@@ -364,6 +364,8 @@ object ReminderParser {
 /** টাইপ করা কথায় রিমাইন্ডার বোঝা গেলে সরাসরি তৈরি (ইন্টারনেট ছাড়াই)। null = এটা রিমাইন্ডার-কমান্ড নয় */
 object AgentLocal {
     fun handle(c: Context, text: String): String? {
+        // V43: "রাত ১০টায় আমাকে কল করো" — রত্নার শিডিউল্ড এআই ভয়েস কল (রিমাইন্ডার সুইচের ওপর নির্ভর করে না)
+        AiCallParser.handle(c, text)?.let { return it }
         if (!AgentPrefs.on(c, AgentPrefs.reminders(c))) return null
         val r = try { ReminderParser.parse(text) } catch (_: Throwable) { null } ?: return null
         val id = Reminders.add(c, r.title, r.at, r.repeat)

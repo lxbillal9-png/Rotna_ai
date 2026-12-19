@@ -305,6 +305,13 @@ class AgentCenterActivity : AppCompatActivity() {
         }
 
         // 6. Smart Reminder
+        section("এআই ভয়েস কল (শিডিউল্ড)") {
+            val n = AiCalls.list(c).count { it.enabled }
+            row("রত্না নিজে কল করবে", "\"রাত ১০টায় আমাকে কল করো\" বললেই হয়; অনলাইন/অফলাইন দুই মোডে। তালিকা, সময় বদল, অনুমতি ও টেস্ট এখানে", chip(n > 0, "$n টি সক্রিয়", "কোনোটি নেই")) {
+                startActivity(Intent(this@AgentCenterActivity, AiCallsActivity::class.java))
+            }
+        }
+
         section("6. Smart Reminder") {
             val act = Reminders.active(c)
             toggle("রিমাইন্ডার চালু", "\"১০ মিনিট পর মনে করিয়ে দাও\" বা \"কাল সকাল ৮টায় ওষুধ\" — একবার বা পুনরাবৃত্তি; রিবুটের পর আবার বসে", AgentPrefs.reminders(c)) { on ->
