@@ -245,20 +245,9 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         section("কণ্ঠ ও ব্যক্তিত্ব") {
-            val v = Prefs.voice(this@SettingsActivity)
-            row("কণ্ঠ", "৩০টি কণ্ঠ — বাছলেই নমুনা শোনাবে", value(v)) {
-                val names = Prefs.ALL_VOICES
-                GemDialog.choose(this@SettingsActivity, "কণ্ঠ বাছুন", names.map { it + "  —  " + (Prefs.VOICE_STYLE[it] ?: "") }, names.indexOf(v)) {
-                    Prefs.setVoice(this@SettingsActivity, names[it]); render()
-                    playDemo(names[it])
-                }
-            }
-            divider()
-            row("Voice Studio", "৩০টি আসল কণ্ঠ — ক্যাটাগরি, নমুনা ও বাছাই", value("খুলুন")) {
+            row("Voice Studio", "কণ্ঠ বাছাই ও নমুনা শোনার একমাত্র জায়গা", value("খুলুন")) {
                 startActivity(Intent(this@SettingsActivity, VoiceStudioActivity::class.java))
             }
-            divider()
-            row("কণ্ঠের নমুনা শোনো", "বর্তমান কণ্ঠে একটা ছোট বার্তা", value("শোনো")) { playDemo(Prefs.voice(this@SettingsActivity)) }
             divider()
             row("ব্যক্তিত্ব", "কথার ধরন", value(Prefs.PERSONAS[Prefs.persona(this@SettingsActivity)].substringBefore(" ("))) {
                 GemDialog.choose(this@SettingsActivity, "ব্যক্তিত্ব", Prefs.PERSONAS, Prefs.persona(this@SettingsActivity)) { Prefs.setPersona(this@SettingsActivity, it); render() }

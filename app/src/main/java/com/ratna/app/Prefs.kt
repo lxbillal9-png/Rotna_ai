@@ -92,6 +92,13 @@ object Prefs {
     fun setVoice(c: Context, v: String) = sp(c).edit().putString("voice", v).apply()
     /** অফলাইন TTS-এর ছেলে/মেয়ে পছন্দ: আগের MALE_VOICES অক্ষত, সঙ্গে Voice Studio-র পুরুষ কণ্ঠগুলোও */
     fun isMaleVoice(v: String): Boolean = v in MALE_VOICES || VoiceCatalog.isMale(v)
+    fun isMaleVoice(c: Context, v: String): Boolean = isMaleVoice(v) || ExtendedVoices.isMale(c, v)
+
+    /** Extended Voice Library-র কণ্ঠ শুধু এই মডেলে চলে (Google ডকুমেন্টেশন) */
+    const val EXT_MODEL = "gemini-4-live"
+    /** মূল ৩০টির বাইরের কণ্ঠ বাছা থাকলে gemini-4-live সবার আগে; না হলে তালিকা অপরিবর্তিত */
+    fun liveModelsFor(voice: String, base: List<String>): List<String> =
+        if (voice in ALL_VOICES) base else (listOf(EXT_MODEL) + base).distinct()
 
     fun persona(c: Context): Int {
         val p = sp(c)

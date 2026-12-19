@@ -75,7 +75,8 @@ class AiCallLiveVoice(
             return
         }
         val custom = Prefs.model(app)
-        val models = (listOf(custom).filter { it.isNotBlank() } + Prefs.liveModels(app) + Prefs.MODELS).distinct()
+        val baseModels = (listOf(custom).filter { it.isNotBlank() } + Prefs.liveModels(app) + Prefs.MODELS).distinct()
+        val models = if (custom.isBlank()) Prefs.liveModelsFor(Prefs.liveVoice(app), baseModels) else baseModels
         connectModel(models, 0)
     }
 

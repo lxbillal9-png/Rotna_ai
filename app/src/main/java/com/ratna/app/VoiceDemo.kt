@@ -35,13 +35,13 @@ object VoiceDemo {
     fun play(ctx: Context, voice: String, onMsg: (String) -> Unit) = playCustom(ctx, voice, null, "রত্না", onMsg)
 
     /** Voice Studio-র নমুনা: [text] হুবহু (আঞ্চলিক রূপান্তর ছাড়া), [who] = ডেমোতে বলার নাম */
-    fun playCustom(ctx: Context, voice: String, text: String?, who: String, onMsg: (String) -> Unit) {
+    fun playCustom(ctx: Context, voice: String, text: String?, who: String, preferModel: String? = null, onMsg: (String) -> Unit) {
         stop()
         val app = ctx.applicationContext
         val key = Prefs.apiKey(app)
         if (key.isBlank()) { onMsg("নমুনা শুনতে আগে API Key দিন"); return }
         val my = gen
-        val models = (Prefs.liveModels(app).take(2) + Prefs.MODELS).distinct()
+        val models = (listOfNotNull(preferModel) + Prefs.liveModels(app).take(2) + Prefs.MODELS).distinct()
         attempt(key, voice, models, 0, my, onMsg, app, text, who)
     }
 

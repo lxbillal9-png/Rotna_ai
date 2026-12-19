@@ -52,7 +52,7 @@ class VoiceStudioActivity : AppCompatActivity() {
             Ui.lp(Ui.dp(this, 44), Ui.dp(this, 44)))
         val tcol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         tcol.addView(Ui.text(this, "◆ Voice Studio", 22f, pal.gold, true))
-        tcol.addView(Ui.text(this, "৩০টি আসল Gemini Live কণ্ঠ", 12f, RTheme.alpha(Color.WHITE, 0.6f)))
+        tcol.addView(Ui.text(this, "আসল Gemini Live কণ্ঠ — বাছাই ও নমুনার একমাত্র জায়গা", 12f, RTheme.alpha(Color.WHITE, 0.6f)))
         head.addView(tcol, Ui.lp(0, Ui.WRAP, 1f))
         head.addView(Ui.text(this, "⏹ থামান", 13f, pal.accent2, true).apply {
             setPadding(Ui.dp(this@VoiceStudioActivity, 10), Ui.dp(this@VoiceStudioActivity, 8),
@@ -65,6 +65,10 @@ class VoiceStudioActivity : AppCompatActivity() {
             setPadding(Ui.dp(this@VoiceStudioActivity, 20), 0, Ui.dp(this@VoiceStudioActivity, 20), Ui.dp(this@VoiceStudioActivity, 8))
         }
         col.addView(status)
+        col.addView(Ui.text(this, "↻ আরও কণ্ঠ আনুন (Gemini 4 Live)", 13.5f, pal.accent2, true).apply {
+            setPadding(Ui.dp(this@VoiceStudioActivity, 20), 0, Ui.dp(this@VoiceStudioActivity, 20), Ui.dp(this@VoiceStudioActivity, 10))
+            setOnClickListener { loadMore(this) }
+        })
 
         val tabRow = LinearLayout(this).apply {
             setPadding(Ui.dp(this@VoiceStudioActivity, 14), 0, Ui.dp(this@VoiceStudioActivity, 14), Ui.dp(this@VoiceStudioActivity, 8))
@@ -98,6 +102,31 @@ class VoiceStudioActivity : AppCompatActivity() {
         VoiceDemo.stop()   // অডিও রিসোর্স ছেড়ে দেওয়া; একসঙ্গে একটার বেশি নমুনা চলে না (VoiceDemo.stop আগেরটা বন্ধ করে)
     }
 
+    private fun loadMore(btn: TextView) {
+        btn.isEnabled = false; btn.alpha = 0.5f
+        Toast.makeText(this, "Google থেকে কণ্ঠের তালিকা আনা হচ্ছে…", Toast.LENGTH_SHORT).show()
+        ExtendedVoices.refresh(this) { _, msg ->
+            if (isFinishing || isDestroyed) return@refresh
+            btn.isEnabled = true; btn.alpha = 1f
+            Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+            render()
+        }
+    }
+
+    /** কার্ডে দেখানোর একক: মূল ৩০টি অথবা API থেকে আনা Extended কণ্ঠ */
+    private class Item(val name: String, val gender: VoiceCatalog.Gender, val detail: String,
+                       val friendly: Boolean, val pro: Boolean, val ext: Boolean, val lang: String)
+
+    private fun allItems(): List<Item> {
+        val core = VoiceCatalog.entries.map {
+            Item(it.name, it.gender, Prefs.VOICE_STYLE[it.name] ?: "", it.friendly, it.professional, false, "")
+        }
+        val ext = ExtendedVoices.cached(this).map {
+            Item(it.id, it.gender, listOf(it.lang, it.accent, it.persona).filter { x -> x.isNotBlank() }.joinToString(" · "), false, false, true, it.lang)
+        }
+        return core + ext
+    }
+
     // ---- বাংলা উচ্চারণ ভালো — ব্যবহারকারী শুনে নিজে চিহ্নিত করেন ----
     private fun bnGood(): Set<String> =
         (Prefs.sp2(this).getString("studioBnGood", "") ?: "").split(",").filter { it.isNotBlank() }.toSet()
@@ -112,7 +141,7 @@ class VoiceStudioActivity : AppCompatActivity() {
     private fun render() {
         val cur = Prefs.voice(this)
         status.text = "বর্তমান কণ্ঠ: $cur\n" +
-            "সব কণ্ঠ Online (Gemini Live)। ইন্টারনেট না থাকলে ফোনের নিজস্ব অফলাইন TTS চলে — এই স্টুডিও সেটা বদলায় না। " +
+            "সব কণ্ঠ Online (Gemini Live)। Extended কণ্ঠ gemini-4-live মডেলে চলে — আপনার Key-তে সেটা চালু না থাকলে নমুনা বাজবে না। ইন্টারনেট না থাকলে ফোনের নিজস্ব অফলাইন TTS চলে — এই স্টুডিও সেটা বদলায় না। " +
             "নতুন কণ্ঠ পরের লাইভ সেশন থেকে প্রযোজ্য।"
         tabs.forEachIndexed { i, t ->
             val on = i == tab
@@ -125,13 +154,15 @@ class VoiceStudioActivity : AppCompatActivity() {
         if (tab == 7) { renderRegional(); return }
 
         val good = bnGood()
+        val every = allItems()
         val items = when (tab) {
-            1 -> VoiceCatalog.entries.filter { it.gender == VoiceCatalog.Gender.FEMALE }
-            2 -> VoiceCatalog.entries.filter { it.gender == VoiceCatalog.Gender.MALE }
-            3 -> VoiceCatalog.entries.filter { it.friendly }
-            4 -> VoiceCatalog.entries.filter { it.professional }
-            5 -> VoiceCatalog.entries.filter { it.name in good }
-            else -> VoiceCatalog.entries
+            1 -> every.filter { it.gender == VoiceCatalog.Gender.FEMALE }
+            2 -> every.filter { it.gender == VoiceCatalog.Gender.MALE }
+            3 -> every.filter { it.friendly }
+            4 -> every.filter { it.pro }
+            5 -> every.filter { it.name in good }
+            6 -> every.filter { !it.ext || it.lang.startsWith("en", true) }
+            else -> every
         }
         if (tab == 1 || tab == 2) {
             list.addView(note("ছেলে/মেয়ে চিহ্ন Google-এর প্রকাশিত তালিকা অনুযায়ী, অনানুষ্ঠানিক। শুনে মিলিয়ে নিন।"))
@@ -142,7 +173,7 @@ class VoiceStudioActivity : AppCompatActivity() {
                 else "আপনার চিহ্নিত কণ্ঠ।"))
         }
         if (tab == 6) {
-            list.addView(note("Gemini Live-এর সব কণ্ঠ বহুভাষিক; ইংরেজিতেও একই কণ্ঠ কাজ করে।"))
+            list.addView(note("মূল ৩০টি কণ্ঠ বহুভাষিক; ইংরেজিতেও একই কণ্ঠ কাজ করে।"))
         }
         items.forEach { list.addView(card(it, cur, good)) }
     }
@@ -174,7 +205,7 @@ class VoiceStudioActivity : AppCompatActivity() {
             setOnClickListener { Ui.bounce(this); onClick() }
         }
 
-    private fun card(e: VoiceCatalog.Entry, cur: String, good: Set<String>): View {
+    private fun card(e: Item, cur: String, good: Set<String>): View {
         val sel = e.name == cur
         val c = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -192,10 +223,11 @@ class VoiceStudioActivity : AppCompatActivity() {
         val gender = if (e.gender == VoiceCatalog.Gender.FEMALE) "Female · মেয়ে" else "Male · ছেলে"
         val tags = ArrayList<String>()
         if (e.friendly) tags.add("Friendly")
-        if (e.professional) tags.add("Professional")
-        c.addView(Ui.text(this, gender + "  ·  " + (Prefs.VOICE_STYLE[e.name] ?: "") +
+        if (e.pro) tags.add("Professional")
+        c.addView(Ui.text(this, gender + (if (e.detail.isBlank()) "" else "  ·  " + e.detail) +
             (if (tags.isEmpty()) "" else "  ·  " + tags.joinToString(", ")), 13f, RTheme.alpha(Color.WHITE, 0.75f)))
-        c.addView(Ui.text(this, "ভাষা: বাংলা, ইংরেজিসহ বহুভাষিক  ·  Online (Gemini Live)", 12f, RTheme.alpha(Color.WHITE, 0.5f)))
+        c.addView(Ui.text(this, if (e.ext) "Extended  ·  Online (Gemini 4 Live)" else "ভাষা: বাংলা, ইংরেজিসহ বহুভাষিক  ·  Online (Gemini Live)",
+            12f, RTheme.alpha(Color.WHITE, 0.5f)))
 
         val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         row.addView(pill("▶ Preview", RTheme.alpha(pal.accent2, 0.55f)) { preview(e) })
@@ -211,14 +243,18 @@ class VoiceStudioActivity : AppCompatActivity() {
         return c
     }
 
-    private fun preview(e: VoiceCatalog.Entry) {
+    private fun preview(e: Item) {
         Toast.makeText(this, "${e.name} কণ্ঠের নমুনা আসছে…", Toast.LENGTH_SHORT).show()
-        VoiceDemo.playCustom(this, e.name, VoiceCatalog.demoText(e), VoiceCatalog.demoWho(e)) { msg ->
+        val female = e.gender == VoiceCatalog.Gender.FEMALE
+        VoiceDemo.playCustom(this, e.name,
+            if (female) VoiceCatalog.FEMALE_DEMO else VoiceCatalog.MALE_DEMO,
+            if (female) VoiceCatalog.FEMALE_WHO else VoiceCatalog.MALE_WHO,
+            if (e.ext) Prefs.EXT_MODEL else null) { msg ->
             if (!isFinishing && !isDestroyed) Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
         }
     }
 
-    private fun select(e: VoiceCatalog.Entry) {
+    private fun select(e: Item) {
         Prefs.setVoice(this, e.name)
         Toast.makeText(this, "বর্তমান কণ্ঠ: ${e.name}", Toast.LENGTH_SHORT).show()
         render()

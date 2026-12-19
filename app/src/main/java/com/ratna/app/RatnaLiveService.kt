@@ -317,7 +317,7 @@ class RatnaLiveService : Service() {
     private fun buildAttempts() {
         val custom = Prefs.model(this)
         val models = if (custom.isNotBlank()) listOf(custom)
-                     else (Prefs.liveModels(this).take(3) + Prefs.MODELS).distinct()
+                     else Prefs.liveModelsFor(Prefs.liveVoice(this), (Prefs.liveModels(this).take(3) + Prefs.MODELS).distinct())
         val search = Prefs.webSearch(this)
         val l = mutableListOf<Pair<String, Boolean>>()
         for (m in models) {

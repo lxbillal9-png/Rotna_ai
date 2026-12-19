@@ -1,0 +1,5 @@
+Ratna V45 — Voice Menu রিপোর্ট
+পরিবর্তন: Settings থেকে পুরোনো "কণ্ঠ" সারি ও "কণ্ঠের নমুনা শোনো" সারি মোছা; Voice Studio এখন বাছাই/নমুনার জায়গা।
+যোগ: ExtendedVoices.kt (Google ListVoices API থেকে আসল Female/Male কণ্ঠ, ক্যাশসহ), Studio-তে "আরও কণ্ঠ আনুন" বোতাম, মডেল-ক্রম (gemini-4-live) শুধু মূল ৩০-এর বাইরের কণ্ঠ বাছলে।
+টেস্ট যোগ: ExtendedVoicesTest, VoiceCatalogTest (চালানো হয়নি)।
+যাচাই হয়নি: Kotlin কম্পাইল, Gradle Build, unit test, আসল API কল — এই পরিবেশে টুল/ইন্টারনেট নেই।
