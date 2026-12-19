@@ -32,7 +32,7 @@ object VoiceDemo {
     }
 
     /** onMsg মূল থ্রেডে ডাকা হয় (সমস্যা হলে কারণ জানাতে)। */
-    fun play(ctx: Context, voice: String, onMsg: (String) -> Unit) = playCustom(ctx, voice, null, "রত্না", onMsg)
+    fun play(ctx: Context, voice: String, onMsg: (String) -> Unit) = playCustom(ctx, voice, null, "রত্না", onMsg = onMsg)
 
     /** Voice Studio-র নমুনা: [text] হুবহু (আঞ্চলিক রূপান্তর ছাড়া), [who] = ডেমোতে বলার নাম */
     fun playCustom(ctx: Context, voice: String, text: String?, who: String, preferModel: String? = null, onMsg: (String) -> Unit) {
