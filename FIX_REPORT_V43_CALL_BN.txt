@@ -1,0 +1,31 @@
+Ratna V43 — Scheduled Call + Live Conversation Fix
+==================================================
+
+এই প্যাচে করা পরিবর্তন
+---------------------
+1. নির্ধারিত কলের AlarmManager broadcast পাওয়ার পর আর আলাদা background thread-এ কাজ পাঠানো হয় না। Receiver এখন সরাসরি fire() চালায়, যাতে অপ্রয়োজনীয় queue delay কমে।
+2. নির্ধারিত কল fire হওয়ার সঙ্গে সঙ্গে ringing foreground service চালু করা হয়; পুনরাবৃত্ত কলের পরবর্তী অ্যালার্ম পরে বসানো হয়।
+3. নির্ধারিত সময়ের তুলনায় ৫ সেকেন্ডের বেশি দেরি হলে AgentLog-এ প্রকৃত বিলম্ব রেকর্ড হয়, যাতে ফোনের OEM/battery restriction-এর প্রভাব যাচাই করা যায়।
+4. Scheduled AI Call-এ Gemini Live WebSocket voice output যুক্ত করা হয়েছে। অনলাইন + API Key থাকলে রত্নার উত্তর Gemini Live-এর তৈরি অডিওতে বাজবে; শুধু ফোনের Offline TTS-এ সীমাবদ্ধ থাকবে না।
+5. কলের ব্যবহারকারীর কথা SpeechRecognizer দিয়ে বাংলা টেক্সটে নেওয়া হয় এবং Gemini Live-এ পাঠানো হয়। Gemini Live উত্তর দিলে অডিও বাজে, ট্রান্সক্রিপ্ট ক্যাপশনে দেখা যায়, তারপর পরের কথার জন্য মাইক আবার চালু হয়।
+6. Live সংযোগ/অডিও ব্যর্থ হলে বিকল্প কথোপকথন ব্যবস্থা রাখা হয়েছে; অডিও না এলে fallback ব্যবহারের কথা ক্যাপশনে জানায়। অফলাইনে আগের লোকাল/ফোন TTS পথ বহাল।
+7. কল শেষ হলে Live WebSocket ও AudioTrack বন্ধ/রিলিজ করা হয়।
+
+যাচাই
+----
+- Regional tests: 250 passed
+- Banglish tests: 196 passed
+- Islamic tests: 119 passed
+- Phone control tests: 40 passed
+- Daily features tests: 24 passed
+- Sample JSON validator: passed (174 samples)
+- Islamic validator: passed (114 surahs, 6236 ayahs, 30 juz)
+- Source whitespace/diff checks: pending final packaging
+
+গুরুত্বপূর্ণ সীমাবদ্ধতা
+----------------------
+এই পরিবেশে Android SDK, android.jar এবং Gradle executable/wrapper script নেই। তাই Android Kotlin compile, assembleDebug, APK install এবং বাস্তব ফোনে Live audio/কল-সময় পরীক্ষা করা যায়নি। এই প্যাচকে build-success বলা হচ্ছে না। GitHub Actions-এ APK build করে ফোনে পরীক্ষা আবশ্যক।
+
+সময়ের নির্ভুলতা সম্পর্কে
+-----------------------
+অ্যাপ AlarmManager.setAlarmClock ব্যবহার করে, যা Android-এর exact alarm path। Receiver-এর অতিরিক্ত thread delay সরানো হয়েছে। তবে Xiaomi/MIUI battery saver, autostart restriction বা force-stop থাকলে Android/OEM সময়মতো broadcast/service চালাতে বাধা দিতে পারে। এখন ৫ সেকেন্ডের বেশি বিলম্ব AgentLog-এ রেকর্ড হবে।

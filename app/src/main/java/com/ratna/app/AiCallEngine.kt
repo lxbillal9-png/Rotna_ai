@@ -96,6 +96,10 @@ class AiCallEngine(
     private var oldSpeaker = false
     private var rec: SpeechRecognizer? = null
     private val history = ArrayList<Pair<String, String>>()
+    @Volatile private var liveVoice: AiCallLiveVoice? = null
+    @Volatile private var liveReadyOnce = false
+    @Volatile private var liveGreetingCompleted = false
+    @Volatile private var lastPendingUser: String? = null
 
     @Volatile private var ended = false
     private var muted = false
@@ -127,7 +131,71 @@ class AiCallEngine(
         }
         val greet = if (reason.isBlank()) "হ্যালো! আমি রত্না। কেমন আছো? কী করছিলে এখন?"
         else "হ্যালো! আমি রত্না। তুমি বলেছিলে এই সময়ে কল করতে — $reason। বলো, কেমন আছো?"
-        say(greet) { listen() }
+        if (isOnline() && Prefs.apiKey(c).isNotBlank()) {
+            setState(State.THINKING)
+            ui.onCaption(2, "Gemini Live কণ্ঠে সংযোগ হচ্ছে...")
+            val live = AiCallLiveVoice(c, object : AiCallLiveVoice.Listener {
+                override fun onReady() {
+                    if (ended) return
+                    liveReadyOnce = true
+                    lastOnline = true; ui.onMode(true)
+                    setState(State.THINKING)
+                    val opening = if (reason.isBlank()) "কল শুরু হয়েছে। ব্যবহারকারীকে স্বাভাবিকভাবে সালাম/শুভেচ্ছা জানিয়ে কেমন আছে জিজ্ঞেস করো।" else
+                        "কল শুরু হয়েছে। ব্যবহারকারীকে স্বাভাবিকভাবে শুভেচ্ছা জানিয়ে বলো, সে যে সময়ে কল করতে বলেছিল সেই সময়ে কল করেছ। তারপর কেমন আছে জিজ্ঞেস করো। কারণ: $reason"
+                    liveVoice?.sendText(opening)
+                }
+                override fun onText(text: String) {
+                    if (!ended && text.isNotBlank()) ui.onCaption(1, text)
+                }
+                override fun onSpeaking() { if (!ended) setState(State.SPEAKING) }
+                override fun onTurnDone(text: String, audioPlayed: Boolean) {
+                    if (ended) return
+                    val answer = text.ifBlank { if (audioPlayed) "রত্না কথা বলেছে" else "" }
+                    if (lastPendingUser == null) liveGreetingCompleted = true
+                    lastPendingUser = null
+                    if (answer.isNotBlank()) ui.onCaption(1, answer)
+                    if (!audioPlayed && text.isNotBlank()) {
+                        ui.onCaption(2, "Live অডিও আসেনি — সাময়িকভাবে ফোনের বাংলা TTS ব্যবহার হচ্ছে।")
+                        say(text) { listen() }
+                    } else {
+                        if (answer.isNotBlank()) {
+                            AiCalls.addTurn(c, callId, "model", answer)
+                            history.add("model" to answer)
+                        }
+                        listen()
+                    }
+                }
+                override fun onError(message: String) {
+                    if (ended) return
+                    ui.onCaption(2, message + " — বিকল্প কথোপকথন চালু হচ্ছে।")
+                    liveVoice?.close(); liveVoice = null
+                    if (!liveReadyOnce) {
+                        say(greet) { listen() }
+                    } else {
+                        val pending = lastPendingUser
+                        if (!pending.isNullOrBlank()) {
+                            val snapshot = ArrayList(history.dropLast(1))
+                            Thread {
+                                val reply = try { AiCallBrain.reply(c, snapshot, pending) }
+                                    catch (_: Throwable) { AiCallBrain.Reply("দুঃখিত, এই মুহূর্তে উত্তর দিতে পারলাম না।", false) }
+                                main.post {
+                                    if (!ended) {
+                                        lastPendingUser = null
+                                        lastOnline = reply.online; ui.onMode(reply.online)
+                                        say(reply.text) { listen() }
+                                    }
+                                }
+                            }.apply { name = "Ratna-Call-LiveFallback"; isDaemon = true; start() }
+                        } else if (!liveGreetingCompleted) say(greet) { listen() }
+                        else listen()
+                    }
+                }
+            })
+            liveVoice = live
+            live.connect()
+        } else {
+            say(greet) { listen() }
+        }
     }
 
     // ---------------- অডিও ----------------
@@ -180,6 +248,7 @@ class AiCallEngine(
         if (ended || state != State.SPEAKING) return
         speakGen++
         RegionalTts.stop()
+        liveVoice?.stopPlayback()
         listen()
     }
 
@@ -315,9 +384,16 @@ class AiCallEngine(
             say(r.lines().first()) { listen() }
             return
         }
-        setState(State.THINKING)
-        val snapshot = ArrayList(history)
         history.add("user" to t)
+        val live = liveVoice
+        if (live?.ready == true) {
+            lastPendingUser = t
+            setState(State.THINKING)
+            live.sendText(t)
+            return
+        }
+        setState(State.THINKING)
+        val snapshot = ArrayList(history.dropLast(1))
         Thread {
             val r = try { AiCallBrain.reply(c, snapshot, t) } catch (_: Throwable) { AiCallBrain.Reply("দুঃখিত, এই মুহূর্তে উত্তর দিতে পারলাম না।", false) }
             main.post {
@@ -355,6 +431,8 @@ class AiCallEngine(
         speakGen++
         main.removeCallbacksAndMessages(null)
         stopRecognizer()
+        try { liveVoice?.close() } catch (_: Throwable) { }
+        liveVoice = null
         RegionalTts.stop()
         RegionalTts.callUsage = false
         try { audio.isSpeakerphoneOn = oldSpeaker; audio.mode = oldMode } catch (_: Throwable) { }

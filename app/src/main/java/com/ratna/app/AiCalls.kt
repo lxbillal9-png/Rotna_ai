@@ -159,20 +159,25 @@ object AiCalls {
         // ডুপ্লিকেট প্রতিরোধ: একই কল ৫০ সেকেন্ডের মধ্যে দুইবার নয়
         if (now - call.lastFired < DUP_GUARD_MS) return
         val late = now - call.triggerAt
+        if (late > 5_000L) {
+            AgentLog.add(c, "aicall", "নির্ধারিত কল দেরিতে ট্রিগার হয়েছে", "নির্ধারিত: ${whenText(call.triggerAt)} • বিলম্ব: ${late / 1000}s", "LATE")
+        }
         val next = nextAfter(call.triggerAt, call.repeat, now)
         val cv = ContentValues().apply {
             put("last_fired", now)
             if (next < 0) put("enabled", 0) else put("trigger_at", next)
         }
         AgentDb.db(c).update("ai_calls", cv, "id=?", arrayOf(id.toString()))
-        if (next > 0) get(c, id)?.let { schedule(c, it) }
         if (late > LATE_LIMIT_MS) {
             markResult(c, id, "missed")
             Notifier.show(c, Notifier.CH_REMIND, 7800 + (id % 90).toInt(), "মিসড কল — রত্না", "${whenText(call.triggerAt)}-এর কলটা ফোন বন্ধ/ব্যস্ত থাকায় ধরা যায়নি")
+            if (next > 0) get(c, id)?.let { schedule(c, it) }
             return
         }
+        // পরের পুনরাবৃত্তি বসানোর আগে বর্তমান কলটি চালু করো—অ্যালার্ম ফায়ার হওয়ার পর অপ্রয়োজনীয় কাজ কমে।
         markResult(c, id, "ringing")
         AiCallService.ring(c, id, call.title)
+        if (next > 0) get(c, id)?.let { schedule(c, it) }
     }
 
     /** রিবুট/সময়-বদল/অ্যাপ-আপডেটের পর সব কল আবার বসানো */
@@ -220,11 +225,9 @@ class AiCallReceiver : BroadcastReceiver() {
         if (i.action != AiCalls.ACTION_FIRE) return
         val id = i.getLongExtra("id", -1L)
         if (id < 0) return
-        val app = c.applicationContext
-        val pr = goAsync()
-        Thread {
-            try { AiCalls.fire(app, id) } catch (_: Throwable) { } finally { pr.finish() }
-        }.apply { name = "Ratna-AiCall"; isDaemon = true; start() }
+        // AlarmManager already delivered this broadcast at the scheduled instant. Do not
+        // enqueue another background thread here; start the ringing foreground service now.
+        try { AiCalls.fire(c.applicationContext, id) } catch (_: Throwable) { }
     }
 }
 
