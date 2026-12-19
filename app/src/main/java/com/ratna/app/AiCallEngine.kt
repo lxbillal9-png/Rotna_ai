@@ -97,6 +97,10 @@ class AiCallEngine(
     private var rec: SpeechRecognizer? = null
     private var recActive = false
     private var recOfflineMode: Boolean? = null
+    // Android SpeechRecognizer-এর start/stop chime STREAM_SYSTEM-এ বাজতে পারে।
+    // শুধু recognition cycle চলাকালে system beep mute করে অল্প দেরিতে restore করি।
+    private var recognizerBeepMuted = false
+    private val restoreRecognizerBeep = Runnable { unmuteRecognizerBeep() }
     private val history = ArrayList<Pair<String, String>>()
     @Volatile private var liveVoice: AiCallLiveVoice? = null
     @Volatile private var liveReadyOnce = false
@@ -254,6 +258,35 @@ class AiCallEngine(
         listen()
     }
 
+    // ---------------- SpeechRecognizer system-beep control ----------------
+    @Suppress("DEPRECATION")
+    private fun muteRecognizerBeep() {
+        main.removeCallbacks(restoreRecognizerBeep)
+        if (recognizerBeepMuted) return
+        try {
+            if (audio.getStreamVolume(AudioManager.STREAM_SYSTEM) > 0 &&
+                !audio.isStreamMute(AudioManager.STREAM_SYSTEM)) {
+                audio.adjustStreamVolume(AudioManager.STREAM_SYSTEM, AudioManager.ADJUST_MUTE, 0)
+                recognizerBeepMuted = true
+            }
+        } catch (_: Throwable) { }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun unmuteRecognizerBeep() {
+        main.removeCallbacks(restoreRecognizerBeep)
+        if (!recognizerBeepMuted) return
+        try {
+            audio.adjustStreamVolume(AudioManager.STREAM_SYSTEM, AudioManager.ADJUST_UNMUTE, 0)
+        } catch (_: Throwable) { }
+        recognizerBeepMuted = false
+    }
+
+    private fun restoreRecognizerBeepSoon() {
+        main.removeCallbacks(restoreRecognizerBeep)
+        main.postDelayed(restoreRecognizerBeep, 900L)
+    }
+
     // ---------------- শোনা ----------------
     private fun listen() {
         if (ended) return
@@ -285,11 +318,16 @@ class AiCallEngine(
                 override fun onEvent(t: Int, p: Bundle?) { }
                 override fun onPartialResults(b: Bundle?) { }
                 override fun onError(code: Int) {
-                    if (!ended && rec === r) { recActive = false; handleError(code) }
+                    if (!ended && rec === r) {
+                        recActive = false
+                        restoreRecognizerBeepSoon() // end chime-টিও বাজতে না দেওয়ার জন্য সামান্য দেরি
+                        handleError(code)
+                    }
                 }
                 override fun onResults(b: Bundle?) {
                     if (ended || rec !== r) return
                     recActive = false // recognizer নিজেই এই turn শেষ করেছে; instance রেখে দিই
+                    restoreRecognizerBeepSoon()
                     val t = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim().orEmpty()
                     if (t.isEmpty()) onSilence() else handleUser(t)
                 }
@@ -303,11 +341,14 @@ class AiCallEngine(
                 .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
                 .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, c.packageName)
                 .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1600L)
+            // Google/Android recognizer-এর listening start chime বন্ধ রাখি।
+            muteRecognizerBeep()
             r.startListening(i)
             recActive = true
             setState(State.LISTENING)
         } catch (_: Throwable) {
             recActive = false
+            restoreRecognizerBeepSoon()
             errors++
             if (errors >= 4) { typedOnly = true; ui.onCaption(2, "মাইক চালু করা যাচ্ছে না — টাইপ করে কথা বলো।"); setState(State.TYPED_ONLY) }
             else main.postDelayed({ listen() }, 1200)
@@ -358,6 +399,7 @@ class AiCallEngine(
         if (r != null && recActive) {
             try { r.cancel() } catch (_: Throwable) { }
             recActive = false
+            restoreRecognizerBeepSoon()
         }
         if (release) {
             rec = null
@@ -450,6 +492,7 @@ class AiCallEngine(
         speakGen++
         main.removeCallbacksAndMessages(null)
         stopRecognizer(release = true)
+        unmuteRecognizerBeep()
         try { liveVoice?.close() } catch (_: Throwable) { }
         liveVoice = null
         RegionalTts.stop()

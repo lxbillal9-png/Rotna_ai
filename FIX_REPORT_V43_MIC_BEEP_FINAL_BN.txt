@@ -1,0 +1,41 @@
+Ratna V43 — SpeechRecognizer টুন/বিপ শব্দ সংশোধন
+=================================================
+
+ব্যবহারকারীর রিপোর্ট ও ভিডিও
+---------------------------
+ভিডিওতে কল UI দেখা গেছে। ব্যবহারকারীর স্পষ্টীকরণ অনুযায়ী মূল সমস্যা হলো:
+মাইক্রোফোন শোনা শুরু করার সময় একটি টুন এবং শোনা বন্ধ/টার্ন শেষ হওয়ার সময় আরেকটি টুন।
+স্ক্রিন রেকর্ডিংয়ের কারণে রত্নার অপর পাশের কণ্ঠ রেকর্ড না হওয়া এই ফিক্সের বিষয় নয়।
+
+কোড পর্যবেক্ষণ
+--------------
+AiCallEngine-এর SpeechRecognizer প্রতিটি কথার পালায় startListening/cancel ব্যবহার করে।
+Android/Google SpeechRecognizer কিছু ডিভাইসে listening শুরু/শেষের system chime বাজায়।
+আগের পরিবর্তনে recognizer instance পুনর্ব্যবহার করা হয়েছিল, কিন্তু system chime নিজে
+নীরব করা হয়নি।
+
+পরিবর্তন
+--------
+1. SpeechRecognizer startListening-এর ঠিক আগে STREAM_SYSTEM-এর system beep mute করা হয়।
+2. Recognition onResults/onError বা cancel-এর পরে 900ms দেরিতে system sound restore করা হয়,
+   যাতে start/stop chime উভয়ই suppress হওয়ার সুযোগ পায়।
+3. পরের listening turn শুরু হলে pending restore বাতিল করে mute অব্যাহত রাখা হয়।
+4. কল শেষ হলে system sound সঙ্গে সঙ্গে restore করা হয়।
+5. STREAM_SYSTEM আগে থেকেই muted বা volume zero থাকলে অ্যাপ জোর করে unmute করে না।
+6. Gemini Live voice, কথোপকথন, call schedule, TTS fallback ও অন্য ফিচারের flow অপরিবর্তিত।
+
+যাচাই
+----
+- Regional: 250 PASS
+- Banglish: 196 PASS
+- Islamic: 119 PASS
+- Phone: 40 PASS
+- Daily: 24 PASS
+- ZIP integrity: তৈরির পর যাচাই করা হবে।
+- Android SDK/Gradle এই পরিবেশে নেই; Android compile/APK build এবং বাস্তব ফোনে beep সম্পূর্ণ
+  বন্ধ হয়েছে কি না যাচাই করা যায়নি।
+
+নোট
+---
+এই পরিবর্তন Android SpeechRecognizer-এর system beep-এর জন্য। কোনো ডিভাইসের speech provider
+যদি STREAM_SYSTEM ছাড়া অন্য audio stream-এ beep বাজায়, সেই ডিভাইসে আলাদা পরীক্ষা দরকার হবে।
